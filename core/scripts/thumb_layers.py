@@ -110,14 +110,16 @@ def verify_kit_arrow(kit_id: str, custom_file: Path | None = None) -> tuple[bool
     if not fp.is_file():
         return False, f'thiếu file mũi tên khóa {fp.name} trong thumb-kit', None
     want_sha = str(ent.get('sha256') or '').strip().lower()
+    if not want_sha:
+        return False, f'thumb-kit.yaml thiếu mã băm sha256 khóa cho mũi tên "{kit_id}"', None
     got_sha = hashlib.sha256(fp.read_bytes()).hexdigest().lower()
-    if want_sha and got_sha != want_sha:
+    if got_sha != want_sha:
         return False, f'file mũi tên khóa {kit_id} bị sửa lệch SHA256 ({got_sha[:12]} ≠ {want_sha[:12]})', None
     if custom_file is not None:
         if not custom_file.is_file():
             return False, f'không thấy file mũi tên {custom_file}', None
         c_sha = hashlib.sha256(custom_file.read_bytes()).hexdigest().lower()
-        if want_sha and c_sha != want_sha:
+        if c_sha != want_sha:
             return False, f'file mũi tên {custom_file.name} không khớp bản khóa thumb-kit/{kit_id} (chặn mũi tên ngoài thumb-kit / PowerPoint)', None
     return True, 'ok', fp
 

@@ -1,7 +1,7 @@
 {
-  "tag": "v1.1.0-rc2",
-  "commit_sha": "d9a717c80e6804449cd006d3d3ffc6cd923b828e",
-  "synced_at": "2026-12-15T00:49:51",
+  "tag": "v1.1.0",
+  "commit_sha": "dab47ab0bc67f06e9868bf412e77bf31b5a8ae1f",
+  "synced_at": "2026-12-15T00:58:10",
   "source_repo": "space-studio-core",
   "excluded": [
     "lexicon*.yaml",
@@ -131,7 +131,7 @@
     "core/scripts/shots.py": "264cb0cf6b37db79a96656dd9f3419021ba7a99e2405953613fc52d122e77283",
     "core/scripts/sigs.py": "e84ad1553797532e22ad35a0595ea14a5da91a9b03a0f3b79fcb9abbc920abe0",
     "core/scripts/status.py": "cf783f0b97da51231cf9025084224b43be8412fffdd3d8b0a0ad101d7fb528a5",
-    "core/scripts/thumb_layers.py": "8fd35a352de8291648ccc8067e4c0ad399a2bbdf96495607a541fffc8fb726a0",
+    "core/scripts/thumb_layers.py": "dea3456d448af6c9fa2910897de9a09a393fcc744a859ac5f290dada05abc628",
     "core/scripts/timeline.py": "699de9b34b90cf07147d321ff75884dee8f189643a39be4e199174d54985fed6",
     "core/scripts/undef_names.py": "43eef86cc2ec1e5f04cdeb50271cbf9f9ab3cacbbf91137c1afd22df10a08ec1",
     "core/scripts/voice.py": "2daa6d3753bbc7d4c8c463827f3195a3b539c41c0aab82bfb7e5f9693af74307",
