@@ -54,6 +54,9 @@ thumb_choice:
 thumb_e008:
   from: 1
 
+thumb_v2:
+  from: 1
+
 thumb_layers:
   from: 1
   plan_lang: en

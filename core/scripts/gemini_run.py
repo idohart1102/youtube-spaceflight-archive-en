@@ -250,6 +250,26 @@ def inline(ep, specs):
     return '\n\n'.join(parts)
 
 
+def golden_thumb_refs(lang_code: str | None = None) -> list[Path]:
+    """Trả 2 ảnh mẫu chuẩn từ core/assets/thumb-golden-refs/ theo ngôn ngữ kênh (Standard v2.0)."""
+    v2 = rz.CFG.get('thumb_v2') or {}
+    rel = str(v2.get('golden_refs_dir') or 'assets/thumb-golden-refs')
+    gdir = Path(rel) if Path(rel).is_absolute() else (rz.CORE / rel)
+    if not gdir.is_dir():
+        return []
+    lc = str(lang_code or rz.lang() or 'de').strip().lower()
+    cfg = rz.load_yaml(gdir / 'refs.yaml') or {}
+    picked = (cfg.get('by_lang') or {}).get(lc) or cfg.get('default') or []
+    out = [gdir / n for n in picked if (gdir / n).is_file()]
+    if len(out) < 2:
+        for p in sorted(gdir.glob('*.jpg')):
+            if p not in out:
+                out.append(p)
+            if len(out) >= 2:
+                break
+    return out[:2]
+
+
 def stage_media(ep, kind, run, chapter):
     """Chép media cần nghe/xem vào thư mục chạy. Trả danh sách tên file."""
     names = []
@@ -285,6 +305,11 @@ def stage_media(ep, kind, run, chapter):
         for p in rz.thumbs(ep):
             shutil.copy2(p, run / p.name)
             names.append(p.name)
+        if rz.thumb_v2_on(ep):  # v2.0: đính kèm 2 ảnh mẫu chuẩn để chấm "Độ giống phong cách ≥ 80/100"
+            for i, ref in enumerate(golden_thumb_refs(), 1):
+                dst = run / f'GOLDEN_REF_{i}_{ref.name}'
+                shutil.copy2(ref, dst)
+                names.append(f'{dst.name} (ảnh mẫu chuẩn v2.0 — đối chiếu Độ giống phong cách ≥ 80/100)')
     elif kind == 'final':
         pj = rz.load_json(ep / 'qa' / 'review' / 'parts.json', {})
         if pj.get('final_sha') != rz.file_sha(ep / 'render' / 'final.mp4', 16):

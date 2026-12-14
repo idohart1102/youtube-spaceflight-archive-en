@@ -5,7 +5,12 @@ description: Làm và chọn thumbnail cho kênh Raumzeugen (và kênh/ngôn ng�
 
 # Làm thumbnail từ mẫu thắng thật, dưới nguyên tắc kênh, Sếp chọn khi đăng (2026-12-06; luật v5.0, v5.4: giao kho cả 2 không chờ, v5.2: phép thử 1 giây, ≤ 6 từ, từ khóa chủ đề được trùng tiêu đề, không ô nhãn thời điểm; v5.7, Sếp duyệt 2026-12-08: ghép layer AI từ E006, mục 3A; v5.8, Sếp duyệt 2026-12-08: luật dữ liệu thắng/thua R1-R5, R11 từ E007, mục 3B)
 
-> **Từ E009 (Sếp chốt 2026-12-11): làm theo mục 3C (chuẩn bố cục E008, luật 3.8).** Mục 3C thắng mọi dòng cũ xung đột trong file này (màu vàng/cam, hình mờ, tỉ lệ chủ thể, mũi tên, từ khóa trong chữ, xoay vòng A/B/C).
+> **Space Studio Thumbnail Standard v2.0 (Sếp duyệt 2026-12-14, khóa trong `space-studio-core v1.1.0`):**
+> **Thay thế hoàn toàn** các quy định rời rạc cũ của E008 / E009 / E010 kể từ mốc `thumb_v2.from` (`DE: E011+`, kênh mới `EN / JA / ES: E001+`). Xem toàn văn tại `docs/title-thumbnail-rules.md` (`core/rules/title-thumbnail-rules.md`):
+> - **Khóa phong cách bằng tài sản thật:** 2 ảnh mẫu chuẩn từ `core/assets/thumb-golden-refs/` tự động đính kèm vào `qc-thumbnail` (**Độ giống phong cách ≥ 80/100**, **Curiosity Gap: PASS**); mũi tên bắt buộc lấy từ kho khóa `core/assets/thumb-kit/` (`thumb-kit.yaml`, chặn cứng mũi tên ngoài kit / PowerPoint / ≥ 2 mũi tên / clipart).
+> - **Chặn cứng bằng máy (`thumb_layers.py`):** nền phẳng đơn sắc PowerPoint (`bg_left_std < 0.015`), chủ thể chính không phải PNG nền trong sạch viền alpha (khung chữ nhật dính trời/phòng), thứ bậc chữ (`Hook L2 > Hook L1 > Số liệu > Nhãn sứ mệnh ≤ 60% L1`), luật 1 trong 2 và trần ≤ 4 khối, danh sách đóng `accent=ice` (chỉ băng/nước đá/cryo; mặc định luôn vàng `#FFD400`), ngoại lệ chân dung cần `portrait_approved: <YYYY-MM-DD>`, Zero Spoiler tự động đa ngôn ngữ (`THE ANSWER`, `SOLVED`, `LÖSUNG`, `RESPUESTA`, `答え`...), chống trùng danh từ/động từ chính của tiêu đề, chuẩn đa ngôn ngữ DE/EN/ES/JA (`rz.thumb_locale`).
+> - **Thang điểm vidIQ mới (`status.py vidiq`, Tầng 2):** `≥ 80` Tốt · `70–79` Đạt · `65–69` chỉ ĐẠT khi là đúng Hook Sếp chốt (`--hook-approved`) VÀ đã tối ưu hình/tương phản ≥ 1 vòng (`--opt-round ≥ 1`) · `< 65` Trượt (giữ nguyên Hook Sếp chốt, làm lại hình). **Cấm tự đổi Hook Sếp chốt chỉ để chạy điểm vidIQ** (muốn đổi phải trình Sếp `--sep-hook-change`). Khi bỏ qua vidIQ ghi rõ **`vidiq: SKIPPED (<lý do>)`**.
+> - Tập cũ DE E009–E010 giữ kiểm định mục 3.8 tương thích; E001–E008 giữ luật cũ của thời điểm phát hành.
 
 ## Phân vai & tốc độ cố định v5.3 (từ E010+; E006–E009 theo v5/v5.1; E004–E005 giữ cách cũ)
 Căn cứ: `docs/pipeline.md` mục 12 & 18; `core/config.yaml` (`roles_v5`, `v53`); máy: `roles.py`, `runner.py`, `core/runner_perms.yaml`. Điều phối tập mở trên Antigravity (`gemini-4-neon-medium`); **11 vai sáng tạo cốt lõi cố định Opus 5.5 Medium** (≤ 35 lượt/phiên). Phiên Opus nhận đúng một gói `pack.py <mã> --session <phiên>` (≤ 60k token), không tự mở `edl.json` cả tập, `gates.jsonl`, `log.md`, phiếu nguyên file.
@@ -130,22 +135,21 @@ Căn cứ `research/thumb-title-rules-2026-12-08/report.md`. Giữ mọi luật 
 7. **Kiểm đa thiết bị** (R11): `thumb-plan.yaml` thêm `doi_thu: [{id, file}]` = **5 thumbnail đối thủ tiếng Đức** cùng đề (tải bằng `vidiq_get_images` hoặc yt-dlp về `research/thumb-mau/`; đường dẫn tính từ `goi-dang/` hoặc gốc repo). `render` ghi thêm `<ảnh>-devices.jpg` (168×94 giữa 5 đối thủ trên nền tối YouTube, 360 px nền tối và nền sáng, 1280 px TV); thiếu 5 đối thủ thì chặn. Opus trả lời 2 câu trong phiếu: nhận ra chủ thể không, đọc được chữ không (ở cả 3 cỡ).
 8. **vidIQ** (R10) giữ làm sàn kỹ thuật như cũ.
 
-## 3C. Chuẩn bố cục E008 (luật 3.8, Sếp chốt 2026-12-11; bắt buộc từ E009, gồm cả làm lại thumbnail E009)
-Mẫu: 2 thumbnail E008 Sếp chốt và 4 mẫu triệu view Sếp gửi. Máy: `thumb_layers.py` + `core/config.yaml thumb_e008`. Plan, nguồn layer, QC 2 lượt, vidIQ, tên file, `thumb-offer`, giao kho giữ như mục 3A, 4, 6.
-1. **Bố cục**: bên phải chủ thể ảnh thật NASA/ESA tách nền cỡ lớn (rộng ~35-40%, `height` ≈ 1.0-1.1 để tràn mép trên-dưới, `center` x ≈ 0,8); bên trái-trên đồ họa chuyển đổi / hướng đi / quy mô (khối tương phản, vật nhỏ, khung so sánh) + **mũi tên trắng dày** + mốc năm / nhãn cực ngắn; hook góc dưới-trái.
-2. **Spec**: 1 `bg`, 1 `subject`, 1 `graphic` (PNG nền trong 1280×720, vẽ mũi tên, khối, nhãn bằng code; khai `"labels": [...]`), `ghost` tùy chọn (≤ 1), `atmo` tùy ý.
-   ```json
-   {"id": "graphic", "role": "graphic", "file": "overlay.png", "origin": "code", "labels": ["HUBBLE", "ROMAN"]}
-   "lines": [{"text": "WARUM SCHENKTEN", "size": 104, "color": "white"},
-             {"segments": [{"text": "SPIONE DAS?", "color": "yellow"}], "size": 160}],
-   "text_x": 34, "text_y": 424
-   ```
-3. **Chữ (Hook text)**: đúng 2 dòng IN HOA (câu hỏi tò mò cực ngắn hoặc mệnh đề rất gợi), 2-4 từ (trần 6), dòng 1 trắng, dòng 2 to hơn màu `yellow` (`#FFD400`) hoặc `amber` (`#FFC800`), phối trắng được. Máy tự thêm viền đen + đổ bóng. Không `quote`.
-   - **Bám Hook text đã chốt (v6.1, Sếp chốt 2026-12-13, áp từ E011+)**: **PA1 (bản khuyên) bắt buộc dùng đúng Hook text Sếp đã chốt ở Bước 2** (ghi trong `promise.md`; không tự ý đổi chữ khác nếu chưa báo Sếp). Nếu Sếp chốt cả hook text cho PA2 thì bám đúng; nếu Sếp chỉ chốt 1 hook text cho tập thì PA2 tạo hướng bổ trợ khác rõ đúng chuẩn E008. Vẫn giao kho đủ cả 2 phương án ảnh thumbnail không chờ Sếp chọn ảnh (Sếp tự chọn khi đăng).
-4. **Số**: mọi con số và mốc năm (cả trên đồ họa) đúng, có trong `facts.md` và trong 60 giây đầu; không thì dùng nhãn sự vật / tên sứ mệnh.
-5. **Kiểm chữ**: `check_title.py … --thumb "<chữ>" --topic "<…>" --e008` (không bắt buộc từ khóa; chỉ lỗi khi lặp nguyên cụm ≥ 3 từ của tiêu đề).
-6. **2 phương án** cùng chuẩn này, khác ít nhất đồ họa chuyển đổi, chủ thể hoặc câu hỏi (`--khac2 "đồ họa: …" | "chủ thể: …" | "câu hỏi: …"`). Không xoay vòng A/B/C.
-7. Bảng bước 5 cho E009+: dòng 1 (màu: trắng + vàng theo mục này), dòng 12 (chủ thể ~35-40% tràn mép; góc dưới phải chỉ cấm chữ / chi tiết quan trọng; chữ ≥ 100 px, không bắt lớp tối ≥ 60% khi máy đo tương phản ĐẠT; không đòi khác biến thể) đọc theo mục này. Cổng GPT và Carbon đã nhận chuẩn này (câu dặn `THUMB_E008`, brief `qc-thumbnail`).
+## 3C. Chuẩn bố cục 2 vùng bất đối xứng — Standard v2.0 (Thống nhất E008 / E009 / E010; DE áp v2.0 từ E011+, kênh mới EN/JA/ES từ E001+)
+Kho mẫu chuẩn: `core/assets/thumb-golden-refs/` (`E009 PA1/PA2`, `E010 PA1`, `E001 EN PA1`). Kho tài sản khóa: `core/assets/thumb-kit/` (5 mũi tên trắng cong mượt + `thumb-kit.yaml`). Máy kiểm tự động: `core/scripts/thumb_layers.py` (`thumb_v2`).
+1. **Nền 16:9 giàu kết cấu**: starfield / Milky Way / Hubble / nebula + tối nhẹ góc trái-dưới; máy **chặn cứng** nền phẳng đơn sắc PowerPoint (`bg_left_std < 0.015`, `bg_full_std < 0.020`).
+2. **Vùng phải (~38–42%) — Đúng 1 chủ thể chính**: ảnh thật NASA/ESA tách nền sạch 100% (hoặc mô hình 3D kỹ thuật vật liệu chuẩn tách nền sạch 100%), tràn sát mép trên–dưới (`height ≈ 1.0–1.1`, `center x ≈ 0.78–0.82`). Máy **chặn cứng** ảnh khung chữ nhật còn nền trời/phòng (`clear < 8%` hoặc ≥ 3/4 góc đặc). Cấm mặt người AI; cấm chân dung người thật trừ khi có cờ `portrait_approved: "<YYYY-MM-DD>"` do Sếp duyệt.
+3. **Vùng trái-trên (~55–58%) — Mũi tên khóa `thumb-kit` & Thứ bậc & Trần 4 khối**:
+   - Đúng 1 mũi tên cong mượt khóa trong `core/assets/thumb-kit/` (`arrow_kit: "arrow-arc-right-down"` hoặc layer `origin: "kit", kit_id: "arrow-arc-right-down"`). Cấm mũi tên ngoài `thumb-kit`, mũi tên thẳng PowerPoint, ≥ 2 mũi tên, hoặc icon clipart rời rạc.
+   - Thứ bậc cỡ chữ bắt buộc: `Hook dòng 2 > Hook dòng 1 > Số liệu > Nhãn sứ mệnh (≤ 60% chiều cao Hook dòng 1)`.
+   - **Luật 1 trong 2**: Hook đã có tên sứ mệnh hoặc số liệu thì bỏ khối tương ứng ở trái-trên (bố cục tối giản kiểu E010 khai `no_arrow: true`). **Tối đa 4 khối chữ/hình trên toàn ảnh.**
+4. **Vùng trái-dưới — Chữ Hook 2 dòng & Đa ngôn ngữ (`DE · EN · ES · JA`)**:
+   - Dòng 1 màu trắng (`#FFFFFF`), dòng 2 to hơn mặc định màu **VÀNG RỰC `#FFD400`** (viền đen + đổ bóng). Danh sách đóng `accent: "ice"` (`#8FD3FF`) **chỉ dùng** cho chủ đề băng/nước đá/cryo kèm `accent_reason`.
+   - **Bắt buộc mở Curiosity Gap & Zero Spoiler**: phải là câu hỏi hoặc nghịch lý chưa giải đáp; máy tự chặn các cụm tiết lộ đáp án (`THE ANSWER`, `ANSWER:`, `SOLVED`, `LÖSUNG`, `DIE ANTWORT`, `RESPUESTA`, `答え`...), câu lệnh kỹ thuật khô đứng trơ, và từ trùng danh từ/động từ chính của tiêu đề. Chấp nhận cách diễn đạt tự nhiên mạnh về sự cố phần cứng thật (`FUEL CELLS DEAD`).
+   - Giới hạn đa ngôn ngữ (`rz.thumb_locale`): EN/DE/ES 2–6 từ, ≤ 14 ký tự/dòng, Barlow Condensed ExtraBold IN HOA (DE dấu chấm `22.500` và cấm ngắt gạch nối; ES giữ đủ `¿¡` và dấu chấm; EN dấu phẩy `22,500`); JA ≤ 12 ký tự/dòng × 2 dòng, Noto Sans JP Black / M PLUS 1 Black, không ép IN HOA, dấu phẩy `22,500`.
+   - **PA1 bắt buộc giữ đúng Hook text Sếp đã chốt ở Bước 2 (`promise.md`)**; cấm tự đổi Hook chỉ để chạy điểm vidIQ.
+5. **2 phương án khác hướng thật**: khác Hook hoặc khác chủ thể chính (cấm chỉ đổi màu nền); không xoay vòng A/B/C; giao kho đủ 2 bản mới nhất (xóa sạch bản cũ khi làm lại), Sếp tự chọn khi đăng. Trình so cạnh nhau trong chat bằng `orca-chat-visuals` (cỡ thật + cỡ nhỏ 256×144 có ô thời lượng + dịch VI + điểm + lý do).
+6. **Cổng 2 tầng**: Tầng 1 chặn cứng (`thumb_layers.py` → `gpt_review.py thumb` → `qc-thumbnail` kèm 2 ảnh mẫu chuẩn: điểm ≥ 85, 0 lỗi nặng, Độ giống phong cách ≥ 80/100, Curiosity Gap PASS); Tầng 2 vidIQ (`≥ 80` Tốt, `70–79` Đạt, `65–69` chỉ ĐẠT khi Hook Sếp chốt + ≥ 1 vòng tối ưu hình, `< 65` Trượt làm lại hình giữ nguyên Hook; thiếu credit ghi rõ `vidiq: SKIPPED (<lý do>)`).
 
 ## 4A. Chấm nhánh A (Sonnet)
 1. `vidiq_upload_image` từng phương án (0 credit) → `imageId`. File cục bộ thì làm theo hướng dẫn của công cụ (gọi không `image` lấy `uploadUrl`, `curl -X PUT --data-binary @file`, gọi lại với `transferId`).

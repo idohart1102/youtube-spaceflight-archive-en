@@ -17,6 +17,16 @@ lexicon: profile/lexicon-en.yaml
 lexicon_heard: profile/lexicon-heard-en.yaml
 length_groups: ["12-18", "15-20", "22-26"]
 
+thumbnail_locale:
+  font: BarlowCondensed-ExtraBold.ttf
+  uppercase: true
+  min_words: 2
+  max_words: 6
+  max_chars_per_line: 14
+  thousands_sep: ","
+  forbid_hyphen_wrap: false
+  accent: yellow
+
 validators:
   script_rules: profile/validators/script_rules.yaml
   meta_rules: profile/validators/meta_rules.yaml

@@ -68,9 +68,44 @@ def thumb_pa(name: str) -> int:
     return int(m.group(1) or m.group(2)) if m else 0
 
 
-def vidiq_min(ep, name: str) -> int:
-    """Ngưỡng vidIQ của một thumbnail. Luật ghép layer (v5.7 mục 3.6, Sếp duyệt 2026-12-08): PA1 ≥ 80, PA2 ≥ 70 (khác hướng rõ,
-    thumb-offer --khac2 kiểm); tên không có PA<n> tính như PA1. Tập chưa áp luật: mọi phương án ≥ 80 (v4.9)."""
+def thumb_v2_on(ep) -> bool:
+    """Bộ luật Thumbnail chuẩn toàn hệ thống v2.0 (Space Studio Thumbnail Standard v2.0): DE từ E011+, kênh mới EN/JA/ES từ E001."""
+    return rz.thumb_v2_on(ep)
+
+
+def vidiq_grade_v2(score: float, hook_approved: bool = False, opt_rounds: int = 0) -> tuple[bool, str]:
+    """Thang điểm vidIQ v2.0 (Tầng 2):
+      ≥ 80: Tốt (ĐẠT)
+      70–79: Đạt (ĐẠT)
+      65–69: Chỉ ĐẠT khi là đúng Hook Sếp đã chốt VÀ đã tối ưu tương phản/bố cục ≥ 1 vòng
+      < 65: Trượt — bắt buộc làm lại hình (giữ nguyên Hook Sếp chốt)
+    """
+    v2 = rz.CFG.get('thumb_v2') or {}
+    t_good = float(v2.get('vidiq_good', 80))
+    t_pass = float(v2.get('vidiq_pass', 70))
+    t_app = float(v2.get('vidiq_approved_min', 65))
+    s = float(score)
+    if s >= t_good:
+        return True, 'Tốt'
+    if s >= t_pass:
+        return True, 'Đạt'
+    if s >= t_app:
+        if hook_approved and int(opt_rounds) >= 1:
+            return True, 'Đạt (Hook Sếp chốt + đã tối ưu hình ≥ 1 vòng)'
+        return False, 'Chưa đạt (65-69 chỉ ĐẠT khi là đúng Hook Sếp chốt VÀ đã tối ưu tương phản/bố cục ≥ 1 vòng)'
+    return False, f'Trượt (< {int(t_app)}: bắt buộc làm lại hình, giữ nguyên Hook Sếp chốt)'
+
+
+def vidiq_min(ep, name: str, hook_approved: bool = False, opt_rounds: int = 0) -> int:
+    """Ngưỡng vidIQ của một thumbnail.
+    - v2.0 (từ thumb_v2.from): ≥ 80 Tốt, 70-79 Đạt, 65-69 chỉ ĐẠT khi Hook Sếp chốt + ≥ 1 vòng tối ưu hình, < 65 Trượt.
+    - Luật ghép layer cũ (v5.7 mục 3.6, E006-E010): PA1 ≥ 80, PA2 ≥ 70 (khác hướng rõ).
+    - Tập chưa áp luật ghép layer (E001-E005): mọi phương án ≥ 80 (v4.9)."""
+    if ep is not None and thumb_v2_on(ep):
+        v2 = rz.CFG.get('thumb_v2') or {}
+        if hook_approved and int(opt_rounds) >= 1:
+            return int(v2.get('vidiq_approved_min', 65))
+        return int(v2.get('vidiq_pass', 70))
     k = rz.CFG.get('thumb_layers') or {}
     if not thumb_layers_on(ep):
         return int(k.get('vidiq_min_legacy', 80))
@@ -643,10 +678,11 @@ def vidiq_state(ep):
     cur = thumbs_sig(ep)
     failed = [g for g in rz.gates(ep) if g['gate'] == 'thumbnail-vidiq' and g.get('in_sha') == cur and g['verdict'] == 'KHÔNG ĐẠT']
     if pend and pend.get('thumbs_sha') == cur and not failed:
-        return True, f"chưa chấm vidIQ (cờ: {pend.get('reason')}); chấm bù trước khi đăng"
+        why_p = pend.get('reason') or 'thiếu credit'
+        return True, f"vidiq: SKIPPED ({why_p}) — chưa chấm vidIQ; chấm bù trước khi đăng"
     if rz.v53(ep) and st.get('thumb_hold_vidiq') and cur != 'missing' and not failed:
         reason = st.get('thumb_hold_vidiq_reason') or pend.get('reason') or 'hết credit/quota vidIQ'
-        return True, f"chưa chấm vidIQ (thumb_hold_vidiq: {reason}); chấm bù trước khi đăng"
+        return True, f"vidiq: SKIPPED ({reason}) — chưa chấm vidIQ (thumb_hold_vidiq); chấm bù trước khi đăng"
     return ok, why
 
 

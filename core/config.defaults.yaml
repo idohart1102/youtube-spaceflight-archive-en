@@ -183,6 +183,29 @@ thumb_e008:
   subject_edge: 0.05           # "tràn sát mép trên-dưới": cách mép tối đa 5% chiều cao (cảnh báo)
   stroke: 0.06                 # viền đen = tỉ lệ cỡ chữ
 
+# Bộ luật Thumbnail chuẩn toàn hệ thống v2.0 (Space Studio Thumbnail Standard v2.0, Sếp duyệt 2026-12-14):
+# Thay thế hoàn toàn các quy định rời rạc trước đây của E008/E009/E010; khóa bằng kho thumb-kit + ảnh mẫu chuẩn thumb-golden-refs.
+# DE áp từ E011+ (E009-E010 giữ nguyên kiểm định cũ); kênh mới (EN/JA/ES) đặt from: 1 trong profile/config.yaml.
+thumb_v2:
+  from: 11
+  kit_dir: assets/thumb-kit
+  golden_refs_dir: assets/thumb-golden-refs
+  bg_left_std_min: 0.015       # độ lệch chuẩn độ sáng tối thiểu vùng nền nửa trái (0-55%): chặn nền phẳng PowerPoint
+  bg_full_std_min: 0.020       # độ lệch chuẩn độ sáng tối thiểu toàn khung nền
+  subject_clear_min: 0.08      # chủ thể PNG phải có ≥ 8% pixel trong suốt thực sự (alpha ≤ 0.02)
+  subject_border_opaque_max: 0.70  # chặn dán khung ảnh chữ nhật còn nền trời/phòng
+  max_blocks: 4                # tối đa 4 khối chữ/hình trên toàn ảnh
+  mission_label_ratio_max: 0.60    # nhãn sứ mệnh ≤ 60% chiều cao Hook dòng 1
+  default_accent: yellow       # mặc định #FFD400; xanh băng (accent=ice) chỉ dùng cho chủ đề băng/nước đá/cryo
+  vidiq_good: 80               # ≥ 80: Tốt
+  vidiq_pass: 70               # 70-79: Đạt
+  vidiq_approved_min: 65       # 65-69: chỉ ĐẠT khi là Hook Sếp chốt VÀ đã tối ưu tương phản/bố cục ≥ 1 vòng; < 65: Trượt
+  locales:
+    de: {min_words: 2, max_words: 6, max_chars_per_line: 14, font: BarlowCondensed-ExtraBold.ttf, uppercase: true, thousands_sep: '.', forbid_hyphen_wrap: true}
+    en: {min_words: 2, max_words: 6, max_chars_per_line: 14, font: BarlowCondensed-ExtraBold.ttf, uppercase: true, thousands_sep: ',', forbid_hyphen_wrap: false}
+    es: {min_words: 2, max_words: 6, max_chars_per_line: 14, font: BarlowCondensed-ExtraBold.ttf, uppercase: true, thousands_sep: '.', keep_inverted_punct: true}
+    ja: {min_words: 0, max_words: 0, max_chars_per_line: 12, max_lines: 2, font: NotoSansJP-Black.ttf, font_fallback: MPLUS1-Black.ttf, uppercase: false, thousands_sep: ','}
+
 # thumbnail ghép layer AI (Sếp duyệt 2026-12-08; title-thumbnail-rules v5.7 mục 3.6): ảnh ghép nền / chủ thể / không khí-ánh sáng
 # / hình mờ, layer AI qua 9router (roles_v5.image_gen), chữ giữ luật cũ. Áp từ E006; E001-E005 giữ nguyên, trừ tập CTR thấp làm
 # lại (thumb_layers.py optin). Máy: thumb_layers.py (plan, gen, cutout, render), status.py vidiq / thumb-offer.

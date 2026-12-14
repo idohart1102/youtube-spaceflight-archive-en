@@ -121,8 +121,19 @@ def main():
             warns.append(f"R1: chữ thumbnail có {n_thumb} từ; khuyên 2-4 từ (trần 6 giữ), luật v5.8 mục 3.7.")
         tw = re.findall(r"[a-zäöüß]+", a.thumb.lower())
         tone = sorted({w for w in tw if w in P.get("thumb_tone_warn", []) or w.startswith(("tödlich", "schock"))})
+        if re.search(r"\b(?:fuel\s+cells?|cells?|batter(?:y|ies)|engines?|power|radios?|sensors?|systems?|thrusters?|signals?)\b", a.thumb, re.I):
+            tone = [w for w in tone if w != "dead"]
         if tone:
             warns.append(f"R2a: tông sốc/chết chóc trên thumbnail {tone}: ưu tiên điều lạ có thật (R2b), GPT soi tông, luật v5.8 mục 3.7.")
+        m_sp = re.search(
+            r"\b(?:the\s+answer|answer\s*:|solved|the\s+solution|solution\s*:|one\s+tiny\s+switch|"
+            r"die\s+antwort|antwort\s*:|lösung|die\s+lösung|gelöst|"
+            r"la\s+respuesta|respuesta\s*:|resuelto|la\s+solución)\b|答え|解答|正解は",
+            a.thumb,
+            re.I,
+        )
+        if m_sp:
+            errs.append(f"v2.0 Zero Spoiler: chữ thumbnail tiết lộ đáp án ('{m_sp.group(0)}'); bắt buộc mở Curiosity Gap (câu hỏi / nghịch lý chưa giải đáp).")
         nums = re.findall(r"\d+(?:[.,]\d+)?", a.thumb)
         if len(nums) > int(P.get("thumb_numbers_max", 1)):
             warns.append(f"R5: thumbnail có {len(nums)} con số {nums}; tối đa 1, và chỉ khi con số là điều lạ (luật v5.8 mục 3.7).")

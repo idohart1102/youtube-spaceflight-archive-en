@@ -1,0 +1,117 @@
+# Thư viện tài sản khóa cho Thumbnail — Space Studio Thumbnail Standard v2.0
+# Đồng bộ tự động sang <channel>/core/assets/thumb-kit/ qua core_sync.py.
+# Máy kiểm tự động (thumb_layers.py) đối chiếu SHA256 của mũi tên và thông số preset trong file này.
+version: "2.0"
+
+arrows:
+  arrow-arc-right-down:
+    file: arrows/arrow-arc-right-down.png
+    sha256: c797ae3e4f00bd769ffb391c591ec6b968b2397c93a64295aa9fc9f3d32d3e24
+    width: 548
+    height: 167
+    direction: right-down
+    curved: true
+    use_for: "Vòng cung mượt chuẩn E009 PA1 / E001 EN PA1: quét từ vật phụ bên trái-trên sang chủ thể lớn bên phải"
+  arrow-arc-up-right:
+    file: arrows/arrow-arc-up-right.png
+    sha256: b11c6822971612280bc902699705f92347c127a97478f6ce9c368b5a13c7d80d
+    width: 461
+    height: 170
+    direction: up-right
+    curved: true
+    use_for: "Vòng cung gọn chuẩn E009 PA2: đi từ sơ đồ quỹ đạo lên và uốn sang phải vào mốc số liệu"
+  arrow-arc-down-right:
+    file: arrows/arrow-arc-down-right.png
+    sha256: 02bce5d54f26bfde36f11f830dfe2df727733c4e15328084c2aaf6aa1e388d44
+    width: 486
+    height: 149
+    direction: down-right
+    curved: true
+    use_for: "Vòng cung võng nhẹ từ trên-trái vòng xuống rồi hướng sang phải vào chủ thể"
+  arrow-arc-short-right:
+    file: arrows/arrow-arc-short-right.png
+    sha256: f38edddd5193313e93509ba6b1a9dceec14a82e369b1aeb3bad890488870a261
+    width: 375
+    height: 108
+    direction: short-right
+    curved: true
+    use_for: "Vòng cung ngắn thanh thoát cho khoảng cách hẹp giữa vật phụ và số liệu/chủ thể"
+  arrow-arc-wide-sweep:
+    file: arrows/arrow-arc-wide-sweep.png
+    sha256: fd4b621d0f973d673ecde5021cd06881a2c706f4e06e4ac8deed0c0e5cdc20a2
+    width: 631
+    height: 159
+    direction: wide-sweep
+    curved: true
+    use_for: "Vòng cung rộng cho bố cục chủ thể đặt sát mép phải, dẫn mắt mạnh xuyên vùng giữa"
+
+backgrounds:
+  starfield-milkyway-warm:
+    description: "Nền Dải Ngân Hà / tinh vân ấm nhẹ (kiểu E009 PA1: NASA/JPL Spitzer/Hubble starfield + tối nhẹ góc trái-dưới)"
+    min_left_std: 0.015
+    min_full_std: 0.020
+    recommended_sources: ["NASA/JPL Spitzer Milky Way (PIA03239)", "NASA/ESA Hubble Starfield (Public Domain)"]
+  starfield-deep-blue:
+    description: "Nền sao sâu xanh đêm (kiểu E009 PA2 / E001 EN PA1: starfield dày, vầng sáng rim-light sau chủ thể, tối êm góc dưới-trái)"
+    min_left_std: 0.015
+    min_full_std: 0.020
+    recommended_sources: ["ESA/Hubble Deep Field", "NASA/GSFC Starfield Archive"]
+  starfield-cryo-rim:
+    description: "Nền sao sâu + vầng sáng xanh băng rất dịu sau chủ thể (CHỈ dùng cho chủ đề băng/nước đá/cryo kèm cờ accent=ice kiểu E010)"
+    min_left_std: 0.015
+    min_full_std: 0.020
+    requires_accent: ice
+  forbidden:
+    - "Nền đen trơn phẳng lỳ PowerPoint (left_std < 0.015 hoặc full_std < 0.020)"
+    - "Khung ảnh chữ nhật còn nền trời/nền phòng dán trực tiếp lên nền đen"
+    - "Chia đôi cứng 2 nửa (seam_jump > 0.05)"
+
+text_presets:
+  stroke_ratio: 0.06
+  stroke_color: "#000000"
+  shadow:
+    offset_x: 4
+    offset_y: 6
+    blur: 7
+    alpha: 200
+  colors:
+    line1: "#FFFFFF"
+    line2_default: "#FFD400"
+    line2_ice_allowlist: "#8FD3FF"
+  hierarchy:
+    rule: "hook_l2 > hook_l1 > metric > mission_label"
+    mission_label_max_ratio_of_l1: 0.60
+    max_blocks: 4
+  locales:
+    de:
+      font: BarlowCondensed-ExtraBold.ttf
+      uppercase: true
+      max_words: 6
+      min_words: 2
+      max_chars_per_line: 14
+      thousands_sep: "."
+      forbid_hyphen_wrap: true
+    en:
+      font: BarlowCondensed-ExtraBold.ttf
+      uppercase: true
+      max_words: 6
+      min_words: 2
+      max_chars_per_line: 14
+      thousands_sep: ","
+      forbid_hyphen_wrap: false
+    es:
+      font: BarlowCondensed-ExtraBold.ttf
+      uppercase: true
+      max_words: 6
+      min_words: 2
+      max_chars_per_line: 14
+      thousands_sep: "."
+      keep_inverted_punct: true
+    ja:
+      font: NotoSansJP-Black.ttf
+      font_fallback: MPLUS1-Black.ttf
+      uppercase: false
+      max_chars_per_line: 12
+      max_lines: 2
+      thousands_sep: ","
+      forbid_hyphen_wrap: false

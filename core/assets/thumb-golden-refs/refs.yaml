@@ -1,0 +1,19 @@
+# Danh sách ảnh mẫu chuẩn theo ngôn ngữ để gemini_run.py (--role qc-thumbnail) tự động đính kèm 2 mẫu
+version: "2.0"
+default:
+  - E009_PA1_was-blieb.jpg
+  - E009_PA2_was-hat-dart.jpg
+by_lang:
+  de:
+    - E009_PA1_was-blieb.jpg
+    - E009_PA2_was-hat-dart.jpg
+  en:
+    - E001_EN_PA1_apollo12-fuel-cells-dead.jpg
+    - E009_PA1_was-blieb.jpg
+  es:
+    - E009_PA1_was-blieb.jpg
+    - E001_EN_PA1_apollo12-fuel-cells-dead.jpg
+  ja:
+    - E009_PA1_was-blieb.jpg
+    - E001_EN_PA1_apollo12-fuel-cells-dead.jpg
+ice_ref: E010_PA1_merkur-430-eis.jpg

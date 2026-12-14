@@ -127,6 +127,40 @@ def lang() -> str:
     return str(PROFILE.get('language') or 'de').strip().lower()
 
 
+THUMB_LOCALE_DEFAULTS: dict[str, dict] = {
+    'de': {'min_words': 2, 'max_words': 6, 'max_chars_per_line': 14, 'font': 'BarlowCondensed-ExtraBold.ttf',
+           'uppercase': True, 'thousands_sep': '.', 'forbid_hyphen_wrap': True},
+    'en': {'min_words': 2, 'max_words': 6, 'max_chars_per_line': 14, 'font': 'BarlowCondensed-ExtraBold.ttf',
+           'uppercase': True, 'thousands_sep': ',', 'forbid_hyphen_wrap': False},
+    'es': {'min_words': 2, 'max_words': 6, 'max_chars_per_line': 14, 'font': 'BarlowCondensed-ExtraBold.ttf',
+           'uppercase': True, 'thousands_sep': '.', 'keep_inverted_punct': True},
+    'ja': {'min_words': 0, 'max_words': 0, 'max_chars_per_line': 12, 'max_lines': 2, 'font': 'NotoSansJP-Black.ttf',
+           'font_fallback': 'MPLUS1-Black.ttf', 'uppercase': False, 'thousands_sep': ','},
+}
+
+
+def thumb_locale(lang_code: str | None = None) -> dict:
+    """Thông số đa ngôn ngữ thumbnail v2.0 (DE · EN · ES · JA): đọc từ studio-profile.yaml thumbnail_locale / thumb_v2.locales."""
+    lc = str(lang_code or lang() or 'de').strip().lower()
+    base = dict(THUMB_LOCALE_DEFAULTS.get(lc) or THUMB_LOCALE_DEFAULTS['de'])
+    cfg_loc = ((CFG.get('thumb_v2') or {}).get('locales') or {}).get(lc)
+    if isinstance(cfg_loc, dict):
+        base.update(cfg_loc)
+    prof_loc = PROFILE.get('thumbnail_locale')
+    if isinstance(prof_loc, dict) and (lang_code is None or lc == lang()):
+        base.update(prof_loc)
+    base['lang'] = lc
+    return base
+
+
+def thumb_v2_on(ep) -> bool:
+    """True nếu tập áp Bộ luật Thumbnail chuẩn toàn hệ thống v2.0 (config thumb_v2.from: DE E011+, kênh mới EN/JA/ES: 1)."""
+    if ep is None:
+        return False
+    frm = int((CFG.get('thumb_v2') or {}).get('from', 11))
+    return ep_num(ep) >= frm
+
+
 def whisper_lang() -> str:
     return str(PROFILE.get('whisper_lang') or (CFG.get('voice') or {}).get('whisper_lang') or lang()).strip().lower()
 

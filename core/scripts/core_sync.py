@@ -25,7 +25,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-CORE_DIRS = ('remotion', 'rules', 'scripts', 'templates', 'tests', 'tools')
+CORE_DIRS = ('assets', 'remotion', 'rules', 'scripts', 'templates', 'tests', 'tools')
 CORE_FILES = ('config.defaults.yaml', 'policy.yaml', 'runner_perms.yaml', 'requirements.txt')
 EXCLUDED_NAMES = {'lexicon.yaml', 'lexicon-heard.yaml', 'lexicon-en.yaml', 'lexicon-heard-en.yaml'}
 

@@ -609,9 +609,29 @@ THUMB_E008 = ('CHUẨN BỐ CỤC CỦA KÊNH (Sếp chốt 2026-12-11, title-th
               'đè lên chi tiết chính của chủ thể, hoặc chữ nằm ở góc dưới phải. ')
 
 
+THUMB_V2 = (
+    'BỘ LUẬT THUMBNAIL CHUẨN TOÀN HỆ THỐNG v2.0 (Space Studio Thumbnail Standard v2.0, thay các mục rời rạc E008/E009/E010): '
+    '(1) Nền 16:9 bắt buộc là nền không gian vũ trụ thật có kết cấu (starfield/Milky Way/Hubble/nebula + tối êm góc dưới-trái); '
+    'LOẠI ngay nền đen trơn phẳng lỳ PowerPoint hoặc khung ảnh vuông/chữ nhật còn dính nền trời/nền phòng; '
+    '(2) Chủ thể chính bên phải phải tách nền sạch 100% (không khung chữ nhật), tràn sát mép trên-dưới; cấm ảnh chân dung người '
+    'trừ khi có cờ portrait_approved do Sếp duyệt; '
+    '(3) Mũi tên bắt buộc là 1 mũi tên trắng cong mượt chuẩn thumb-kit; LOẠI mũi tên thẳng PowerPoint/clipart, ≥2 mũi tên, hoặc icon clipart rời rạc; '
+    '(4) Trần tối đa 4 khối chữ/hình trên toàn ảnh; thứ bậc Hook dòng 2 > Hook dòng 1 > Số liệu > Nhãn sứ mệnh (≤ 60% dòng 1); '
+    '(5) Màu nhấn dòng 2 mặc định VÀNG RỰC #FFD400; màu xanh băng (accent=ice) chỉ hợp lệ cho chủ đề băng/nước đá/cryo; '
+    '(6) Zero Spoiler & Curiosity Gap: LOẠI chữ Hook tiết lộ đáp án ("THE ANSWER", "SOLVED", "LÖSUNG", "RESPUESTA", "答え"...) '
+    'hoặc mã kỹ thuật khô đứng trơ; KHÔNG đánh rớt oan cách diễn đạt tự nhiên mạnh cho sự cố phần cứng/thiết bị có thật '
+    '(ví dụ "FUEL CELLS DEAD" khi 3/3 pin nhiên liệu ngắt kết nối — đây là trạng thái thiết bị, KHÔNG phải giật tít chết chóc con người). '
+)
+
+
 def thumb_e008(ep) -> bool:
     """Chuẩn bố cục thumbnail E008: từ thumb_e008.from (E009); ep None (thử) cũng dùng."""
     return ep is None or rz.ep_num(ep) >= int((rz.CFG.get('thumb_e008') or {}).get('from', 9))
+
+
+def thumb_v2(ep) -> bool:
+    """Bộ luật Thumbnail chuẩn toàn hệ thống v2.0: từ thumb_v2.from (DE E011+, kênh mới EN/JA/ES E001+); ep None cũng bật."""
+    return ep is None or rz.thumb_v2_on(ep)
 
 
 def thumb_v58(ep) -> bool:
@@ -639,10 +659,13 @@ def asset_prompt(ep, v: dict, thumb: bool, R: str) -> str:
             sabaan_hint = (' Chuẩn sabaan_abstract (ngoại lệ đơn sắc từ E011+): chỉ cho khối trừu tượng không có màu thật '
                            '(kiểu đất sét trắng/đơn sắc sa bàn), không giả ảnh chụp thật.')
     return ('Bạn là người duyệt ảnh độc lập (GPT 6.2 sol) cho phim tài liệu lịch sử vũ trụ dựng từ tư liệu thật. '
-                  + (f'Ảnh đầu là THUMBNAIL của video {THUMB_RULE} ' + (THUMB_V58 if thumb_v58(ep) else '') + (THUMB_E008 if thumb_e008(ep) else '') if thumb else
+                  + (f'Ảnh đầu là THUMBNAIL của video {THUMB_RULE} ' + (THUMB_V58 if thumb_v58(ep) else '')
+                     + (THUMB_E008 if thumb_e008(ep) else '') + (THUMB_V2 if thumb_v2(ep) else '') if thumb else
                      'Ảnh ĐẦU TIÊN là ảnh AI cần duyệt; các ảnh sau là ảnh tham chiếu thật (ground truth). ')
                   + f"Loại: {kind}; năm của cảnh: {v.get('year', '?')}; mô tả: {str(v.get('prompt', ''))[:1200]}\n\n"
-                  f'LUẬT:\n{R}\n\n' + (f'NHẮC LẠI (thắng mọi câu xung đột trong LUẬT):\n{THUMB_E008}\n\n' if thumb and thumb_e008(ep) else '') +
+                  f'LUẬT:\n{R}\n\n'
+                  + (f'NHẮC LẠI (thắng mọi câu xung đột trong LUẬT):\n{THUMB_E008}'
+                     + (f'\n{THUMB_V2}' if thumb_v2(ep) else '') + '\n\n' if thumb and thumb_e008(ep) else '') +
                   f'CÁCH LÀM: (1) liệt kê mọi vật nhìn thấy; (2) với từng vật hỏi: có đúng thời đại và đúng tham chiếu '
                   'không, có bịa chi tiết không; (3) có gương mặt nhận diện được của người thật, chữ rác, logo, watermark không; '
                   '(4) looks_photo = ảnh có dễ bị nhầm là ảnh chụp thật không. '

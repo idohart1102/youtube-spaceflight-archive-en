@@ -391,7 +391,9 @@ def cmd_thumb_offer(a):
     except Exception as e:  # noqa: BLE001
         sheet = None
         print('không ghép được ảnh xem nhanh:', e)
-    vi = lambda o: o['vidiq'] if o['vidiq'] is not None else 'chưa chấm vidIQ'  # noqa: E731
+    st_ep = rz.status(ep)
+    skip_why = (st_ep.get('thumb_hold_vidiq_reason') or (st_ep.get('vidiq_pending') or {}).get('reason') or '').strip()
+    vi = lambda o: o['vidiq'] if o['vidiq'] is not None else (f'vidiq: SKIPPED ({skip_why})' if skip_why else 'chưa chấm vidIQ')  # noqa: E731
     md = [f'# {rz.code_of(ep)}: Sếp chọn thumbnail nào?', '',
           'Trình trên item của tập. Phương án 1 là bản MrBeast khuyên. Luật v5.4: không chờ Sếp chọn, giao kho cả 2 '
           '(tên mang điểm vidIQ và nghĩa tiếng Việt), Sếp chọn khi đăng.', '']
@@ -465,26 +467,51 @@ def is_vidiq_quota_exhausted(text: str) -> bool:
 
 
 def auto_hold_vidiq(ep: Path, reason: str) -> dict:
-    """v5.3: tự động bỏ qua vidIQ khi hết credit/quota — gắn thumb_hold_vidiq=true + lý do vào status.yaml,
-    giữ nguyên không dựng cờ can_sep, cho phép tiếp tục chốt và giao kho (chấm bù trước khi đăng)."""
+    """v5.3 + v2.0: tự động bỏ qua vidIQ khi hết credit/quota — gắn thumb_hold_vidiq=true + vidiq_status='SKIPPED (...)'
+    vào status.yaml, không dựng cờ can_sep, cho phép tiếp tục chốt và giao kho (chấm bù trước khi đăng)."""
     if not rz.thumbs(ep):
         sys.exit('chưa có thumbnail chốt trong goi-dang/thumb/')
     why = (reason or 'hết credit/quota vidIQ (tự động bỏ qua, chấm bù trước khi đăng)').strip()
-    pend = {'reason': why, 'thumbs_sha': sigs.thumbs_sig(ep), 'ts': rz.now()}
-    rz.set_status(ep, vidiq_pending=pend, thumb_hold_vidiq=True, thumb_hold_vidiq_reason=why)
+    pend = {'reason': why, 'thumbs_sha': sigs.thumbs_sig(ep), 'ts': rz.now(), 'status': f'SKIPPED ({why})'}
+    rz.set_status(ep, vidiq_pending=pend, thumb_hold_vidiq=True, thumb_hold_vidiq_reason=why,
+                  vidiq_status=f'SKIPPED ({why})')
     rec = ep / 'qa' / 'vidiq_thumb.md'
     with rec.open('a', encoding='utf-8') as f:
         for p in rz.thumbs(ep):
-            f.write(f'| {p.name}@{rz.file_sha(p, 10)} | chưa chấm vidIQ | {rz.now()} | {why} |\n')
-    rz.log(ep, f'thumbnail: tự động gắn thumb_hold_vidiq=true ({why}); không dựng can_sep, tiếp tục giao kho và chấm bù trước khi đăng (v5.3)')
+            f.write(f'| {p.name}@{rz.file_sha(p, 10)} | vidiq: SKIPPED ({why}) | {rz.now()} | {why} |\n')
+    rz.log(ep, f'thumbnail: vidiq: SKIPPED ({why}) — gắn thumb_hold_vidiq=true; không dựng can_sep, tiếp tục giao kho và chấm bù trước khi đăng (v5.3/v2.0)')
     return pend
 
 
+def _norm_hook(lines) -> str:
+    if isinstance(lines, (list, tuple)):
+        txt = ' '.join(str(x) for x in lines)
+    else:
+        txt = str(lines or '').replace('/', ' ')
+    return re.sub(r'\s+', ' ', txt).strip().upper()
+
+
+def _locked_hook(ep: Path) -> str:
+    """Đọc Hook text Sếp đã chốt (status.yaml approved_hook hoặc promise.md). Trả '' nếu tập chưa khóa Hook."""
+    st = rz.status(ep) or {}
+    if st.get('approved_hook'):
+        return _norm_hook(st['approved_hook'])
+    pm = ep / 'promise.md'
+    if pm.exists():
+        txt = pm.read_text(encoding='utf-8')
+        m = re.search(r'(?:hook\s*text(?:\s*đã\s*chốt|\s*sếp\s*chốt)?|approved_hook)\s*[:：]\s*[`„"“]?([^\n`”"]+)', txt, re.I)
+        if m:
+            return _norm_hook(m.group(1))
+    return ''
+
+
 def cmd_vidiq(a):
-    """Ghi điểm vidiq_score_thumbnail (Sonnet chạy lệnh vidIQ), mỗi thumbnail một dòng. Ngưỡng sigs.vidiq_min: từ E006 (luật v5.7
-    mục 3.6, Sếp duyệt 2026-12-08) PA1 ≥ 80, PA2 ≥ 70 khi khác hướng rõ, tối đa 2 lượt QC mỗi phương án; E001-E005 mọi bản ≥ 80.
-    v5.3: khi phát hiện hết credit/quota (--pending, --error "<lỗi vidIQ>", hoặc --balance < --need) tự động gắn thumb_hold_vidiq=true
-    + lý do vào status.yaml, không dựng can_sep, cho phép tiếp tục chốt và giao kho (chấm bù trước khi đăng)."""
+    """Ghi điểm vidiq_score_thumbnail (Sonnet chạy lệnh vidIQ), mỗi thumbnail một dòng.
+    - v2.0 (từ thumb_v2.from: DE E011+, EN/JA/ES E001+): ≥ 80 Tốt, 70-79 Đạt, 65-69 chỉ ĐẠT khi là đúng Hook Sếp chốt
+      (--hook-approved) VÀ đã tối ưu tương phản/bố cục ≥ 1 vòng (--opt-round ≥ 1 hoặc lượt chấm ≥ 2), < 65 Trượt (giữ nguyên
+      Hook Sếp chốt, làm lại hình). Cấm tự đổi Hook Sếp chốt để chạy điểm vidIQ.
+    - Luật cũ (E006-E010): PA1 ≥ 80, PA2 ≥ 70 khi khác hướng rõ; E001-E005 mọi bản ≥ 80.
+    - Hết credit/quota (--pending / --error / --balance): ghi rõ vidiq: SKIPPED (<lý do>), không dựng can_sep."""
     ep = rz.episode_dir(a.episode)
     err_txt = getattr(a, 'error', '') or ''
     bal = getattr(a, 'balance', None)
@@ -493,14 +520,14 @@ def cmd_vidiq(a):
         if is_vidiq_quota_exhausted(err_txt):
             why = a.reason or f'hết credit/quota vidIQ ({err_txt[:160]})'
             auto_hold_vidiq(ep, why)
-            print(f'TỰ ĐỘNG BỎ QUA vidIQ (v5.3): phát hiện hết credit/quota → gắn thumb_hold_vidiq=true ({why}); không dựng can_sep, tiếp tục giao kho (chấm bù trước khi đăng)')
+            print(f'vidiq: SKIPPED ({why}) — tự động gắn thumb_hold_vidiq=true; không dựng can_sep, tiếp tục giao kho (chấm bù trước khi đăng)')
             return
         sys.exit(f'lỗi vidIQ không phải hết credit/quota: {err_txt}')
     if bal is not None:
         if bal < need:
             why = a.reason or f'hết credit vidIQ (còn {bal} < cần {need})'
             auto_hold_vidiq(ep, why)
-            print(f'TỰ ĐỘNG BỎ QUA vidIQ (v5.3): credit {bal} < {need} → gắn thumb_hold_vidiq=true ({why}); không dựng can_sep, tiếp tục giao kho (chấm bù trước khi đăng)')
+            print(f'vidiq: SKIPPED ({why}) — credit {bal} < {need} → gắn thumb_hold_vidiq=true; không dựng can_sep, tiếp tục giao kho (chấm bù trước khi đăng)')
             return
         print(f'vidIQ đủ credit ({bal} ≥ {need}): tiếp tục chấm bình thường')
         if a.score is None and not a.pending:
@@ -509,7 +536,7 @@ def cmd_vidiq(a):
         if not a.reason:
             sys.exit('--pending cần --reason (vd "hết credit vidIQ, đã báo MrBeast")')
         auto_hold_vidiq(ep, a.reason)
-        print('đã ghi cờ thumb_hold_vidiq=true (chưa chấm vidIQ); không dựng can_sep, tập được chốt và vào kho, chấm bù bắt buộc trước khi đăng')
+        print(f'vidiq: SKIPPED ({a.reason}) — đã ghi cờ thumb_hold_vidiq=true; không dựng can_sep, tập được chốt và vào kho, chấm bù bắt buộc trước khi đăng')
         return
     if a.score is None or not a.thumb:
         sys.exit('cần --score và --thumb (hoặc --pending --reason / --error / --balance)')
@@ -518,31 +545,77 @@ def cmd_vidiq(a):
         sys.exit(f"không có goi-dang/thumb/{a.thumb}")
     rec = ep / 'qa' / 'vidiq_thumb.md'
     pa = sigs.thumb_pa(th.name)
+    is_v2 = sigs.thumb_v2_on(ep)
+    prior_pa_rounds = 0
+    if rec.exists() and pa:
+        txt = rec.read_text(encoding='utf-8')
+        prior_pa_rounds = sum(1 for m in re.finditer(r'^\| (.+?)@[0-9a-f]+ \| \d', txt, re.M) if sigs.thumb_pa(m.group(1)) == pa)
     if sigs.thumb_layers_on(ep) and pa:  # luật v5.7 mục 3.6: QC tối đa 2 lượt mỗi phương án (Sếp duyệt 2026-12-08)
         mx = int((rz.CFG.get('thumb_layers') or {}).get('qc_rounds_max', 2))
-        txt = rec.read_text(encoding='utf-8') if rec.exists() else ''
-        n = sum(1 for m in re.finditer(r'^\| (.+?)@[0-9a-f]+ \| \d', txt, re.M) if sigs.thumb_pa(m.group(1)) == pa)
-        if n >= mx and not getattr(a, 'vong3', ''):
-            sys.exit(f'PA{pa} đã chấm vidIQ {n} lượt (tối đa {mx}, title-thumbnail-rules v5.7 mục 3.6): đổi hướng phương án hoặc '
+        if prior_pa_rounds >= mx and not getattr(a, 'vong3', ''):
+            sys.exit(f'PA{pa} đã chấm vidIQ {prior_pa_rounds} lượt (tối đa {mx}, title-thumbnail-rules v5.7 mục 3.6): đổi hướng phương án hoặc '
                      'báo MrBeast; MrBeast duyệt lượt thêm thì --vong3 "<MrBeast duyệt ..., lý do>"')
-        if n >= mx:
-            rz.log(ep, f'thumbnail: PA{pa} chấm vidIQ lượt {n + 1} vượt trần {mx}: {a.vong3}')
+        if prior_pa_rounds >= mx:
+            rz.log(ep, f'thumbnail: PA{pa} chấm vidIQ lượt {prior_pa_rounds + 1} vượt trần {mx}: {a.vong3}')
+    # v2.0: cấm tự đổi Hook Sếp chốt trên PA1 chỉ để chạy theo điểm vidIQ
+    if is_v2 and pa in (0, 1):
+        locked = _locked_hook(ep)
+        if locked and not getattr(a, 'sep_hook_change', ''):
+            import thumb_layers  # noqa: PLC0415
+            rep = thumb_layers.report_for(ep, th)
+            if rep and rep.get('lines'):
+                got_hook = _norm_hook(rep['lines'])
+                if got_hook and got_hook != locked:
+                    sys.exit(f'v2.0 CẤM TỰ ĐỔI HOOK SẾP CHỐT: ảnh {th.name} dùng "{got_hook}", khác Hook Sếp đã chốt "{locked}". '
+                             'Không được đổi Hook để chạy theo điểm vidIQ; nếu Sếp duyệt đổi Hook thì khai --sep-hook-change "<Sếp duyệt ngày ...>"')
+    hook_approved = bool(getattr(a, 'hook_approved', False))
+    opt_round = max(int(getattr(a, 'opt_round', 0) or 0), prior_pa_rounds)
+    if is_v2 and not hook_approved and pa in (0, 1):
+        # tự nhận diện nếu ảnh khớp đúng Hook Sếp đã chốt
+        locked = _locked_hook(ep)
+        if locked:
+            import thumb_layers  # noqa: PLC0415
+            rep = thumb_layers.report_for(ep, th)
+            if rep and rep.get('lines') and _norm_hook(rep['lines']) == locked:
+                hook_approved = True
     with rec.open('a', encoding='utf-8') as f:
-        f.write(f'| {th.name}@{rz.file_sha(th, 10)} | {a.score:g} | {rz.now()} |\n')
-    scores = sigs.vidiq_scores(ep)
-    ok = all(v is not None and v >= sigs.vidiq_min(ep, n_) for n_, v in scores.items()) and bool(scores)
-    st0 = rz.status(ep)  # sửa bộ đếm vidIQ (E001 ghi 0 dù chấm 3 lượt)
+        tag_v2 = f' | hook_approved={int(hook_approved)} opt_round={opt_round}' if is_v2 else ''
+        f.write(f'| {th.name}@{rz.file_sha(th, 10)} | {a.score:g} | {rz.now()}{tag_v2} |\n')
+    st0 = rz.status(ep)  # lưu metadata v2 per-thumb + cập nhật bộ đếm vidIQ
     c0 = st0.get('cost') or {}
     c0['vidiq_calls'] = int(c0.get('vidiq_calls') or 0) + 1
-    rz.set_status(ep, cost=c0)
+    v2_meta = dict(st0.get('vidiq_v2_meta') or {})
+    if is_v2:
+        v2_meta[sigs.thumb_base(th.name)] = {'hook_approved': hook_approved, 'opt_round': opt_round}
+    rz.set_status(ep, cost=c0, **({'vidiq_v2_meta': v2_meta} if is_v2 else {}))
+    scores = sigs.vidiq_scores(ep)
+    if is_v2:
+        grades = {}
+        ok = bool(scores)
+        for n_, v in scores.items():
+            if v is None:
+                ok = False
+                grades[n_] = 'chưa chấm'
+                continue
+            m_ = v2_meta.get(sigs.thumb_base(n_)) or {}
+            g_ok, g_lbl = sigs.vidiq_grade_v2(v, hook_approved=bool(m_.get('hook_approved')), opt_rounds=int(m_.get('opt_round') or 0))
+            grades[n_] = f'{v} ({g_lbl})'
+            if not g_ok:
+                ok = False
+    else:
+        grades = {}
+        ok = all(v is not None and v >= sigs.vidiq_min(ep, n_) for n_, v in scores.items()) and bool(scores)
     by = getattr(a, 'by', '') or 'vidIQ (Sonnet)'
     rz.gate_log(ep, 'thumbnail-vidiq', 'ĐẠT' if ok else 'KHÔNG ĐẠT', by, rec, score=min([v for v in scores.values() if v] or [0]),
-                note=str(scores), in_sha=sigs.current(ep, 'thumbnail-vidiq'))
+                note=str(grades or scores), in_sha=sigs.current(ep, 'thumbnail-vidiq'))
     if ok and (rz.status(ep).get('vidiq_pending') or rz.status(ep).get('thumb_hold_vidiq')):
-        rz.set_status(ep, vidiq_pending=None, thumb_hold_vidiq=False, thumb_hold_vidiq_reason='')
+        rz.set_status(ep, vidiq_pending=None, thumb_hold_vidiq=False, thumb_hold_vidiq_reason='', vidiq_status='')
         rz.log(ep, f'thumbnail: đã chấm bù vidIQ {scores}, gỡ cờ thumb_hold_vidiq / chưa chấm vidIQ')
     moved = sigs.tag_thumbs(ep)  # tên file mang điểm vidIQ (Sếp chốt 2026-12-06)
-    print(scores, 'ĐẠT' if ok else 'chưa đạt (ngưỡng: ' + ', '.join(f'{n_} ≥ {sigs.vidiq_min(ep, n_)}' for n_ in scores) + ')')
+    if is_v2:
+        print(grades, 'ĐẠT' if ok else 'KHÔNG ĐẠT (v2.0: ≥80 Tốt, 70-79 Đạt, 65-69 chỉ ĐẠT khi Hook Sếp chốt + tối ưu hình ≥1 vòng, <65 Trượt)')
+    else:
+        print(scores, 'ĐẠT' if ok else 'chưa đạt (ngưỡng: ' + ', '.join(f'{n_} ≥ {sigs.vidiq_min(ep, n_)}' for n_ in scores) + ')')
     for o, n in moved:
         print(f'đổi tên: {o} → {n}')
 
@@ -1079,6 +1152,9 @@ def main():
     p.add_argument('--need', type=int, default=10, help='v5.3: số credit tối thiểu cần cho lượt chấm thumbnail (mặc định 10)')
     p.add_argument('--reason', default='')
     p.add_argument('--vong3', default='', help='lượt chấm thứ 3 trở đi của một phương án (luật v5.7 mục 3.6): "<MrBeast duyệt ..., lý do>"')
+    p.add_argument('--hook-approved', action='store_true', help='v2.0: xác nhận ảnh dùng đúng Hook Sếp đã chốt (cho phép ngưỡng 65-69 khi đã tối ưu hình ≥ 1 vòng)')
+    p.add_argument('--opt-round', type=int, default=0, help='v2.0: số vòng đã tối ưu tương phản/bố cục của ảnh này (≥ 1 để áp ngưỡng 65-69 cho Hook Sếp chốt)')
+    p.add_argument('--sep-hook-change', default='', help='v2.0: lý do Sếp duyệt đổi Hook text đã chốt (cấm tự đổi Hook để chạy điểm vidIQ)')
     p.add_argument('--by', default='', help='người gọi vidIQ MCP (vd "vidIQ (Neon Medium)", "agy mcp", mặc định "vidIQ (Sonnet)")')
     p = sub.add_parser('thumb-offer', help='trình đúng 2 phương án thumbnail (luật v5.4: giao kho cả 2, Sếp chọn khi đăng)')
     p.add_argument('episode')
