@@ -192,6 +192,7 @@ thumb_v2:
   golden_refs_dir: assets/thumb-golden-refs
   bg_left_std_min: 0.015       # độ lệch chuẩn độ sáng tối thiểu vùng nền nửa trái (0-55%): chặn nền phẳng PowerPoint
   bg_full_std_min: 0.020       # độ lệch chuẩn độ sáng tối thiểu toàn khung nền
+  bg_local_hp_std_min: 0.006   # độ lệch chuẩn kết cấu cục bộ high-pass 7x7 tối thiểu: chặn cả nền gradient đen->xám trơn PowerPoint
   subject_clear_min: 0.08      # chủ thể PNG phải có ≥ 8% pixel trong suốt thực sự (alpha ≤ 0.02)
   subject_border_opaque_max: 0.70  # chặn dán khung ảnh chữ nhật còn nền trời/phòng
   max_blocks: 4                # tối đa 4 khối chữ/hình trên toàn ảnh

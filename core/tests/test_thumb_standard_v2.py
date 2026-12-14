@@ -129,6 +129,25 @@ def mk_graphic_png(path: Path):
     g.save(path)
 
 
+def mk_smooth_gradient_bg(path: Path):
+    """Nền gradient đen -> xám trơn kiểu PowerPoint (global std ~ 0.05 > 0.015 nhưng 0 kết cấu sao cục bộ)."""
+    xx = np.linspace(12, 92, 1280, dtype=np.float64)[None, :]
+    yy = np.linspace(10, 68, 720, dtype=np.float64)[:, None]
+    g = np.clip(0.6 * xx + 0.4 * yy, 0, 255).astype(np.uint8)
+    arr = np.stack([g, g, np.clip(g.astype(int) + 6, 0, 255).astype(np.uint8)], axis=-1)
+    Image.fromarray(arr, 'RGB').save(path)
+
+
+def mk_graphic_with_straight_arrow(path: Path):
+    """Lớp đồ họa lách luật: tự vẽ sẵn mũi tên khối thẳng PowerPoint vào graphic.png."""
+    g = Image.new('RGBA', (1280, 720), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(g)
+    dr.rounded_rectangle([70, 70, 230, 220], radius=16, fill=(130, 136, 145, 255))
+    dr.rectangle([250, 130, 560, 160], fill=(255, 255, 255, 255))
+    dr.polygon([(560, 110), (630, 145), (560, 180)], fill=(255, 255, 255, 255))
+    g.save(path)
+
+
 def mk_rect_photo_subject(path: Path):
     """Mô phỏng lỗi dán ảnh khung chữ nhật còn nền trời/nền phòng (chủ thể không tách nền sạch)."""
     im = Image.new('RGBA', (480, 720), (80, 130, 195, 255))
@@ -171,9 +190,11 @@ ep_de = mk_ep('E011', lang='de')
 d_de = ep_de / 'goi-dang/thumb-nhap'
 mk_starfield_bg(d_de / 'bg_star.png')
 Image.new('RGB', (1280, 720), (8, 10, 14)).save(d_de / 'bg_flat_black.png')
+mk_smooth_gradient_bg(d_de / 'bg_smooth_grad.png')
 mk_clean_cutout(d_de / 'subj_clean.png')
 mk_rect_photo_subject(d_de / 'subj_rect.png')
 mk_graphic_png(d_de / 'graphic.png')
+mk_graphic_with_straight_arrow(d_de / 'graphic_straight_arrow.png')
 mk_straight_arrow_png(d_de / 'straight_arrow.png')
 
 
@@ -197,9 +218,11 @@ E009_PA1_SPEC = {
         {'id': 'subj', 'role': 'subject', 'file': 'subj_clean.png', 'origin': 'real_cutout', 'source': 'NASA DART Dimorphos', 'license': 'PD',
          'center': [0.80, 0.50], 'height': 1.02},
         {'id': 'graphic', 'role': 'graphic', 'file': 'graphic.png', 'origin': 'code',
-         'arrow_kit': 'arrow-arc-right-down', 'labels': ['DART', '22.500 KM/H'],
+         'labels': ['DART', '22.500 KM/H'],
          'mission_label': 'DART', 'metric_label': '22.500 KM/H',
          'mission_label_size': 58, 'metric_size': 72},
+        {'id': 'arrow', 'role': 'graphic', 'origin': 'kit', 'kit_id': 'arrow-arc-right-down',
+         'center': [0.42, 0.20], 'width': 0.34},
     ],
     'scrim': {'solid': 0.22, 'fade': 0.32, 'alpha': 80},
     'lines': [
@@ -210,7 +233,34 @@ E009_PA1_SPEC = {
 }
 
 r_e009 = run_spec(ep_de, 'e009_pa1_pass', E009_PA1_SPEC)
-case('mẫu chuẩn E009 PA1 ("WAS BLIEB / DAVON ÜBRIG?") QUA ĐẠT 100%', r_e009['ok'], r_e009['errors'])
+im_e009_arr = np.asarray(Image.open(d_de / 'e009_pa1_pass.jpg').convert('RGB'))
+n_kit_arrow_px = int((im_e009_arr[60:250, 300:770].min(axis=-1) > 235).sum())
+case('mẫu chuẩn E009 PA1 ("WAS BLIEB / DAVON ÜBRIG?") QUA ĐẠT 100% và dán mũi tên khóa thumb-kit thật ra ảnh',
+     r_e009['ok'] and n_kit_arrow_px > 2000, (r_e009['errors'], n_kit_arrow_px))
+
+# Hồi quy LỖI NẶNG #1: lách guard mũi tên — vẽ sẵn mũi tên thẳng vào graphic.png kèm khai arrow_kit hợp lệ trên layer origin="code" -> BẮT BUỘC CHẶN!
+s_bypass = copy.deepcopy(E009_PA1_SPEC)
+s_bypass['layers'] = [l for l in s_bypass['layers'] if l['id'] != 'arrow']
+s_bypass['layers'][2]['file'] = 'graphic_straight_arrow.png'
+s_bypass['layers'][2]['arrow_kit'] = 'arrow-arc-right-down'
+r_bypass = run_spec(ep_de, 'e009_arrow_bypass_blocked', s_bypass)
+case('HỒI QUY LỖI NẶNG #1: CHẶN lách guard vẽ sẵn mũi tên thẳng vào graphic.png kèm arrow_kit hợp lệ trên layer non-kit',
+     not r_bypass['ok'] and any('lách guard mũi tên' in e for e in r_bypass['errors'])
+     and any('origin="kit"' in e for e in r_bypass['errors']), r_bypass['errors'])
+
+# Hồi quy nền gradient đen->xám trơn PowerPoint (global std > 0.015 nhưng high-pass local texture gần 0) -> BẮT BUỘC CHẶN!
+s_grad = copy.deepcopy(E009_PA1_SPEC)
+s_grad['layers'][0]['file'] = 'bg_smooth_grad.png'
+r_grad = run_spec(ep_de, 'e009_smooth_grad_blocked', s_grad)
+case('HỒI QUY nền gradient đen->xám trơn PowerPoint: CHẶN bằng high-pass cục bộ 7x7',
+     not r_grad['ok'] and any('gradient trơn PowerPoint' in e for e in r_grad['errors']), r_grad['errors'])
+
+# Hồi quy kiểm max_words <= 6 ngay trong lint_v2
+s_7w = copy.deepcopy(E009_PA1_SPEC)
+s_7w['lines'] = [{'text': 'A B C D', 'size': 108, 'color': 'white'}, {'text': 'E F G?', 'size': 152, 'color': 'yellow'}]
+r_7w = run_spec(ep_de, 'e009_max_words_blocked', s_7w)
+case('lint_v2 kiểm trần max_words <= 6 (EN/DE/ES)',
+     not r_7w['ok'] and any('tối đa 6 từ' in e for e in r_7w['errors']), r_7w['errors'])
 
 # E001 EN PA1 ("FUEL CELLS DEAD. / STILL FLYING?!") — test with EN locale
 ep_en = mk_ep('E012', lang='en')
@@ -220,6 +270,7 @@ shutil.copy(d_de / 'bg_flat_black.png', d_en / 'bg_flat_black.png')
 shutil.copy(d_de / 'subj_clean.png', d_en / 'subj_clean.png')
 shutil.copy(d_de / 'subj_rect.png', d_en / 'subj_rect.png')
 shutil.copy(d_de / 'graphic.png', d_en / 'graphic.png')
+shutil.copy(d_de / 'graphic_straight_arrow.png', d_en / 'graphic_straight_arrow.png')
 shutil.copy(d_de / 'straight_arrow.png', d_en / 'straight_arrow.png')
 
 orig_plan_lang = rz.CFG['thumb_layers'].get('plan_lang')
@@ -237,10 +288,10 @@ E001_PA1_SPEC = {
         {'id': 'subj', 'role': 'subject', 'file': 'subj_clean.png', 'origin': 'real_cutout', 'source': 'NASA Saturn V AS-507', 'license': 'PD',
          'center': [0.80, 0.50], 'height': 1.04},
         {'id': 'graphic', 'role': 'graphic', 'file': 'graphic.png', 'origin': 'code',
-         'arrow_kit': 'arrow-arc-right-down', 'labels': ['APOLLO 12', '2 STRIKES · 52s'],
+         'labels': ['APOLLO 12', '2 STRIKES · 52s'],
          'mission_label': 'APOLLO 12', 'metric_label': '2 STRIKES · 52s',
          'mission_label_size': 56, 'metric_size': 70},
-        {'id': 'arrow', 'role': 'graphic', 'origin': 'kit', 'kit_id': 'arrow-arc-right-down', 'center': [0.42, 0.18], 'width': 0.32, 'arrows_count': 0},
+        {'id': 'arrow', 'role': 'graphic', 'origin': 'kit', 'kit_id': 'arrow-arc-right-down', 'center': [0.42, 0.18], 'width': 0.32},
     ],
     'scrim': {'solid': 0.22, 'fade': 0.32, 'alpha': 80},
     'lines': [
@@ -249,9 +300,6 @@ E001_PA1_SPEC = {
     ],
     'text_x': 38, 'text_y': 420, 'line_gap': 6,
 }
-# Note: when using a separate origin="kit" arrow layer, set has_arrow: false on the overlay graphic layer so arrow count == 1
-E001_PA1_SPEC['layers'][2]['has_arrow'] = False
-E001_PA1_SPEC['layers'][3]['arrows_count'] = 1
 
 r_e001 = run_spec(ep_en, 'e001_pa1_pass', E001_PA1_SPEC)
 case('mẫu chuẩn E001 PA1 ("FUEL CELLS DEAD. / STILL FLYING?!") QUA ĐẠT 100% và không bị cảnh báo oan R2a "dead"',
@@ -506,18 +554,33 @@ status.cmd_vidiq(argparse.Namespace(episode=str(ep_v), pending=False, reason='',
 case('status.py vidiq v2.0: PA1 67 vòng 0 trượt, PA1 67 với Hook Sếp chốt + opt_round=1 ĐẠT',
      sigs.state(ep_v, 'thumbnail-vidiq')[0], rz.gates(ep_v)[-1])
 
-# Bỏ qua vidIQ → ghi rõ vidiq: SKIPPED (lý do)
+# Bỏ qua vidIQ → (a) CHẶN --pending suông không bằng chứng; (b) ghi rõ vidiq: SKIPPED (lý do) khi có bằng chứng; (c) đổi ảnh làm mất hiệu lực SKIP cũ
 ep_sk = mk_ep('E016', lang='de')
 Image.new('RGB', (1280, 720), '#112233').save(ep_sk / 'goi-dang/thumb/PA1-x.jpg')
+blocked_pending = False
+try:
+    status.cmd_vidiq(argparse.Namespace(episode=str(ep_sk), pending=True, reason='dưới sàn bảo vệ DE', score=None, thumb='',
+                                        vong3='', error='', balance=None, need=10, by='', approval='',
+                                        hook_approved=False, opt_round=0, sep_hook_change=''))
+except SystemExit as e:
+    blocked_pending = 'bằng chứng rõ ràng' in str(e)
+case('HỒI QUY LỖI NẶNG #2a: --pending --reason suông không bằng chứng (--balance/--error/--approval) bị CHẶN', blocked_pending)
+
 status.cmd_vidiq(argparse.Namespace(episode=str(ep_sk), pending=True, reason='dưới sàn bảo vệ DE', score=None, thumb='',
-                                    vong3='', error='', balance=None, need=10, by='',
+                                    vong3='', error='', balance=None, need=10, by='', approval='MrBeast duyệt 2026-12-14: giữ quỹ DE',
                                     hook_approved=False, opt_round=0, sep_hook_change=''))
 st_sk = rz.status(ep_sk)
 ok_sk, why_sk = sigs.vidiq_state(ep_sk)
-case('khi bỏ qua vidIQ ghi rõ vidiq: SKIPPED (<lý do>) trên status.yaml, vidiq_thumb.md và vidiq_state',
-     ok_sk and 'vidiq: SKIPPED (dưới sàn bảo vệ DE)' in why_sk
-     and st_sk.get('vidiq_status') == 'SKIPPED (dưới sàn bảo vệ DE)'
-     and 'vidiq: SKIPPED (dưới sàn bảo vệ DE)' in (ep_sk / 'qa/vidiq_thumb.md').read_text(encoding='utf-8'))
+case('khi bỏ qua vidIQ có bằng chứng (--approval) ghi rõ vidiq: SKIPPED (<lý do>) trên status.yaml, vidiq_thumb.md và vidiq_state',
+     ok_sk and 'vidiq: SKIPPED (dưới sàn bảo vệ DE' in why_sk
+     and str(st_sk.get('vidiq_status', '')).startswith('SKIPPED (dưới sàn bảo vệ DE')
+     and 'vidiq: SKIPPED (dưới sàn bảo vệ DE' in (ep_sk / 'qa/vidiq_thumb.md').read_text(encoding='utf-8'))
+
+# Hồi quy LỖI NẶNG #2b: đổi ảnh thumbnail sau khi SKIP -> thumb_hold_vidiq PHẢI mất hiệu lực ngay lập tức!
+Image.new('RGB', (1280, 720), '#994422').save(ep_sk / 'goi-dang/thumb/PA1-x.jpg')
+ok_sk_after, why_sk_after = sigs.vidiq_state(ep_sk)
+case('HỒI QUY LỖI NẶNG #2b: đổi ảnh thumbnail sau khi SKIP làm thumb_hold_vidiq hết hiệu lực (thumbs_sha mismatch)',
+     not ok_sk_after, (ok_sk_after, why_sk_after))
 
 # ==================== 7. QC-THUMBNAIL GOLDEN REFS + GPT PROMPT v2.0 ====================
 run_dir = SCR / 'qc_thumb_run'

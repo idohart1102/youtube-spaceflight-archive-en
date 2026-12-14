@@ -127,7 +127,8 @@ ok(f'có điểm: đổi tên ở máy, cổng giữ ĐẠT, trình Sếp và gi
 
 # ---- Ca 2: chưa chấm (cờ thiếu credit) → thumbnail không vào kho; chấm bù → đổi tên → giao đúng tên
 ep = mk('E912')
-status.cmd_vidiq(ns(episode=str(ep), pending=True, reason='hết credit vidIQ, đã báo MrBeast', score=None, thumb=''))
+status.cmd_vidiq(ns(episode=str(ep), pending=True, reason='hết credit vidIQ, đã báo MrBeast',
+                    approval='MrBeast duyệt 2026-12-06: hết credit vidIQ', score=None, thumb=''))
 assert sorted(p.name for p in rz.thumbs(ep)) == ['PA1-atombombe-400km.jpg', 'PA2-atombombe-strahlung.jpg']   # chưa có điểm: không chèn
 expect_exit(lambda: status.cmd_thumb_offer(ns(episode=str(ep), p1='PA1-atombombe-400km.jpg', p2='PA2-atombombe-strahlung.jpg', why1='a',
             why2='b', text1='ATOMBOMBE', text2='STRAHLUNG', nguon1='x', nguon2='y')), contains='thiếu nghĩa tiếng Việt')

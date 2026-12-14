@@ -66,7 +66,8 @@ def gates_pass(ep, vidiq=True):
         for p in rz.thumbs(ep):
             f.write(f'| {p.stem}.png@{rz.file_sha(p, 10)} | ĐẠT |\n')
     if not vidiq:
-        status.cmd_vidiq(argparse.Namespace(episode=str(ep), pending=True, reason='hết credit vidIQ, đã báo MrBeast', score=None, thumb=None))
+        status.cmd_vidiq(argparse.Namespace(episode=str(ep), pending=True, reason='hết credit vidIQ, đã báo MrBeast',
+                                            approval='MrBeast duyệt 2026-12-06: hết credit vidIQ', score=None, thumb=None))
         return
     for n, sc in (('P1.png', 87), ('P2.png', 82)):
         status.cmd_vidiq(argparse.Namespace(episode=str(ep), pending=False, reason='', score=sc, thumb=n))

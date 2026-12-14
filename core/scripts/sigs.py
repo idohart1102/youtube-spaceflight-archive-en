@@ -680,7 +680,8 @@ def vidiq_state(ep):
     if pend and pend.get('thumbs_sha') == cur and not failed:
         why_p = pend.get('reason') or 'thiếu credit'
         return True, f"vidiq: SKIPPED ({why_p}) — chưa chấm vidIQ; chấm bù trước khi đăng"
-    if rz.v53(ep) and st.get('thumb_hold_vidiq') and cur != 'missing' and not failed:
+    hold_sha = pend.get('thumbs_sha') or st.get('thumb_hold_vidiq_sha')
+    if rz.v53(ep) and st.get('thumb_hold_vidiq') and hold_sha == cur and cur != 'missing' and not failed:
         reason = st.get('thumb_hold_vidiq_reason') or pend.get('reason') or 'hết credit/quota vidIQ'
         return True, f"vidiq: SKIPPED ({reason}) — chưa chấm vidIQ (thumb_hold_vidiq); chấm bù trước khi đăng"
     return ok, why

@@ -208,28 +208,51 @@ def check_subject_cutout_v2(path: Path, lid: str) -> list[str]:
 
 
 def check_bg_texture_v2(bg_img: Image.Image) -> tuple[dict, list[str]]:
-    """v2.0: chặn cứng nền phẳng đơn sắc PowerPoint (đặc biệt nửa trái 0-55%)."""
+    """v2.0: chặn cứng nền phẳng đơn sắc HOẶC nền gradient đen->xám trơn kiểu PowerPoint (đặc biệt nửa trái 0-55%)."""
     v2 = rz.CFG.get('thumb_v2') or {}
     lmin = float(v2.get('bg_left_std_min', 0.015))
     fmin = float(v2.get('bg_full_std_min', 0.020))
+    hpmin = float(v2.get('bg_local_hp_std_min', 0.006))
     Y = luma(np.asarray(bg_img.convert('RGB')))
-    left_std = float(Y[:, :int(W * 0.55)].std())
+    left_w = int(W * 0.55)
+    left_std = float(Y[:, :left_w].std())
     full_std = float(Y.std())
+    # High-pass cục bộ (Y - trung bình cửa sổ 7x7 qua ảnh tích phân): nền sao/Milky Way >= 0.03, gradient PowerPoint trơn ~ 0.00001
+    pad = np.pad(Y, 3, mode='edge')
+    cs = np.pad(pad, ((1, 0), (1, 0)), mode='constant').cumsum(0).cumsum(1)
+    h, w = Y.shape
+    mean7 = (cs[7:7 + h, 7:7 + w] - cs[:h, 7:7 + w] - cs[7:7 + h, :w] + cs[:h, :w]) / 49.0
+    hp = Y - mean7
+    left_hp_std = float(hp[:, :left_w].std())
+    full_hp_std = float(hp.std())
     errs = []
     if left_std < lmin or full_std < fmin:
         errs.append(f'v2.0: chặn nền phẳng PowerPoint (độ lệch sáng nền nửa trái {left_std:.4f} < {lmin}, toàn nền {full_std:.4f} < {fmin}); '
                     'bắt buộc nền vũ trụ thật giàu kết cấu (starfield/Milky Way/Hubble)')
-    return {'bg_left_std': round(left_std, 4), 'bg_full_std': round(full_std, 4)}, errs
+    elif left_hp_std < hpmin or full_hp_std < hpmin:
+        errs.append(f'v2.0: chặn nền gradient trơn PowerPoint thiếu kết cấu cục bộ '
+                    f'(high-pass 7x7 nửa trái {left_hp_std:.5f} / toàn nền {full_hp_std:.5f} < {hpmin}); '
+                    'bắt buộc nền vũ trụ thật có hạt/sao/tinh vân (starfield/Milky Way/Hubble)')
+    return {
+        'bg_left_std': round(left_std, 4),
+        'bg_full_std': round(full_std, 4),
+        'bg_left_hp_std': round(left_hp_std, 5),
+        'bg_full_hp_std': round(full_hp_std, 5),
+    }, errs
 
 
 def check_arrow_v2(spec: dict, base: Path) -> list[str]:
-    """v2.0: chặn cứng mũi tên ngoài thumb-kit, mũi tên khối thẳng PowerPoint, hoặc dùng ≥ 2 mũi tên."""
+    """v2.0: mũi tên CHỈ được vào ảnh qua layer riêng origin='kit' (dán trực tiếp PNG khóa SHA256 trong thumb-kit).
+    Chặn cứng mọi layer không phải origin='kit' khai arrow_kit/kit_id/arrow_file/has_arrow/arrow_style (chống lách vẽ sẵn mũi tên
+    vào graphic.png), chặn mũi tên ngoài thumb-kit, mũi tên thẳng PowerPoint, icon clipart, hoặc dùng ≥ 2 mũi tên."""
     errs = []
     layers = spec.get('layers') or []
     graphics = [l for l in layers if l.get('role') == 'graphic']
-    arrow_count = 0
+    kit_arrows = 0
+    non_kit_graphics = []
     for l in graphics:
         lid = l.get('id', 'graphic')
+        org = l.get('origin')
         astyle = str(l.get('arrow_style', '')).strip().lower()
         if astyle in ARROW_BAD_STYLES:
             errs.append(f'{lid}: v2.0: chặn mũi tên kiểu "{astyle}" (chỉ dùng mũi tên cong mượt khóa trong thumb-kit)')
@@ -238,22 +261,34 @@ def check_arrow_v2(spec: dict, base: Path) -> list[str]:
         ac = int(l.get('arrows_count', 0) or 0)
         if ac > 1:
             errs.append(f'{lid}: v2.0: cấm dùng từ 2 mũi tên trở lên (có {ac})')
-        org = l.get('origin')
-        has_arrow = not (l.get('no_arrow') is True or l.get('has_arrow') is False)
         if org == 'kit':
-            arrow_count += max(1, ac)
-            ok, why, _ = verify_kit_arrow(str(l.get('kit_id') or l.get('arrow_kit') or ''))
-            if not ok:
-                errs.append(f'{lid}: v2.0: {why}')
-        elif has_arrow:
-            arrow_count += max(1, ac)
-            kit_id = str(l.get('arrow_kit') or l.get('kit_id') or '').strip()
+            kit_arrows += max(1, ac)
+            kit_id = str(l.get('kit_id') or l.get('arrow_kit') or '').strip()
             afile = spec_path(base, l['arrow_file']) if l.get('arrow_file') else None
             ok, why, _ = verify_kit_arrow(kit_id, afile)
             if not ok:
                 errs.append(f'{lid}: v2.0: {why}')
-    if arrow_count > 1:
-        errs.append(f'v2.0: cấm dùng từ 2 mũi tên trở lên trên toàn thumbnail (đang có {arrow_count})')
+        else:
+            non_kit_graphics.append(l)
+            # Cấm lách guard: mọi layer không phải origin='kit' KHÔNG được khai arrow_kit / kit_id / arrow_file / has_arrow=true / arrows_count>0
+            bad_keys = [k for k in ('arrow_kit', 'kit_id', 'arrow_file') if l.get(k)]
+            if l.get('has_arrow') is True:
+                bad_keys.append('has_arrow')
+            if ac > 0:
+                bad_keys.append('arrows_count')
+            if bad_keys:
+                errs.append(
+                    f'{lid}: v2.0: chặn lách guard mũi tên — layer origin="{org}" không được khai {", ".join(bad_keys)}; '
+                    'mũi tên CHỈ được đưa vào ảnh qua layer riêng origin="kit" với kit_id trong thumb-kit (kiểm SHA256 thật và dán PNG khóa)'
+                )
+    if kit_arrows > 1:
+        errs.append(f'v2.0: cấm dùng từ 2 mũi tên trở lên trên toàn thumbnail (đang có {kit_arrows})')
+    clean_no_arrow = (spec.get('no_arrow') is True or spec.get('layout') == 'clean_1in2')
+    if not clean_no_arrow and non_kit_graphics and kit_arrows == 0:
+        errs.append(
+            'v2.0: thiếu layer mũi tên khóa origin="kit" trong thumb-kit (cấm vẽ sẵn mũi tên vào graphic.png; '
+            'nếu bố cục tối giản kiểu E010 không dùng mũi tên thì khai no_arrow: true)'
+        )
     return errs
 
 
@@ -347,10 +382,13 @@ def lint_v2(spec: dict, base: Path, ep: Path | None) -> tuple[list[str], list[st
             Er.append(f'v2.0 locale {lang_code.upper()}: dòng {i} "{t_clean}" dài {n_nospace} ký tự (tối đa {max_cpl} ký tự/dòng)')
         if loc.get('forbid_hyphen_wrap') and t_clean.endswith('-'):
             Er.append(f'v2.0 locale {lang_code.upper()}: dòng {i} "{t_clean}" ngắt từ dài bằng gạch nối cuối dòng (cấm; đổi từ ngắn hơn)')
-    if loc.get('max_words', 6) > 0:
+    max_w = int(loc.get('max_words', 6))
+    if max_w > 0:
         nw = sum(len(t.split()) for t in full_texts)
         if nw < int(loc.get('min_words', 2)):
             Er.append(f'v2.0 locale {lang_code.upper()}: Hook có {nw} từ, tối thiểu {loc.get("min_words", 2)} từ')
+        if nw > max_w:
+            Er.append(f'v2.0 locale {lang_code.upper()}: Hook có {nw} từ, tối đa {max_w} từ')
     if loc.get('keep_inverted_punct'):
         if '?' in full_hook and '¿' not in full_hook:
             Er.append('v2.0 locale ES: câu hỏi tiếng Tây Ban Nha phải giữ đủ dấu mở ngược "¿"')

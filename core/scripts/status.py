@@ -272,9 +272,13 @@ def cmd_signoff(a):
         if not tc.get('pick'):
             rz.log(ep, 'chốt với 2 phương án thumbnail (luật v5.4): giao kho cả 2, Sếp chọn khi đăng')
     vok, vwhy = sigs.state(ep, 'thumbnail-vidiq')
-    if not vok:  # vào kho bằng cờ "chưa chấm vidIQ" (v4.9 mục 5.6): ghi vào chốt, sổ kho và nhật ký
+    if not vok:  # vào kho bằng cờ "chưa chấm vidIQ" (v4.9 mục 5.6 / v2.0): ghi vào chốt, sổ kho và nhật ký
         sig['vidiq_pending'] = (rz.status(ep).get('vidiq_pending') or {}).get('reason', 'chưa chấm vidIQ')
-        rz.log(ep, f"chốt với cờ chưa chấm vidIQ ({sig['vidiq_pending']}): bắt buộc chấm bù trước khi đăng, dưới 80 thì làm lại thumbnail")
+        if sigs.thumb_v2_on(ep):
+            rz.log(ep, f"chốt với cờ vidiq: SKIPPED ({sig['vidiq_pending']}): bắt buộc chấm bù trước khi đăng "
+                       '(v2.0: ≥80 Tốt, 70-79 Đạt, 65-69 cần Hook Sếp chốt + tối ưu hình ≥1 vòng, <65 làm lại hình giữ nguyên Hook)')
+        else:
+            rz.log(ep, f"chốt với cờ chưa chấm vidIQ ({sig['vidiq_pending']}): bắt buộc chấm bù trước khi đăng, dưới 80 thì làm lại thumbnail")
     vw = rz.vi_stale(ep)  # bản lược tiếng Việt không chặn, nhưng không được lặng lẽ cũ (chạy thử E990)
     if vw:
         sig['vi_stale'] = vw
@@ -474,7 +478,7 @@ def auto_hold_vidiq(ep: Path, reason: str) -> dict:
     why = (reason or 'hết credit/quota vidIQ (tự động bỏ qua, chấm bù trước khi đăng)').strip()
     pend = {'reason': why, 'thumbs_sha': sigs.thumbs_sig(ep), 'ts': rz.now(), 'status': f'SKIPPED ({why})'}
     rz.set_status(ep, vidiq_pending=pend, thumb_hold_vidiq=True, thumb_hold_vidiq_reason=why,
-                  vidiq_status=f'SKIPPED ({why})')
+                  thumb_hold_vidiq_sha=pend['thumbs_sha'], vidiq_status=f'SKIPPED ({why})')
     rec = ep / 'qa' / 'vidiq_thumb.md'
     with rec.open('a', encoding='utf-8') as f:
         for p in rz.thumbs(ep):
@@ -535,8 +539,16 @@ def cmd_vidiq(a):
     if a.pending:
         if not a.reason:
             sys.exit('--pending cần --reason (vd "hết credit vidIQ, đã báo MrBeast")')
-        auto_hold_vidiq(ep, a.reason)
-        print(f'vidiq: SKIPPED ({a.reason}) — đã ghi cờ thumb_hold_vidiq=true; không dựng can_sep, tập được chốt và vào kho, chấm bù bắt buộc trước khi đăng')
+        approval = str(getattr(a, 'approval', '') or '').strip()
+        has_bal_proof = (bal is not None and bal < need)
+        has_err_proof = bool(err_txt and is_vidiq_quota_exhausted(err_txt))
+        has_app_proof = bool(approval and len(approval) >= 6 and re.search(r'(mrbeast|sếp|sep|duyệt|approved|item|mgr|admin)', approval, re.I))
+        if not (has_bal_proof or has_err_proof or has_app_proof):
+            sys.exit('--pending bắt buộc kèm bằng chứng rõ ràng: --balance <số dưới sàn> HOẶC --error "<thông báo lỗi hết credit/quota>" '
+                     'HOẶC --approval "<mã/ghi chú duyệt của MrBeast/Sếp>" (cấm --pending --reason suông không bằng chứng)')
+        why = a.reason if (approval in a.reason or not has_app_proof) else f'{a.reason} [{approval}]'
+        auto_hold_vidiq(ep, why)
+        print(f'vidiq: SKIPPED ({why}) — đã ghi cờ thumb_hold_vidiq=true; không dựng can_sep, tập được chốt và vào kho, chấm bù bắt buộc trước khi đăng')
         return
     if a.score is None or not a.thumb:
         sys.exit('cần --score và --thumb (hoặc --pending --reason / --error / --balance)')
@@ -609,7 +621,7 @@ def cmd_vidiq(a):
     rz.gate_log(ep, 'thumbnail-vidiq', 'ĐẠT' if ok else 'KHÔNG ĐẠT', by, rec, score=min([v for v in scores.values() if v] or [0]),
                 note=str(grades or scores), in_sha=sigs.current(ep, 'thumbnail-vidiq'))
     if ok and (rz.status(ep).get('vidiq_pending') or rz.status(ep).get('thumb_hold_vidiq')):
-        rz.set_status(ep, vidiq_pending=None, thumb_hold_vidiq=False, thumb_hold_vidiq_reason='', vidiq_status='')
+        rz.set_status(ep, vidiq_pending=None, thumb_hold_vidiq=False, thumb_hold_vidiq_reason='', thumb_hold_vidiq_sha='', vidiq_status='')
         rz.log(ep, f'thumbnail: đã chấm bù vidIQ {scores}, gỡ cờ thumb_hold_vidiq / chưa chấm vidIQ')
     moved = sigs.tag_thumbs(ep)  # tên file mang điểm vidIQ (Sếp chốt 2026-12-06)
     if is_v2:
@@ -1146,10 +1158,11 @@ def main():
     p.add_argument('episode')
     p.add_argument('--score', type=float)
     p.add_argument('--thumb', help='tên file trong goi-dang/thumb/')
-    p.add_argument('--pending', action='store_true', help='thiếu credit: tự gắn thumb_hold_vidiq=true (v4.9/v5.3), chấm bù trước khi đăng')
+    p.add_argument('--pending', action='store_true', help='thiếu credit: tự gắn thumb_hold_vidiq=true (v4.9/v5.3/v2.0), bắt buộc kèm --balance < --need, --error, hoặc --approval')
     p.add_argument('--error', default='', help='v5.3: chuỗi lỗi trả về từ vidIQ; nếu là hết credit/quota thì tự gắn thumb_hold_vidiq=true không dựng can_sep')
     p.add_argument('--balance', type=int, default=None, help='v5.3: số dư credit vidIQ; nếu < --need thì tự gắn thumb_hold_vidiq=true không dựng can_sep')
     p.add_argument('--need', type=int, default=10, help='v5.3: số credit tối thiểu cần cho lượt chấm thumbnail (mặc định 10)')
+    p.add_argument('--approval', default='', help='v2.0: mã/ghi chú duyệt của MrBeast/Sếp khi dùng --pending bỏ qua vidIQ')
     p.add_argument('--reason', default='')
     p.add_argument('--vong3', default='', help='lượt chấm thứ 3 trở đi của một phương án (luật v5.7 mục 3.6): "<MrBeast duyệt ..., lý do>"')
     p.add_argument('--hook-approved', action='store_true', help='v2.0: xác nhận ảnh dùng đúng Hook Sếp đã chốt (cho phép ngưỡng 65-69 khi đã tối ưu hình ≥ 1 vòng)')
