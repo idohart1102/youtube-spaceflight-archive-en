@@ -161,8 +161,9 @@ def import_handoff_pack(pack_dir: Path, ep: Path, strict_transcript: bool = Fals
         shutil.copy2(foot_src, ep / 'footage.yaml')
     if (pack_dir / 'images.yaml').exists():
         shutil.copy2(pack_dir / 'images.yaml', ep / 'images.yaml')
-    if (pack_dir / 'facts.md').exists() and not (ep / 'facts.md').read_text(encoding='utf-8').strip():
-        shutil.copy2(pack_dir / 'facts.md', ep / 'facts.md')
+    ep_facts = ep / 'facts.md'
+    if (pack_dir / 'facts.md').exists() and (not ep_facts.exists() or not ep_facts.read_text(encoding='utf-8').strip()):
+        shutil.copy2(pack_dir / 'facts.md', ep_facts)
 
     if (pack_dir / 'media' / 'oton').is_dir():
         (ep / 'media' / 'oton').mkdir(parents=True, exist_ok=True)

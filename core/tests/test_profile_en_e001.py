@@ -586,9 +586,9 @@ def main() -> int:
             ep_e003 = SCR / 'episodes' / 'E003_hubble-en-e2e'
             for d in ('voice', 'media/raw', 'media/img', 'media/oton', 'qa', 'goi-dang'):
                 (ep_e003 / d).mkdir(parents=True, exist_ok=True)
+            # Tạo ep_e003 KHÔNG có facts.md sẵn để kiểm chứng import_pack.py không lỗi FileNotFoundError
             rz.save_yaml(ep_e003 / 'status.yaml', {'code': 'E003', 'skin': 'spaceflight_archive', 'can_sep': False})
             (ep_e003 / 'log.md').write_text('# E003 e2e\n', encoding='utf-8')
-            (ep_e003 / 'facts.md').write_text('# facts\n', encoding='utf-8')
             imp3 = import_pack.import_handoff_pack(e003_pack, ep_e003, strict_transcript=False)
             b3 = rz.load_yaml(ep_e003 / 'adaptation' / 'beats.yaml')['beats']
             de_e003_edl = rz.load_json(ep_e003 / 'adaptation' / 'source_edl.json')
@@ -630,9 +630,22 @@ def main() -> int:
             r_tl = subprocess.run([sys.executable, str(SCRIPTS / 'timeline.py'), str(ep_e003)],
                                   capture_output=True, text=True, timeout=60, env=env_sm)
             srt3 = (ep_e003 / 'goi-dang' / 'en.srt').read_text(encoding='utf-8') if (ep_e003 / 'goi-dang' / 'en.srt').exists() else ''
-            check('16b B2+B1 real E003 import_pack -> edl_auto_remap -> timeline.py exits 0 & 0 [BEAT_] in en.srt',
-                  r_tl.returncode == 0 and (ep_e003 / 'build' / 'episode.json').exists() and '[BEAT_' not in srt3,
-                  (r_tl.returncode, (r_tl.stdout + r_tl.stderr)[-300:]))
+            check('16b B2+B1 real E003 import_pack -> edl_auto_remap -> timeline.py exits 0 & non-empty en.srt with 0 [BEAT_]',
+                  r_tl.returncode == 0 and (ep_e003 / 'build' / 'episode.json').exists() and srt3.strip() != '' and '[BEAT_' not in srt3,
+                  (r_tl.returncode, len(srt3), (r_tl.stdout + r_tl.stderr)[-300:]))
+            rep3 = (ep_e003 / 'qa' / 'edl_remap_report.md').read_text(encoding='utf-8')
+            ep_emp = SCR / 'episodes' / 'E001_empty_beat'
+            (ep_emp / 'qa').mkdir(parents=True, exist_ok=True)
+            rz.save_yaml(ep_emp / 'status.yaml', {'code': 'E001', 'skin': 'spaceflight_archive'})
+            rz.save_yaml(ep_emp / 'oton.yaml', {})
+            (ep_emp / 'log.md').write_text('# empty beat test\n', encoding='utf-8')
+            (ep_emp / 'script.en.md').write_text('---\n\n[BEAT_01]\n\n[BEAT_02] Real spoken line.\n', encoding='utf-8')
+            r_emp = subprocess.run([sys.executable, str(SCRIPTS / 'script_check.py'), str(ep_emp)],
+                                   capture_output=True, text=True, timeout=30, env=env_sm)
+            emp_md = (ep_emp / 'qa' / 'script_check.md').read_text(encoding='utf-8') if (ep_emp / 'qa' / 'script_check.md').exists() else ''
+            check('16c polish: facts.md missing safe, dropped beats logged in report, script_check blocks empty [BEAT_XX] seg',
+                  (ep_e003 / 'facts.md').exists() and '## Beat bị rơi' in rep3 and r_emp.returncode != 0 and 'rỗng sau khi gỡ [BEAT_XX]' in emp_md,
+                  (r_emp.returncode, emp_md[:200]))
         else:
             print('[BỎ QUA] 16 E003 thật không có trên máy này')
 

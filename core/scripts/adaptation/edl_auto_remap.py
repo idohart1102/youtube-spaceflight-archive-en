@@ -436,13 +436,16 @@ def remap_episode(ep: Path, do_align: bool = False, dry_run: bool = False) -> di
     de_scenes_by_id = {s['id']: s for s in (de_edl.get('scenes') or []) if s.get('id')}
 
     remapped: list[dict] = []
+    dropped_beats: list[str] = []
     for b in (beats_doc.get('beats') or []):
         bid = b['beat_id']
         en_b = en_beats.get(f"OTON:{b['oton_id']}") if b['type'] == 'oton' else en_beats.get(bid)
         if not en_b:
+            dropped_beats.append(f"{bid} ({b.get('oton_id') or b.get('de_seg_id') or b.get('type')}): thiếu trong kịch bản EN")
             continue
         sc_ids = [sid for sid in (b.get('de_scenes') or []) if sid in de_scenes_by_id]
         if not sc_ids:
+            dropped_beats.append(f"{bid}: không có cảnh DE khớp trong source_edl.json")
             continue
         b_start = en_b['start']
         b_dur = en_b['dur']
@@ -469,8 +472,12 @@ def remap_episode(ep: Path, do_align: bool = False, dry_run: bool = False) -> di
         f'# EDL Auto-Remap Report (DE → EN) — {ep.name}',
         '',
         f'- Cảnh sau remap + 4 khóa: **{len(rewritten)}**',
+        f'- Beat bị rơi: **{len(dropped_beats)}**',
         f'- Post-Trim Gate: **{"ĐẠT" if gate_ok else "CHẶN"}**',
         f'- Số đo: `{json.dumps(metrics, ensure_ascii=False)}`',
+        '',
+        '## Beat bị rơi (không ánh xạ được sang EN)',
+        *(f'- {d}' for d in (dropped_beats or ['(0 beat bị rơi)'])),
         '',
         '## Ghi chú 4 khóa hình-nhịp',
         *(f'- {n}' for n in (lock_notes or ['(không cần điều chỉnh)'])),
@@ -482,11 +489,12 @@ def remap_episode(ep: Path, do_align: bool = False, dry_run: bool = False) -> di
         rz.save_json(ep / 'edl.json', new_edl)
         (ep / 'qa').mkdir(parents=True, exist_ok=True)
         (ep / 'qa' / 'edl_remap_report.md').write_text('\n'.join(report_lines) + '\n', encoding='utf-8')
-        rz.log(ep, f'edl_auto_remap: {len(rewritten)} cảnh, Post-Trim Gate={"ĐẠT" if gate_ok else f"CHẶN ({len(gate_errs)} lỗi)"}')
+        rz.log(ep, f'edl_auto_remap: {len(rewritten)} cảnh, {len(dropped_beats)} beat rơi, Post-Trim Gate={"ĐẠT" if gate_ok else f"CHẶN ({len(gate_errs)} lỗi)"}')
 
     return {
         'ok': gate_ok,
         'scenes_count': len(rewritten),
+        'dropped_beats': dropped_beats,
         'lock_notes': lock_notes,
         'errors': gate_errs,
         'metrics': metrics,

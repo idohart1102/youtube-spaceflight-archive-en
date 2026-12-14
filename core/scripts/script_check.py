@@ -178,6 +178,9 @@ def main():
     for ch in sc['chapters']:
         for it in ch['items']:
             if it['type'] == 'seg':
+                seg_spoken = ' '.join(rz.spoken(line) for line in it['lines']).strip()
+                if any(line.strip() for line in it['lines']) and not seg_spoken:
+                    errs.append(f"đoạn {it['id']} rỗng sau khi gỡ [BEAT_XX]/thẻ (không có lời đọc cho TTS)")
                 for line in it['lines']:
                     s = rz.spoken(line)
                     n = len(s.split())
