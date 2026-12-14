@@ -1,0 +1,85 @@
+# Bộ luật kiểm metadata tiếng Anh (Spaceflight Archive EN) — đọc bởi core/scripts/meta_check.py
+# Kiểm "AI" (không đòi \bKI\b), tiêu đề mô tả ## Description, giấy phép CC-BY ghi thuần chữ (không URL).
+
+banned:
+  - "NASA CONFIRMS"
+  - "SENSATION"
+  - "BREAKING NEWS"
+  - "\\bINSANE\\b"
+  - "shocked the world"
+  - "the answer shocked"
+  - "\\bcorpses\\b"
+  - "\\bHorror\\b"
+  - "real footage"
+  - "made no sense"
+  - "here is the catch"
+  - "built for \\d+ years"
+  - "the dark side of"
+
+title_extra_banned:
+  - "\\bBREAKING\\b"
+  - "\\bJUST NOW\\b"
+
+rivals:
+  - "Primal Space"
+  - "Astrum"
+  - "Real Engineering"
+  - "Scott Manley"
+  - "Vintage Space"
+  - "Sternenakte"
+
+channel_names:
+  - "Spaceflight Archive"
+  - "Raumzeugen"
+
+abbr:
+  - NASA
+  - ISS
+  - ESA
+  - DLR
+  - USA
+  - USSR
+  - JPL
+  - KSC
+  - MSFC
+  - JSC
+  - CO2
+  - STS
+  - SCE
+  - AUX
+  - MIR
+  - LRO
+  - MMX
+  - CAPCOM
+  - EECOM
+  - EVA
+  - RCS
+  - OMS
+  - AI
+  - II
+  - III
+  - IV
+  - V
+  - VI
+
+desc_heading: Description
+required_sections:
+  - Chapters
+  - Sources
+  - Visual and Audio Material
+  - Transparency
+transparency_section: Transparency
+voice_synth_re: "synthetic|AI-generated voice|AI voice|synthesized"
+ai_token_re: "\\b(AI|artificial intelligence)\\b"
+ai_img_words_re: "image|illustration|graphic|model|scene|animation|generated|created|visual|3D"
+voice_words_re: "voice|narrat|speech|audio|spoken"
+neg_words_re: "\\b(no|without|not)\\b[^.]*\\bAI\\b"
+cc_modified_words:
+  - modified
+  - edited
+  - cropped
+stem_suffix_re: "(ing|ed|es|s)$"
+long_suffix: "– Original Audio"
+warn_straight_quotes: false
+greeting_re: "\\s*(hello|hey guys|welcome|hi everyone)"
+question_words_re: "\\b(how|why|what|who|when|which)\\b"

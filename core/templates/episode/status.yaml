@@ -1,0 +1,32 @@
+# Trạng thái một tập (bộ máy bản 4). Script ghi; người chỉ sửa ô "ghi tay".
+episode: '{CODE}'
+slug: '{SLUG}'
+topic: '{TOPIC}'
+angle: ''                 # góc kể (ghi tay, bước 2b)
+skin: raumzeugen          # bộ áo = kênh đích (docs/bo-ao.md)
+length_group: ''          # 15-20 | 22-26 | 27-30 (hiến pháp Điều 7; ghi tay ở bước brief)
+created: '{DATE}'
+step: '1-de'              # 1-de, 2-tu-lieu, 2-dong-goi, 3-kich-ban, 4a-giong, 4b-ke-hoach, 4c-anh-ghep, 4e-chuong, 5-thumb, 6-ban-cuoi, 6c-chot, 6d-kho, trong-kho, da-dang
+can_sep: false            # true = dừng tập, báo Sếp
+can_sep_reason: ''
+# floor_override: sàn tư liệu thật riêng (chỉ Sếp quyết): ghi bằng status.py floor <mã> ..., không sửa tay
+# đo tự động
+duration_s: null
+real_ratio: null          # tỉ lệ tư liệu thật tính sàn = video + ảnh/tài liệu gốc có chuyển động camera (luật 1, từ khoảng 75%; Sếp chốt 2026-12-06)
+video_ratio: null         # tỉ lệ video tư liệu thuần (theo dõi riêng)
+still_ratio: null         # tỉ lệ ảnh chụp / trang tài liệu gốc có chuyển động được cộng (rz.archive_still_problem)
+ai_images: {ki: 0, illustration: 0}
+cards: null
+scenes: null
+first_pass_sheet_fail: null   # tỉ lệ cảnh trượt ảnh ghép vòng 1 (chỉ tiêu ≤ 5%)
+final_score: null
+full_rerender: 0          # số lần render lại cả tập (chỉ tiêu 0)
+# chi phí (ghi tay hoặc script)
+time_min: {}
+tokens_claude: null
+cost: {tts_chars: 0, images: 0, vidiq_calls: 0, gpt_calls: 0, gemini_calls: 0}
+# giao kho
+drive_link: ''
+purge_at: ''
+channel: ''               # kênh đã đăng (phải khớp bộ áo)
+published: ''

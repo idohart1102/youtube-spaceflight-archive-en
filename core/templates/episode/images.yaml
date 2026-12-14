@@ -1,0 +1,21 @@
+# Ảnh AI của tập (chỉ khi không có tư liệu thật; nằm trong phần tối đa khoảng 25% không phải tư liệu thật; ưu tiên minh họa 4 cách trước ảnh AI trông như thật).
+# kind:
+#   photoreal       (trông như ảnh thật; từ E002 không nhãn trên hình, ghi ở mô tả và bật ô nhãn YouTube)
+#   illustration    (minh họa nền tối #05080f, không giả ảnh chụp)
+#   sabaan          (từ E011+, Sếp chốt 2026-12-13: 3D Technical Studio Model có màu vật liệu chuẩn matte-satin,
+#                    ánh sáng studio 2 nguồn + cool rim-light #8fd3ff, nền trong suốt, KHÔNG giả ảnh chụp)
+#   sabaan_abstract (ngoại lệ đất sét trắng/đơn sắc, nền trong suốt — CHỈ dùng cho khối trừu tượng không có màu thật)
+# refs: ảnh thật hoặc tài liệu để bám (bắt buộc với photoreal và tàu/thiết bị có tên); facts: dòng trong facts.md làm căn cứ.
+# materials: (tùy chọn, khuyên dùng cho kind: sabaan với tàu/thiết bị có tên) ghi rõ bảng màu vật liệu thật để GPT soi "đúng chi tiết" đạt nhanh.
+# Luật dựng sa bàn & CẤM SVG (Sếp chốt 2026-12-13 từ E011+, sổ tay B.5): TUYỆT ĐỐI không dùng SVG vẽ vật thể trong video.
+# Nền/background sa bàn luôn do 9router tạo (trời sao, địa hình, bề mặt, Trái Đất, ánh sáng). Chủ thể bắt buộc PNG nền trong theo thứ tự ưu tiên:
+# #1 (Tốt nhất) PNG 3D Technical Studio Model qua 9router (lưu tái sử dụng kho asset_library; tàu/thiết bị có tên BẮT BUỘC refs ảnh/bản vẽ gốc + bảng màu vật liệu thật trong prompt + soi "đúng chi tiết" ĐẠT) → #2 Ảnh thật NASA/ESA đã xóa nền (khai ở footage.yaml). Mọi PNG nền trong qua check_cutout.py.
+# year: năm của cảnh. Không dựng gương mặt nhận diện được của người thật; không dùng cho khoảnh khắc có người chết.
+# sab01:
+#   kind: sabaan
+#   prompt: "Apollo Lunar Module Eagle in three-quarter isometric view..."
+#   materials: "matte satin gold MLI foil on descent stage, dark anodized gray/silver ascent stage, dark graphite engine bell"
+#   refs: [media/ref/as11-44-6581.jpg]
+#   facts: [F12]
+#   year: 1969
+#   size: 1024x1024

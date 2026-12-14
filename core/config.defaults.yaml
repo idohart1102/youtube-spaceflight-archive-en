@@ -1,0 +1,509 @@
+# Cấu hình bộ máy Raumzeugen (đọc bởi core/scripts/rz.py). Không chứa API key.
+voice:
+  # Konrad, chốt sau bài thử 2026-12-04 (docs/voice-konrad.md)
+  provider: elevenlabs
+  voice_id: vYm4B0DErmDBF04R0grX
+  model: eleven_multilingual_v2   # thắng 2 vòng nghe mù (8,2/10), sạch tiếng thở hơn eleven_v3
+  stability: 0.45
+  similarity: 0.8
+  style: 0.15
+  speed: 1.0
+  min_match: 0.95        # khớp chữ Whisper với lời đọc; tên riêng, số, năm phải khớp 100%
+  words_per_min: 130     # đo ở bài thử 2026-12-04 (135 chữ / 62,3 giây), gồm khoảng nghỉ trong đoạn
+  audition_from: 3       # từ E003 bắt buộc thử tên (voice.py --audition) trước khi tạo giọng cả tập (bộ máy bản 5)
+
+v3:            # luồng v3 (docs/decisions.md 2026-12-06; research/pipeline-v3-proposal.md), áp từ tập này
+  from: 3
+  video_min_total: 0.75     # tư liệu thật cả tập (Sếp chốt; E001-E002: 0.78 lỗi / 0.80 cảnh báo, luật cũ)
+  video_min_first6: 0.75    # 6 phút đầu (Sếp chốt lại 2026-12-06)
+  video_min_window: 0.70    # mỗi đoạn 6 phút sau
+  illus_block_max: 30       # giây minh họa liền tối đa
+  depth_before: 120         # có >= 1 sa bàn/minh họa có chiều sâu bắt đầu trước giây này
+  depth_dur: [6, 15]        # độ dài cảnh sa bàn mở đầu
+  stand_in_warn: 0.20       # trần đứng thay (thời lượng tư liệu): cảnh báo tới khi MrBeast chốt thành lỗi
+  stand_in_error: true      # rà "khuôn mẫu" 2026-12-06 (Fable 5.2 SỬA M9, MrBeast quyết): E002 lặp một hoạt hình ~30 cảnh
+  hook_top: 1               # cảnh mở (cảnh 1) là hạng 1 của qa/hook_rank.json: hình ấn tượng nhất, có tính hook nhất (Sếp chốt 2026-12-06)
+  hook_reuse_max: 1         # hình mở dùng lại ở cao trào, ngoài trần reuse_ok (MrBeast chọn 2026-12-06)
+  reuse_ok_max: 3           # trần tạm, chốt sau nghiệm thu trên nguồn E002
+  same_shot_dhash: 32       # 2 mảnh cùng cú máy = trung vị khoảng cách dHash khung gần nhất <= ngưỡng (plan_lint 3c, checks.look_alike; chạy thử E990: cùng cú máy 20, phim hạ cánh >= 53; cảnh tối không băm được: E006 đo)
+  sheet_override_max: 5     # dòng ngoại lệ ảnh ghép mỗi tập (trần tạm)
+  unflag_max: 6             # lần gỡ cờ dừng cả tập; quá thì 'tập có vấn đề', hỏi MrBeast
+  illus_labels_max: 4       # nhãn chữ mỗi khối minh họa
+  illus_words_max: 8
+  # mẫu chữ credit cấm trên hình (luật cứng 14). Tên tổ chức đứng riêng chỉ lỗi khi cả dòng chỉ là tên tổ chức.
+  credit_orgs: [NASA, NARA, ESA, JAXA, Roskosmos, Bundesarchiv, 'U.S. Air Force', USAF, 'U.S. Navy', 'National Archives', AEC, DOE, 'Wikimedia', 'Wikimedia Commons', 'archive.org', 'Getty', 'AP', 'Reuters', 'NASA SVS', 'JSC', 'KSC', 'MSFC']
+
+# luồng v4 (research/pipeline-v4-proposal.md, Fable 5.2 vòng 2 DUYỆT 82/100; docs/pipeline.md mục 11). Áp đầy đủ từ tập này;
+# E003-E005 chỉ nhận phần máy khi MrBeast cho status.py upgrade-core (luật cứng 16).
+v4:
+  from: 6
+  heavy:                      # hàng đợi việc nặng toàn máy (heavy.py, rz.heavy_slot): render, Whisper, nén nguồn, chụp minh họa
+    ram_free_min_gb: 2.5      # RAM trống (gồm bộ nhớ lấy lại được) tối thiểu trước khi bắt đầu
+    swap_max_gb: 8.0          # nâng từ 4.0 -> 8.0 (2026-12-08): macOS Apple Silicon 16 GB thường giữ 5-6 GB swap nền dù còn 7-8 GB RAM trống; ram_free_min_gb + heavy.lock đã chống OOM, mức 8.0 vẫn chặn swap bão hòa
+    disk_free_min_gb: 10      # A9 sau B7 (Sếp chốt 2026-12-08 hạ từ 20 GB xuống 10 GB, áp ngay cả E006 & E007): sau khi tự dọn vẫn dưới mức này thì hàng đợi nặng chặn cứng (không chạy cố)
+    disk_low_gb: 30          # A9: dưới mức này doctor.py và hàng đợi nặng tự chạy deliver.py --purge-due; B7 (Sếp duyệt 2026-12-08): được xóa sớm hơn 12 giờ khi video trên Drive đã đối chiếu md5
+    wait_max_min: 60          # chờ quá thì vẫn chạy, in cảnh báo (không treo tập)
+    poll_s: 15
+  render_concurrency:         # luồng Remotion; không vào mã băm cảnh. Máy 16 GB: 3 ban ngày; ban đêm 4 (RAM đã tính ở đề xuất mục 3.2)
+    day: 3
+    night: 4
+    night_hours: [0, 7]
+  thumb_source_block: true    # signoff chặn khi nguồn ảnh nền thumbnail đã trình không còn trong edl.json (V5)
+  retired:                    # chữ của luật đã thay, doctor.py báo nếu còn sót trong AGENTS.md, docs/, skill (dòng ghi rõ "thay"/"luật cũ" được bỏ qua)
+    - {pat: 'giây 3-5|giây 3–5|giây 3,0-5,0', note: 'nhịp mở cũ; nay lần chuyển cảnh đầu trong giây 5-8'}
+    - {pat: 'không cảnh dưới 3 (s|giây)|cảnh dưới 3 giây', note: 'luật cũ cấm cảnh dưới 3 s; nay cấm dưới 1 s'}
+    - {pat: 'khoảng 80% video|đủ khoảng 80%', note: 'sàn tư liệu cũ 80%; nay 75%'}
+    - {pat: 'vẫn đòi câu cũ', note: 'script_check từ E002 cấm câu báo AI, không đòi'}
+    - {pat: 'màn hình nguồn cuối video', note: 'không màn hình QUELLEN (luật cứng 14)'}
+    - {pat: 'CTR sau 48 giờ dưới 4%', note: 'đổi thumbnail theo CTR tổng cũ; nay theo CTR từng nguồn (R12, title-thumbnail-rules v5.8 mục 2.3)'}
+    - {pat: 'Neon Med sửa gộp|Pha 2 \(Neon Med', note: 'Pha 2 do Opus (builder-p2 không dùng)'}
+    - {pat: 'cửa sổ sửa code', note: 'thay bằng core_ver theo tập (luật cứng 16)'}
+    - {pat: 'model lỗi thì gọi Sonnet', note: 'luật cũ tự fallback Sonnet; v5.4 cấm tự đổi model khi weekly limit Claude (dừng checkpoint mã 75 báo Sếp)'}
+    - {pat: '(caption|[Cc]hú thích)[^|]{0,60}≤ 6 chữ', note: 'chú thích hình ≤ 10 chữ, ≤ 70 ký tự (card-rules 6.7, captions.words_max); M1 tổng kết E001-E005'}
+    - {pat: '^(?!.*E00[45]).*Sonnet (5\.5 )?chạy vòng (máy|chương)', note: 'từ E006 người chạy máy theo roles.py (pipeline.md 12); ghi rõ E004-E005 nếu nhắc luồng v4 (M2, M3, M7)'}
+    - {pat: 'ít nhất 7 đề mỗi tuần \(đủ 1 tập', note: 'mục tiêu tối thiểu 2 tập/ngày (Fable vòng 3, quet-song:15)'}
+    - {pat: '[Cc]ả 2 phương án (đều )?(cần|phải) ?≥ ?80|[Mm]ọi (thumbnail|phương án) cần ≥ ?80|[Cc]ả (2|hai)[^.|]{0,160}vidIQ ≥ ?80|[Cc]ả (2|hai) (bản|phương án) [^.|]{0,40}≥ ?80', note: 'luật cũ cả 2 phương án vidIQ ≥ 80; từ E006 PA1 ≥ 80, PA2 ≥ 70 khi khác hướng rõ (title-thumbnail-rules v5.7 mục 3.6, Sếp duyệt 2026-12-08); ghi rõ E001-E005 nếu nhắc ngưỡng cũ'}
+    - {pat: 'nhắm khoảng 1 tập/ngày|để đạt khoảng 1 tập/ngày|sản lượng khoảng 1 tập/ngày', note: 'mục tiêu Sếp đặt 2026-12-06: tối thiểu 2 tập/ngày (kèm điều kiện phần cứng)'}
+    - {pat: 'Opus (5\.5 )?High|ke-hoach-chuong\s*\(High\)|sua-noi-dung\s*\(High\)', note: 'luật phân vai v5.3 (Sếp duyệt 2026-12-11, áp từ E010+; kế thừa v5.1): toàn bộ 11 vai Opus 5.5 cố định ở mức medium (không còn Opus High)'}
+
+# nhịp cảnh (Sếp chốt 2026-12-06, thay min_scene 3 s và hook_cut 3-5 s của v3), áp từ E002 bản dựng lại. Kèm theo từ E002:
+# sa bàn/minh họa có chiều sâu trước 2:00 (v3.depth_*) và bỏ màn hình QUELLEN. E001 giữ luật cũ (cảnh dưới 1,5 s, short_ok).
+pace:
+  from: 2
+  min_scene: 1.0            # cấm cảnh dưới 1 giây trên toàn tập, không ngoại lệ
+  short_lt: 2.0             # cảnh "ngắn" là cảnh dưới 2 giây
+  short_run_max: 3          # không quá 3 cảnh ngắn liền nhau, trừ đoạn dựng nhanh có chủ ý: mọi cảnh trong chuỗi ghi montage_ok: "<lý do>"
+  hook_cut: [5.0, 8.0]      # lần chuyển cảnh đầu (cảnh mở kết thúc) nằm trong giây 5-8
+
+# nhãn trên hình kiểu phim tài liệu (Sếp chốt 2026-12-06, hiệu lực ngay; áp từ E002 bản dựng lại, cùng mốc với pace):
+# không nhãn giải thích loại hình, không nhãn trên hình đứng thay, lời ở cảnh đứng thay không chỉ vào hình,
+# dấu FALSCH / X đỏ tối đa stamp_max mỗi tập, nhãn Mono (người/nơi/thời điểm) chỉ ở lần đầu (plan_lint.label_checks).
+labels:
+  from: 2
+  stamp_max: 1
+
+# hình kiểu phim tài liệu (rà "khuôn mẫu / kênh AI" trên E002, Fable 5.2 vòng 1 SỬA, 2026-12-06; research/ra-khuon-mau-2026-12-06.md).
+# Bộ dựng (Remotion) áp cho mọi tập render bằng core mới; máy kiểm (plan_lint.doc_look_checks) áp từ tập 'from'.
+doc_look:
+  from: 3
+  modern_from: 1990         # nguồn từ năm này hoặc khai simulation: không lọc màu, viền tối, hạt phim
+  who_max: 36               # tên người nói dưới phụ đề tiếng gốc: "Tên · ngày", không tên phim
+  who_return_gap: 60        # người nói quay lại sau hơn 60 s (hoặc sau người khác) thì hiện lại tên (Sếp chốt 2026-12-06)
+  key_oton_max: 3           # lời trích then chốt edl.json otons.<id>.speaker: true, tối đa mỗi tập (Sếp chốt 2026-12-06)
+  speaker_open: 3.0         # giây đầu khối tiếng gốc của người có tên phải là hình người đó (cảnh khai speaker_shot: true)
+  push_min: 6.0             # clip đẩy chậm (push) chỉ cho cảnh từ 6 s
+  push_share_max: 0.20      # tối đa 1/5 số clip có push
+  doc_focus_scale: 2.2      # cảnh tài liệu phải đẩy vào dòng được kể, phóng từ 2,2
+  doc_focus_within: 1.5     # bắt đầu đẩy trong 1,5 s đầu cảnh
+  doc_per_chapter_max: 2
+  stand_in_src_max: 0.08    # một nguồn đứng thay tối đa 8% thời lượng tư liệu
+  stand_in_run_max: 3       # tối đa 3 cảnh đứng thay liền nhau cùng nguồn
+
+# chú thích hình khó hiểu + vai trò người nói vô danh (Sếp chốt 2026-12-06, áp từ E003; E001-E002 giữ nguyên; card-rules mục 6.6-6.7).
+# Bộ dựng (episode.json labels3) và máy kiểm (plan_lint.caption_checks, doc_look_checks M1b) áp từ tập 'from'.
+captions:
+  from: 3
+  words_max: 10             # tối đa 10 chữ, không tính năm/số (Sếp sửa 2026-12-06, thay 6; "Photometer, Neuseeland 1962")
+  chars_max: 70             # Mono 32 px: 70 ký tự rộng ~1365 px, mép phải ~1493 < 1856 (khung 1920, lề 64): một dòng
+  show: 3.5                 # giây hiện ở đầu cảnh (mờ vào/ra), không suốt cảnh
+  fade: 0.5
+  scene_min: 2.5            # cảnh ngắn hơn: không kịp đọc, không chú thích
+  per_min: 3                # tối đa 3 chú thích trong mọi khung 60 s liên tiếp (Sếp chốt 2026-12-06, thay ~1/phút)
+  window: 60
+  gap_min: 10               # hai chú thích cách nhau ít nhất 10 s
+  hook_free: 8.0            # không chú thích trong 8 s đầu (hook, lần chuyển cảnh đầu giây 5-8)
+  role_who_max: 44          # "Sprecher, US-Militärfilm · 1962": vai trò + nguồn + năm
+
+# thẻ thông tin trên hình (Sếp chốt 2026-12-07, phương án A+B, áp từ E006; E001-E005 không dựng lại; card-rules mục 7).
+# edl.json cảnh: "infocard": {"type": "person|time|craft", "text": "...", "at": <giây trong cảnh, mặc định 0>, "dur": 3.5}
+# edl.json "chapter_bars": {"ch01": {"left": "20:05 UTC", "right": "20:17 UTC"}}: thanh dòng thời gian chạy của chương
+infocards:
+  from: 6
+  types: [person, time, craft]   # nhân vật (tên · vai trò, tuổi lúc đó) · mốc (ngày · giờ · nơi) · tàu/thiết bị (tên · con số)
+  words_max: 10             # tối đa 10 chữ (cách đếm như chú thích: không tính năm/số/giờ)
+  chars_max: 70             # cùng khung một dòng với chú thích (Mono 32 px)
+  dur_min: 3.0              # hiện 3-4 s
+  dur_max: 4.0
+  dur: 3.5
+  fade: 0.4
+  layers_per_min: 4         # trần 4 lớp chữ trong mọi khung 60 s, tính chung thẻ thông tin + chú thích hình khó hiểu; thanh chương không tính
+  window: 60
+  gap: 0.3                  # hai lớp chữ góc dưới trái không chồng nhau (cách nhau ít nhất thời gian hiện + 0,3 s)
+  bar_chars_max: 24         # mỗi đầu thanh dòng thời gian chương
+  bar_from_ch: 1            # chương 1 trở đi bắt buộc có thanh (chương 0 = mở đầu, tùy chọn)
+  hook_from: 5.0            # thẻ trong 8 s đầu chỉ từ giây 5 (sau lần chuyển cảnh đầu 5-8 s), cảnh mở sạch (Sếp chốt 2026-12-08)
+
+# Hướng Ken Burns ổn định theo nội dung cảnh (core/scripts/motion_auto.py, sổ lỗi 85). Tập cũ giữ hành vi cũ (off).
+# from: giải `motion: "auto"` khai ở cảnh (chọn bật, không đổi băm cảnh nào đã có). default_from: cảnh still/ai bỏ trống motion tự chọn.
+motion_auto:
+  from: 5
+  default_from: 6
+
+# LUẬT DỰNG SA BÀN / MINH HỌA (Sếp chốt 2026-12-06; craft-playbook.md B.5): asset PNG nền trong + Remotion lo chuyển động.
+# Máy (check_cutout.py; prep_assets.py gọi, plan_lint.py sabaan_asset_checks) CHẶN từ tập 'from'; E003 (cảnh sửa mới), E004 (cảnh
+# còn soi/sửa) chỉ cảnh báo và Opus chạy check_cutout.py tay; E001-E002 giữ nguyên.
+sabaan_assets:
+  from: 5
+  halo_max: 0.15            # tỉ lệ điểm vành mép 2 px sáng/tối hơn hẳn thân cạnh nó (viền trắng/halo)
+  halo_dl: 0.22             # chênh độ sáng (0..1) so với thân trong cửa sổ 13 px để tính là halo
+  soft_min: 0.15            # tỉ lệ tối thiểu điểm mép 1 px có alpha trung gian (dưới là mép cứng răng cưa)
+  touch_warn: 0.05          # chủ thể chạm biên ảnh quá tỉ lệ chu vi này: cảnh báo (bị cắt cụt)
+  # lớp phủ đồng bộ (mục 5) cho cảnh sa bàn/minh họa (cả thẻ chữ, nhãn trên chúng): mặc định bật từ 'from'; tập ghi đè ở status.yaml
+  # hoặc edl.json `unify` (false = tắt), từng cảnh ghi đè bằng `unify` của cảnh. E003-E004 mặc định tắt.
+  unify:
+    tint: '#0d2236'          # xanh đêm của bộ áo
+    tintOpacity: 0.18
+    blend: soft-light
+    grain: 0.05             # hạt nhẹ đều để hòa asset khác nguồn (không viền phim, không rung, không xước)
+  # chuẩn chủ thể 3D sa bàn (Sếp chốt 2026-12-13, áp từ E011+; không dựng lại E001-E010; sổ tay B.3/B.4/B.5):
+  # mô hình 3D kỹ thuật có màu vật liệu chuẩn (3D Technical Studio Model, matte-satin, studio 2 nguồn + rim-light #8fd3ff),
+  # tuyệt đối không giả ảnh chụp; chỉ giữ đất sét trắng/đơn sắc (sabaan_abstract) cho khối trừu tượng không có màu thật.
+  style_3d_color_from: 11
+  style_default: 3d_technical_studio_model
+  rim_light_color: '#8fd3ff'
+  # luật CẤM SVG trong video (Sếp chốt 2026-12-13, áp từ E011+; không sửa E010 trở về trước):
+  # TUYỆT ĐỐI không dùng <svg> / đồ họa vẽ bằng SVG (bỏ illus.method="a" thuần SVG, cấm illus.items vẽ hình học/vòng tròn/hộp/path);
+  # mọi đối tượng trong cảnh minh họa/sa bàn bắt buộc PNG nền trong:
+  #   #1 (tốt nhất) PNG 3D Technical Studio Model qua 9router (lưu tái sử dụng trong paths.asset_library)
+  #   #2 Ảnh thật NASA/ESA đã xóa nền (PNG nền trong)
+  no_svg_from: 11
+
+# thumbnail 2 phương án (luật tiêu đề/thumbnail v5.0; v5.4 Sếp chốt 2026-12-06): thumb-offer đủ 2 phương án đạt cổng, có điểm
+# vidIQ trong tên là giao kho cả 2, Sếp chọn khi đăng; thumb-choice không bắt buộc (status.py, deliver.py, prune.py mục 7).
+# E001 đã đăng theo luật cũ.
+thumb_choice:
+  from: 2
+
+# thumbnail chuẩn bố cục E008 (Sếp chốt 2026-12-11; title-thumbnail-rules mục 3.8): chủ thể thật lớn bên phải tràn trên-dưới, đồ
+# họa chuyển đổi + mũi tên trắng bên trái-trên, hook 2 dòng IN HOA trắng / vàng góc dưới-trái, viền đen. Thay các điểm xung đột
+# của luật cũ (cấm vàng, hình mờ bắt buộc, chủ thể 45-55%, xoay vòng A/B/C). Áp từ E009; E001-E008 giữ nguyên.
+thumb_e008:
+  from: 9
+  subject_width: [0.30, 0.45]  # chủ thể ~35-40% chiều ngang (cảnh báo khi ngoài khoảng)
+  subject_edge: 0.05           # "tràn sát mép trên-dưới": cách mép tối đa 5% chiều cao (cảnh báo)
+  stroke: 0.06                 # viền đen = tỉ lệ cỡ chữ
+
+# thumbnail ghép layer AI (Sếp duyệt 2026-12-08; title-thumbnail-rules v5.7 mục 3.6): ảnh ghép nền / chủ thể / không khí-ánh sáng
+# / hình mờ, layer AI qua 9router (roles_v5.image_gen), chữ giữ luật cũ. Áp từ E006; E001-E005 giữ nguyên, trừ tập CTR thấp làm
+# lại (thumb_layers.py optin). Máy: thumb_layers.py (plan, gen, cutout, render), status.py vidiq / thumb-offer.
+thumb_layers:
+  from: 6
+  vidiq_min_pa1: 80          # phương án 1 (khuyên)
+  vidiq_min_pa2: 70          # phương án 2 chỉ cần 70 khi khác hướng rõ (thumb-offer --khac2 "<chủ thể|bố cục|cảm xúc>: ..."), không khai thì cần 80
+  vidiq_min_legacy: 80       # tập chưa áp luật ghép layer: mọi phương án ≥ 80 (luật v4.9)
+  qc_rounds_max: 2           # mỗi phương án tối đa 2 lượt chấm vidIQ; lượt 3 cần --vong3 "<MrBeast duyệt ...>"
+  ghost_blur_min: 14         # hình mờ: bán kính nhoè Gauss tối thiểu (px, khung 1280×720)
+  ghost_opacity: [0.06, 0.30]  # hình mờ: độ đậm trong khoảng này
+  fade_min: 0.25             # gradient tối trái: vùng chuyển mượt tối thiểu (phần chiều ngang, luật v5.1)
+  contrast_min: 4.5          # tương phản WCAG giữa màu chữ và điểm sáng p95 của nền dưới chữ
+  text_bg_std_max: 0.10      # độ lệch chuẩn độ sáng nền dưới chữ (0-1): hình mờ không tranh với chữ
+  left_luma_max: 0.22        # độ sáng trung bình nền dưới khối chữ
+  seam_max: 0.05             # bước nhảy độ sáng trung bình cột (cách 8 px) của nền + gradient + hình mờ: không chia cứng 2 nửa
+  corner: [220, 90]          # góc dưới phải để trống cho nhãn thời lượng
+  plan_min_samples: 3        # phiếu plan: ≥ 3 video mẫu vidIQ cùng ngách, tiếng Đức, video dài, ≥ plan_min_views
+  plan_min_views: 100000
+  plan_lang: de
+  origins: [real, real_cutout, nasa3d, ai, code]
+  people: [none, real_photo, silhouette, back, visor, crowd_far, face]
+  people_ai_ok: [none, silhouette, back, visor, crowd_far]   # layer AI không được có mặt người (face); mặt người chỉ ảnh thật
+
+pack_v58:                      # luật tiêu đề/thumbnail/kịch bản/kho từ nghiên cứu dữ liệu 2026-12-08 (Sếp duyệt hết R1-R14; title-thumbnail-rules v5.8)
+  thumb_from: 7                # R1-R5, R11: tập chưa làm thumbnail (E007 nhận qua status.py upgrade-core; E006 đã ĐẠT thumbnail)
+  title_from: 8                # R6-R9: E006, E007 tiêu đề đã duyệt
+  script_from: 8               # sổ tay A.12: E006, E007 kịch bản đã ĐẠT
+  kho_from: 8                  # kho thêm bình luận ghim + gợi ý end screen + danh sách phát (goi-dang/sau-dang.md)
+  thumb_words_soft: 4          # R1: khuyên 2-4 từ; 5-6 từ cảnh báo; trần 6 giữ (lỗi)
+  thumb_tone_warn: ['tot', 'tote', 'toten', 'tod', 'todes', 'tödlich', 'tödliche', 'tödlichen', 'leiche', 'leichen', 'verbrannt', 'horror', 'schock']
+  thumb_numbers_max: 1         # R5
+  title_label_warn: ['katastrophe', 'desaster', 'tragödie', 'unglück', 'tödlich', 'tödliche', 'tödlichen', 'drama']  # R8
+  devices_rivals: 5            # R11: thumbnail 168 px đặt cạnh 5 thumbnail đối thủ Đức
+  playlists: ['Mondmissionen', 'Beinahe-Katastrophen im All', 'Kalter Krieg im All']
+  pinned_heading: '## Angepinnter Kommentar'
+  ctr_switch:                  # R12: đổi thumbnail theo CTR từng nguồn (ngưỡng tạm, hiệu chỉnh sau 10 tập)
+    home: {impressions_min: 1000, ctr_below: 4.0}
+    suggested: {impressions_min: 3000, ctr_below: 1.0}
+  test_compare_min_impr_48h: 3000   # R13
+
+timeline:
+  lead_in: 0.8           # giây trước câu đầu
+  seg_gap: 0.45          # giữa hai đoạn giọng trong một chương
+  chapter_gap: 1.3       # giữa hai chương
+  oton_pad: 0.35         # trước và sau tiếng gốc
+  chapter_title_dur: 3.2
+  sources_dur: 6.0       # màn hình nguồn
+  endscreen_dur: 18.0    # vùng trống cuối video cho màn hình kết (hiến pháp Điều 7a)
+
+audio:
+  sr: 48000
+  music_under_voice_db: -18
+  music_gap_boost_db: 6  # giọng nghỉ quá 1 giây
+  bed_db: -28
+  target_lufs: -14
+  true_peak: -1.5
+
+# logo góc phải trên (Sếp chốt 2026-12-06: mọi tập từ E002, R 3 màu, đậm 80%; Sếp đổi từ 85% cùng ngày). Thông số ở bộ áo (skins.ts), lúc ẩn/hiện ở
+# core/scripts/logo.py. false = tắt cả hệ; tắt một tập: status.yaml logo: false. E001 luôn tắt (logo.LOGO_FIRST).
+brand:
+  logo: true
+  logo_from: 2                 # E001 giữ bản không logo (Sếp chốt 2026-12-06); kênh mới đặt 1
+  skin_default: raumzeugen
+
+legacy:
+  ai_label_last_legacy: 1      # E001 giữ nhãn KI-Illustration/Symbolbild & câu báo AI; kênh mới đặt 0
+
+meta:
+  desc_rules_from: 2           # luật mô tả không link + từ khóa chính; kênh mới đặt 1
+  desc_heading: Beschreibung
+  chapter_file_suffix: kapitel.txt
+
+packaging:
+  code_text_from: 6            # mã kỹ thuật kèm chữ giải thích ở tiêu đề + chữ thumbnail; kênh mới đặt 1
+  rotation_from: 6             # máy kiểm xoay vòng đóng gói; kênh mới đặt 1
+
+ban_dich:
+  lang_tag: DE
+  desc_heading: Beschreibung
+
+length_groups: ['15-20', '22-26', '27-30']
+
+render:
+  fps: 30
+  width: 1920
+  height: 1080
+  # chuẩn khuyến nghị YouTube cho 1080p SDR 30 fps (support.google.com/youtube/answer/1722171): H.264 High, 2 B-frame,
+  # GOP đóng nửa giây (15 khung), CABAC, VBR 8 Mbps, 4:2:0, BT.709; âm AAC-LC 48 kHz stereo 384 kbps; MP4 moov đầu, không edit list
+  final: {videoBitrate: 8M, maxRate: 12M, bufSize: 16M, gop: 15, preset: medium, scale: 1}
+  draft: {crf: 23, preset: veryfast, scale: 0.5}
+
+models:
+  gemini_high: gemini-4-neon-high
+  gemini_med: gemini-4-neon-medium
+  gemini_low: gemini-4-neon-low
+  carbon: gemini-4-carbon-medium
+  gpt_review: cx/gpt-6.2-sol     # gọi qua 9router (/v1/chat/completions)
+  gpt_low: cx/gpt-6.2-sol        # 9router, chạy với reasoning_effort=low khi giao kho
+  image: cx/gpt-image-2.6-sunburst   # vai TẠO ẢNH AI (Sếp chốt 2026-12-07): 9router, gpt-image-2.6 sunburst; chỉ ở chỗ luật cho ảnh 9router (docs/pipeline.md mục 12)
+  claude_opus: claude-opus-5-5
+  claude_sonnet: claude-sonnet-5-5
+
+roles_v5:        # phân vai model v5 (Sếp chốt 2026-12-07; research/model-roles-v5.md mục 11; docs/pipeline.md mục 12). Máy đọc qua core/scripts/roles.py
+                 # (gemini_run.py, gpt_review.py, gen_images.py, pack.py, facts_xcheck.py); tập trước 'from' giữ bảng cũ (cùng model id).
+  from: 6        # áp từ E006; E004, E005 giữ cách cũ tới khi xong
+  orchestrator:  # điều phối tập (v5.3: bắt buộc mở worker trên Antigravity / Gemini 4 Neon Medium; cấm mở 1 phiên dài Claude Sonnet/Opus điều phối xuyên suốt tập)
+    default: {model: gemini-4-neon-medium, effort: medium, agent: antigravity}
+    fallback: {model: claude-sonnet-5-5, effort: medium, scope: short_single_step_only}   # chỉ gọi ngắn đơn bước khi bước cần vidIQ hoặc Gemini hỏng/chấm chính bước đó; CẤM mở phiên dài điều phối cả tập
+    forbid_long_claude: true
+  machine_runner:        # người chạy máy; luôn khác model với người chấm của bước
+    chain: [gemini-4-neon-medium, cx/gpt-6.2-sol, claude-sonnet-5-5]
+    codex: {model: cx/gpt-6.2-sol, effort: medium}
+    thumbnail_chain: [gemini-4-neon-low, claude-sonnet-5-5]
+  efforts:
+    opus: {high: [], medium: [loc_de, dong_goi_gd1, brief, viet_kich_ban, sua_kich_ban, bang_phu, ke_hoach_chuong, minh_hoa, sua_noi_dung, thumbnail_metadata, chot]}
+    sonnet: medium
+    gpt_review: medium                 # như gpt_review.py (model_reasoning_effort=medium)
+    gemini: theo tên model             # Neon High chỉ chấm; Neon Medium điều phối tập trên Antigravity + chạy máy + sửa lỗi cơ học plan_lint còn sót sau --auto-fix + chấm dữ kiện/lời hứa/gói + tóm script.vi.md + quét sóng + sau đăng; Neon Low ("Neon Light") tìm tư liệu + chạy máy thumbnail + dịch ban-dich-vi.md (v5.4, E011+); Carbon Medium nghiên cứu + chấm thumbnail
+  image_gen:             # vai tạo ảnh AI: Opus viết ý đồ/prompt → người chạy máy gọi 9router (gen_images.py) → GPT soi
+    model: cx/gpt-image-2.6-sunburst
+    scope: [minh_hoa, sa_ban, thumbnail] # thumbnail: layer nền / không khí / chủ thể khi không có ảnh thật (title-thumbnail-rules v5.7 mục 3.6, Sếp duyệt 2026-12-08); thứ tự asset: ảnh thật cắt nền → mô hình 3D NASA → 9router (nền luôn 9router; chủ thể kể cả vật có tên nếu không có ảnh thật/3D NASA, kèm ref + soi "đúng chi tiết" ĐẠT; 2026-12-07); không tính vào sàn tư liệu thật
+  # người chấm của từng bước (model id). Người chạy máy/điều phối của bước = chuỗi trừ mọi người chấm của bước ("người làm không
+  # tự chấm", model-roles-v5 mục 4.2, 11.1). roles.py runner/orchestrator đọc bảng này; doctor.py báo bước nào không còn ai chạy máy.
+  steps:
+    tu_lieu: {graders: [claude-opus-5-5]}                       # 2a
+    brief: {graders: [gemini-4-neon-medium, cx/gpt-6.2-sol]}     # 3b fact-check Neon Medium + GPT kiểm chéo
+    dong_goi: {graders: [gemini-4-neon-medium]}                  # 2b qc-promise
+    script_vi: {graders: []}                                     # 3c+ tài liệu cho Sếp, không chấm
+    kich_ban: {graders: [gemini-4-neon-high, cx/gpt-6.2-sol]}    # 3c-3d máy quanh kịch bản (lint, bảng phủ, gửi chấm); Opus viết
+    giong: {graders: [gemini-4-neon-high]}                       # 4a
+    dung: {graders: [cx/gpt-6.2-sol, gemini-4-neon-high]}        # 4b-4e: bỏ GPT (9router) vì GPT soi
+    tao_anh: {graders: [cx/gpt-6.2-sol]}                         # 9router: người gọi không là GPT soi
+    thumbnail: {graders: [gemini-4-carbon-medium, cx/gpt-6.2-sol, gemini-4-neon-medium], chain: thumbnail_chain}
+    metadata: {graders: [gemini-4-neon-medium]}                  # qc-package
+    ban_cuoi: {graders: [gemini-4-neon-high]}                    # 6a-b
+    giao_kho: {graders: []}                                      # 6d
+  # vai gemini_run.py → khóa models (tập từ 'from'; tập cũ dùng bảng ROLES trong gemini_run.py, cùng model)
+  gemini_roles:
+    topic-scout: gemini_med
+    research: carbon
+    footage-scout: gemini_low
+    fact-check: gemini_med
+    qc-promise: gemini_med
+    qc-script: gemini_high
+    qc-voice: gemini_high
+    qc-lexicon: gemini_high
+    builder-p2: gemini_med
+    qc-chapter: gemini_high
+    qc-thumbnail: carbon
+    qc-package: gemini_med
+    qc-final: gemini_high
+    vs-reference: gemini_high
+    analyst: gemini_med
+    script-vi: gemini_med              # tóm script.vi.md theo khung cố định (core/templates/briefs/script-vi.md), không chặn
+    ban-dich: gemini_low               # v5.4 (Sếp chốt 2026-12-13, từ E011+): dịch goi-dang/ban-dich-vi.md (lưu Drive cho Sếp đọc, không vào video) bằng Gemini 4 Neon Low ("Neon Light")
+    playbook-check: gemini_med         # đối chiếu sổ tay đạo diễn với luật kênh (một lần, cập nhật mỗi 5 tập)
+  # phiên gói pack.py (bảng 4.3; phân vai cố định v5.3, Sếp duyệt 2026-12-11, áp từ E010+):
+  # - 11 vai sáng tạo cốt lõi GIỮ CỐ ĐỊNH Opus 5.5 Medium (không còn Opus high):
+  #   loc-de, brief, viet-kich-ban, sua-kich-ban, bang-phu, ke-hoach-chuong, minh-hoa, sua-noi-dung (chỉ lỗi nội dung thật),
+  #   thumbnail, dong-goi, chot.
+  # - Luật cứng chống nổ ngữ cảnh: <= 35 lượt/phiên (1 chương hoặc tối đa 2 chương/phiên); cấm gom 8-10 chương hay toàn bộ ảnh ghép vào 1 phiên dài.
+  # - Sửa lỗi cơ học (plan_lint, căn đáy >= 180 px, định dạng YAML/JSON): cấm gọi Opus — chạy plan_lint --auto-fix trước, còn sót mới gọi gemini-4-neon-medium.
+  opus_sessions:
+    loc-de: medium
+    dong-goi: medium
+    brief: medium
+    viet-kich-ban: medium
+    sua-kich-ban: medium
+    bang-phu: medium
+    ke-hoach-chuong: medium
+    minh-hoa: medium
+    sua-noi-dung: medium
+    thumbnail: medium
+    chot: medium
+  neon_sessions: {}
+  pack_max_tokens: 60000          # gói đầu vào mỗi phiên Opus, kể cả ảnh (model-roles-v5 4.3)
+  concentration_max: 0.40         # coverage.py: một nguồn quá phần này của thời lượng dự kiến một chương thì cảnh báo (4.2, bước 3d)
+  candidates:                     # tờ ứng viên (candidates.py; 4.2 bước 4b, 4.5 mục 5)
+    per_page: 3                   # tối đa 3 ứng viên mỗi mốc lời, mỗi trang 1 mốc
+    frames: 3                     # 3 khung mỗi ứng viên
+    frame_w: 470                  # px ngang mỗi khung (đọc được chữ trên khung sau khi Claude thu ảnh về ~1,15 MP)
+    page_tokens: 1700             # ước token mỗi trang ảnh (Claude ~1.600-1.800 bất kể lưới)
+    min_moc_s: 4.0                # mốc lời = câu; câu liền nhau gộp tới khi mốc dài >= 4 s (E003 ~4,8 s mỗi cảnh) để số mốc ≈ số cảnh
+
+caps:          # trần vòng (bộ máy bản 4, mục 6)
+  script: 3
+  voice: 3              # F7 v5.2 (2026-12-09): lượt 3 chỉ tự chạy khi số lỗi nặng giảm so với lượt trước (áp từ E008)
+  sheet: 2
+  chapter: 3            # = 2 vòng sửa sau lượt chấm đầu
+  final: 3              # = 2 vòng sửa
+  thumbnail: 3
+
+v52:           # tối ưu tốc độ + QC v5.2 Final (Sếp duyệt F1-F10, 2026-12-09; research/pipeline-v52-speed-qc.md). Áp từ E008, không đụng E006/E007.
+  from: 8
+  stand_in_max_ratio_ch: 0.15   # F3: cảnh báo khi stand_in > 15% thời lượng một chương
+  asset_retry_max: 2            # F6: trần lượt tạo/sửa cho mỗi asset AI; vượt trần đổi phương án theo B.5
+  fallback_review:              # F2: chuỗi dự phòng cho soi hình/kiểm chéo khi cx/gpt-6.2-sol (9router) lỗi 2 lần liên tiếp (ngoại lệ đứng sẵn Điều 8)
+    - cx/gpt-6.2-sol
+    - gemini-4-neon-high
+
+v53:           # luật phân vai & tốc độ cố định v5.3 (Sếp duyệt 2026-12-11, áp từ E010+; không đụng E009 đang chạy). Mục tiêu 6-8 giờ/tập, Claude ~$55-$70/tập.
+  from: 10
+  orchestrator_agent: antigravity     # bắt buộc mở worker trên Antigravity (Gemini 4 Neon Medium); cấm mở 1 phiên dài Claude Sonnet/Opus điều phối cả tập
+  orchestrator_model: gemini-4-neon-medium
+  max_turns_per_session: 35           # luật cứng chống nổ ngữ cảnh: <= 35 lượt/phiên (1 chương hoặc tối đa 2 chương)
+  max_chapters_per_session: 2         # tối đa 2 chương mỗi phiên pack.py (cấm gom 8-10 chương vào 1 phiên)
+  parallel_chapters_default: 3        # song song mặc định 3 chương (tối đa 4) ở EDL, render nháp, chấm chương
+  parallel_chapters_max: 4
+  asset_retry_max: 2                  # cứng trần tối đa 2 lượt/ảnh AI; quá 2 lượt không đạt tự động đánh dấu fallback sang ảnh thật PD/CC/Wikimedia hoặc ảnh thật NASA/ESA xóa nền (cấm rơi về nền đen + SVG)
+  sheet_retry_max: 2                  # cứng trần tối đa 2 lượt sửa ảnh ghép; chỉ LỖI NẶNG chặn, cảnh báo nhẹ không chặn, còn lại chuyển vòng chấm chương Neon High
+  vidiq_auto_skip_on_empty: true      # hết credit/quota vidIQ tự động gắn thumb_hold_vidiq=true + lý do vào status.yaml, cho phép giao kho (chấm bù trước khi đăng), không dựng can_sep
+
+v54:           # gói tối ưu v5.4 — Bản Thuần Opus (Sếp chốt 2026-12-13, áp từ E011+):
+               # giữ 100% tay Opus 5.5 Medium cho toàn bộ 11 vai sáng tạo cốt lõi; TUYỆT ĐỐI không tự đổi model dự phòng khi chạm weekly limit Claude;
+               # duy nhất 1 đổi vai: dịch goi-dang/ban-dich-vi.md chuyển sang Gemini 4 Neon Low ("Neon Light").
+  from: 11
+  no_auto_fallback_on_weekly_limit: true
+  ban_dich_model: gemini-4-neon-low   # Sếp gọi "Neon Light" — khớp models.gemini_low; chỉ lưu Drive cho Sếp đọc, không vào video
+  pack_batch:                         # V1: chốt chặn gom 2 chương/phiên Opus
+    max_chapters: 2
+    max_tokens: 60000
+    max_scenes: 35                    # ke-hoach-chuong: tổng số cảnh xử lý tối đa khi gom 2 chương
+    max_error_scenes: 12              # sua-noi-dung: tổng số cảnh lỗi tối đa khi gom 2 chương
+    min_error_scenes_single: 4        # cấm mở phiên Opus lẻ cho <= 3 cảnh lỗi (gom lô >= 2 chương)
+  claude_runner:
+    max_turns: 35                     # bỏ mức 25 từng cắt ngang 6 phiên Opus ở E010
+    strict_mcp_empty: true            # --strict-mcp-config --mcp-config '{"mcpServers":{}}'
+  quota:                              # V2: cảnh báo sớm hạn mức tuần Claude toàn máy (API-eq USD / 7 ngày)
+    window_days: 7
+    warn_usd: 1000.0                  # VÀNG >= $1.000
+    red_usd: 1400.0                   # ĐỎ >= $1.400
+    de_reserve_usd: 140.0             # dự phòng 48h cho kênh DE
+    en_buffer_adapt_usd: 35.0         # đệm 1 tập EN nhân bản
+    en_buffer_standalone_usd: 60.0    # đệm 1 tập EN độc lập
+    en_cap_usd: 1000.0                # quỹ_7_ngày + 140 + đệm_EN <= 1000
+  preflight:                          # V7: ngưỡng pre-flight trước khi mở tập
+    tts_min_credits: 250              # ĐỎ nếu < 250 credits (EN: 55000 qua profile)
+    vidiq_min_credits: 10             # gợi ý đặt thumb_hold_vidiq nếu < 10 (EN: 130, chừa 120 cho DE)
+    vidiq_de_reserve: 120             # quỹ vidIQ luôn chừa cho DE
+  sfx_vol_range: [0.0001, 1.0]        # V4 (#119): hệ số tuyến tính (0, 1.0], khuyến nghị 0.03-0.45
+  sfx_peak_margin_db: 15.0            # V4: đỉnh ngắn 0,2 s sau trộn quanh SFX không vượt RMS lời đọc quá mức này
+  era_year_max_diff: 2                # V5 (#120): năm nguồn lệch > 2 năm so với năm trên infocard (time) / caption
+  metrics_cluster_gap_min: 30         # V10: ngắt cụm sự kiện khi khoảng nghỉ > 30 phút để tính time_min thật
+
+v59:           # đồ họa & thẻ v5.9 (Sếp duyệt 2026-12-09 "Đưa vào luật để từ giờ trở đi theo phong cách này"; research/visual-v59-proto/proposal-qc.md;
+  from: 8      # card-rules mục 8). Cờ rz.cards59 / episode.json cards59. Áp từ E008; E001-E007 giữ nguyên hành vi và băm cảnh.
+  card_dur: [3.0, 6.0]          # thẻ Cấp 2 (thẻ thông tin) hiện 3-6 s; bỏ trống dur thì tự tính 2,0 + ký tự/15, kẹp 3-6 s, co vào cuối cảnh
+  card_dur_base: 2.0
+  card_cps: 15                  # ký tự đọc mỗi giây
+  hero_dur: [3.5, 6.0]          # thẻ Cấp 1 (hook + mốc trọng đại) hiện 3,5-6 s; tự tính 2,5 + ký tự/15
+  hero_dur_base: 2.5
+  hero_chars_max: 28            # dòng chính Barlow Condensed 104 px, một dòng
+  hero_max_per_ep: 4            # hook + tối đa 3 mốc trọng đại
+  hook_cut: [5.0, 6.5]          # lần chuyển cảnh đầu (thay 5-8 s của pace.hook_cut)
+  hook_card_by: 7.0             # bắt buộc thẻ Cấp 1 bắt đầu trước 7,0 s (sau lần chuyển cảnh đầu, cảnh mở sạch)
+  hook_card_after_cut: 0.3      # thẻ hook bắt đầu ≥ lần chuyển cảnh đầu + 0,3 s
+  bottom_safe_px: 40            # 0-40 px đáy: không chữ nào (thanh YouTube, ảnh chụp bị xén)
+  sabaan_min_bottom_px: 180     # chủ thể sa bàn/minh họa (lớp PNG, keepout) cách đáy ≥ 180 px (chỗ cho thanh chương + thẻ Cấp 2)
+  text_gap_px: 12               # hai hộp chữ cách nhau ≥ 12 px
+  alpha_min: 32                 # điểm ảnh lớp PNG có alpha > 32 là vật (mặt nạ va chạm)
+  callout_chars_max: 22         # nhãn chú thích kỹ thuật ≤ 22 ký tự, dòng phụ ≤ 28
+  callout_sub_chars_max: 28
+  callout_max_scene: 3          # ≤ 3 chú thích mỗi cảnh, ≤ 2 cùng lúc
+  callout_max_concurrent: 2
+  callout_angle_tol: 6          # đoạn chéo 45° ± 6°
+  callout_font_px: 32           # Mono 32 in hoa (cỡ ước khung chữ: 0,6 em/ký tự + đệm)
+  ban_illus_text: true          # chặn cứng tag "text" trên illus (thay bằng callouts)
+  ban_dashed_circle: true       # chặn cứng circle dashed (thay bằng brackets)
+
+frame_check:     # cổng soi khung render cảnh có chuyển động (sổ lỗi 83), trước chấm chương
+  from: 4          # áp từ E004
+  empty_luma: 14   # ô lưới 16x9 có độ sáng trung bình dưới mức này là ô trống/đen
+  empty_jump: 0.25 # khung giữa/cuối trống hơn khung đầu quá mức này (và trống > empty_min) là lỗi
+  empty_min: 0.5
+  bg_pure: 0.985   # sa bàn/minh họa: khung giữa/cuối trống từ mức này (chỉ còn nền) dù cảnh khai có phần tử là lỗi
+  cut_max: 0.10    # chủ thể bị cắt mép khung quá phần diện tích này (so với khung đầu)
+  safe_x: [0.10, 0.90]
+  safe_y: [0.08, 0.92]
+  drift_max: 0.25  # tâm chủ thể trôi quá mức này (theo bề khung) giữa khung đầu và cuối
+  text_margin: 0.01
+  blank_max_s: 2.0  # A2 (2026-12-07): sa bàn/minh họa chỉ còn nền liền quá mức này là lỗi (E005 ch03/ch10 trống 4-5 s); lấy mẫu 0,5 s
+  blank_from: 6     # áp từ E006 (luật cứng 16)
+
+script:
+  v5_from: 3       # từ E003: thiếu tiếng gốc trong 6 phút đầu và kịch bản giống tập khác là LỖI (trước đó chỉ cảnh báo)
+
+script_rubric:     # bảng chấm kịch bản 6 mục + 3 điều kiện Đạt/Trượt + bản đồ rủi ro retention (Sếp duyệt 2026-12-11; qc-checklist "Kịch bản")
+  from: 10         # E001-E009 giữ bảng cũ (qc-checklist "Bảng cũ cho kịch bản E001-E009")
+
+pass:
+  final_min: 85     # điểm tối thiểu bản cuối, 0 lỗi nặng
+  final_goal: 90
+  chapter_min: 85            # lượt chấm chương đầu (toàn chương)
+  chapter_scoped_min: 80     # sàn lượt chấm lại có phạm vi (Sếp duyệt phương án v2, 2026-12-05)
+  chapter_deferred_max: 3    # số lỗi "nhẹ-hoãn" tối đa mỗi chương ở lượt có phạm vi
+  scope_from: E002           # tập luồng mới: bản cuối lượt 1 của tập gần nhất dưới final_min thì sàn có phạm vi siết về chapter_min
+
+drive:
+  remote: youtube-drive
+  kho: "10 Raumfahrt (Raumzeugen)/Kho"
+  published: "10 Raumfahrt (Raumzeugen)/Đã đăng"
+  purge_hours: 12
+
+paths:
+  # tương đối với thư mục gốc IDOHART UNIVERSE (ROOT.parents[2]); không ghi đường dẫn tuyệt đối riêng máy
+  whisper_python: platform/tts/.venv-align/bin/python
+  whisper_model: mlx-community/whisper-large-v3-turbo
+  music_library: projects/youtube/00. Dữ liệu - Nghiên cứu chung/cache/raumfahrt-music
+  # kho asset PNG chung của niche (luật sa bàn mục 6): ảnh PNG + sidecar <id>.meta.yaml (và tương thích index.yaml); ngoài Git (luật cứng 9)
+  asset_library: projects/youtube/00. Dữ liệu - Nghiên cứu chung/cache/raumfahrt-assets
+  shared_asset_remote: youtube-drive:00_Space_Studio_Shared/asset_library
+  shared_asset_cache_max_gb: 2.0
+
+cost_unit:   # giá đơn vị để status.py metrics quy ra tiền (USD). MrBeast chốt 2026-12-06: theo bảng giá công khai, ghi nguồn và ngày.
+  # Tra ngày 2026-12-06. "ước tính" = không có giá chính xác cho cách kênh gọi dịch vụ (qua gói thuê bao hoặc trạm trung gian).
+  tts_usd_per_1k_chars: 0.10    # ước tính: ElevenLabs API, eleven_multilingual_v2, $0.08-0.10/1k ký tự (elevenlabs.io/pricing/api; các bản tổng hợp tháng 9-11/2026 lệch nhau); kênh gọi qua platform/tts nên giá thật có thể khác
+  gemini_usd_per_call: 0.30     # ước tính: agy chạy theo gói thuê bao (giá biên gần 0); quy đổi theo giá API tương đương cho một lượt xem/nghe 5-6 phút video
+  gpt_usd_per_record: 0.05      # ước tính: gọi qua 9router; quy đổi theo giá API tương đương cho một trang ảnh ghép
+  image_usd: 0.10               # ước tính: 9router, model ảnh gpt-image; giá API công khai khoảng $0.04-0.17/ảnh tùy cỡ và chất lượng
+  vidiq_usd_per_call: 0.10      # ước tính: vidIQ Max $49/tháng (vidiq.com/pricing); hạn mức credit mỗi gói không công bố rõ, chia theo số lượt chấm dự kiến
+
+carry:
+  auto_max_diff: 3.0   # A0 (tổng kết E001-E005): carry tự động sau upgrade-core khi khung khác bản đã chấm ≤ mức này (RGB trung bình ngoài ô logo; E002 đo tay ≤ 2,1)

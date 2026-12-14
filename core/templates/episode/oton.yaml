@@ -1,0 +1,10 @@
+# Tiếng gốc dùng trong tập (sổ tay A.8, B.2). Khai ở đây rồi đặt [O-TON o01] trong kịch bản.
+# src: id nguồn trong footage.yaml. in/dur: giây trong file nguồn. sub: phụ đề tiếng Đức (ngoặc „…“).
+# who: người nói · ngày (đã kiểm người nói bằng bản ghi lời gốc, không tin Whisper). mute_music: tắt nhạc khi phát (mặc định true).
+# o01:
+#   src: F05
+#   in: 743.8
+#   dur: 1.9
+#   sub: „Houston, wir hatten hier ein Problem.“
+#   who: Jack Swigert · 13. April 1970
+#   speaker_checked: AFJ transcript 55:55:20

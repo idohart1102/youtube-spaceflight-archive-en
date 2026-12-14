@@ -1,0 +1,10 @@
+{
+ "_doc": "Kế hoạch cảnh (Pha 1). Trường của cảnh: core/remotion/src/types.ts và skill dung-tap; cú pháp mốc ở đầu core/scripts/timeline.py. Mốc 'at': '<đoạn>:<từ>[#n][+giây]' | '<đoạn>' | 'o01' | 'o01$' (hết tiếng gốc). Ảnh tĩnh: `motion` là in|out|left|right|none; `auto` (từ E005, bỏ trống thì tự từ E006) chọn hướng theo nội dung cảnh, không theo thứ tự: script sinh edl KHÔNG được gán hướng theo chỉ số cảnh (sổ lỗi 85).",
+ "year": null,
+ "scenes": [],
+ "cards": [],
+ "quotes": [],
+ "music": [],
+ "sfx": [],
+ "bed": []
+}

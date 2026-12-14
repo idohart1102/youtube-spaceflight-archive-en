@@ -1,0 +1,121 @@
+# Danh sách quyền NGƯỜI CHẠY MÁY theo bước (luồng v5, Sếp chốt 2026-12-07; research/model-roles-v5.md mục 6.4, 10 điểm 5; áp từ E006).
+# core/scripts/runner.py dựng từ file này: settings cho Gemini worker `agy` (--settings), cờ cho Codex khi phải lui, settings cho Sonnet.
+# Mỗi mục là tiền tố lệnh (chạy từ gốc repo); máy thêm " *" cho phần đối số. Chỉ việc cơ học (4.4): không lệnh nào ghi ngoại lệ,
+# gỡ cờ dừng hay chốt (status.py override/resume/signoff/upgrade-core không có ở đây: Opus/MrBeast làm).
+# Gemini (agy) chỉ đọc git; Codex khi lui được ghi .git (commit trên nhánh tập) và có mạng (tải tư liệu) qua runner.py codex.
+
+py: .venv/bin/python core/scripts/
+
+read:                       # mọi bước
+  - git status
+  - git diff
+  - git log
+  - git show
+  - ls
+  - cat
+  - head
+  - tail
+  - wc
+  - grep
+  - ffprobe
+  - '{py}status.py show'
+  - '{py}status.py list'
+  - '{py}status.py metrics'
+  - '{py}doctor.py'
+  - '{py}roles.py'
+  - '{py}errlog.py'                 # audit trước E006: lấy số sổ lỗi (đọc)
+  - '{py}phieu_de.py check'        # Sếp duyệt 2026-12-08: kiểm phiếu đề (ước < 75% phải có sàn đề nghị), chỉ đọc
+
+media:                      # ffmpeg, python đọc (bước có media)
+  - ffmpeg
+  - '.venv/bin/python -c'
+
+steps:
+  mo_tap:                   # mở tập (điều phối): nhánh ep/E00x-slug do MrBeast/Codex tạo (ghi .git); agy chỉ chạy được phần dưới
+    - '{py}new_episode.py'
+  tu_lieu:                  # 2a
+    - '{py}gemini_run.py --role footage-scout'
+    - '{py}footage.py'
+    - '{py}shots.py'
+    - '{py}heavy.py'
+    - '{py}prune.py'
+    - '{py}coverage.py --concentration'
+    - yt-dlp
+  dong_goi:                 # 2b (máy của phiếu lời hứa; Opus viết, Neon Medium chấm)
+    - '{py}gemini_run.py --role qc-promise'
+    - '{py}pack.py'
+    - python3 .agents/skills/dong-goi/scripts/check_title.py
+    - .venv/bin/python .agents/skills/dong-goi/scripts/check_title.py
+  brief:                    # 3a-3b
+    - '{py}gemini_run.py --role research'
+    - '{py}gemini_run.py --role fact-check'
+    - '{py}facts_xcheck.py'
+    - '{py}pack.py'
+  script_vi:                # 3c+
+    - '{py}gemini_run.py --role script-vi'
+  kich_ban:                 # 3c-3d (máy quanh kịch bản: lint, bảng phủ, chấm; Opus viết)
+    - '{py}script_check.py'
+    - '{py}coverage.py'
+    - '{py}gpt_review.py hook'
+    - '{py}gemini_run.py --role qc-script'
+    - '{py}pack.py'
+  giong:                    # 4a (sửa lexicon.yaml chỉ cách viết, 4.4)
+    - '{py}voice.py'
+    - '{py}names.py'
+    - '{py}whisper_words.py'
+    - '{py}gemini_run.py --role qc-voice'
+    - '{py}gemini_run.py --role qc-lexicon'
+    - '{py}heavy.py'
+    - '{py}prune.py'
+  dung:                     # 4b-4e
+    - '{py}candidates.py'
+    - '{py}pack.py'
+    - '{py}timeline.py'
+    - '{py}plan_lint.py'
+    - '{py}prep_assets.py'
+    - '{py}check_cutout.py'
+    - '{py}contact_sheet.py'
+    - '{py}gpt_review.py sheet'
+    - '{py}gpt_review.py reuse'
+    - '{py}mix_audio.py'
+    - '{py}render.py'
+    - '{py}frame_check.py'
+    - '{py}gemini_run.py --role qc-chapter'
+    - '{py}heavy.py'
+    - '{py}prune.py'
+  tao_anh:                  # 9router: người gọi khai --runner (gen_images chặn Codex)
+    - '{py}gen_images.py'
+    - '{py}images_origin.py'
+    - '{py}check_cutout.py'
+    - '{py}gpt_review.py asset'
+  thumbnail:                # 5 (Neon Low → Sonnet)
+    - '{py}thumb_layers.py'
+    - '{py}check_cutout.py'
+    - uv run --with pillow python .agents/skills/dong-goi/scripts/render_thumb.py
+    - python3 .agents/skills/dong-goi/scripts/check_title.py
+    - .venv/bin/python .agents/skills/dong-goi/scripts/check_title.py
+    - '{py}gpt_review.py thumb'
+    - '{py}gemini_run.py --role qc-thumbnail'
+    - '{py}status.py thumb-offer'
+    - '{py}status.py vidiq'                 # Sonnet ghi điểm vidIQ (vidIQ chỉ nối vào Claude)
+    - '{py}pack.py'
+  metadata:
+    - '{py}meta_check.py'
+    - '{py}gemini_run.py --role qc-package'
+    - '{py}pack.py'
+  ban_cuoi:                 # 6a-b
+    - '{py}render.py'
+    - '{py}preview.py'
+    - '{py}gemini_run.py --role qc-final'
+    - '{py}gemini_run.py --role vs-reference'
+    - '{py}pack.py'
+    - '{py}heavy.py'
+  giao_kho:                 # 6d
+    - '{py}deliver.py'
+    - '{py}ban_dich.py'
+    - '{py}gemini_run.py --role ban-dich'
+    - '{py}prune.py'
+    - rclone lsf
+    - rclone size
+
+media_steps: [tu_lieu, giong, dung, tao_anh, thumbnail, ban_cuoi, giao_kho]

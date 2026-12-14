@@ -1,0 +1,38 @@
+# Hồ sơ Kênh (Profile Contract — Final v7.0)
+channel_id: spaceflight_archive
+channel_name: Spaceflight Archive
+language: en
+whisper_lang: en
+priority: secondary
+tts_project: spaceflight-archive-en
+core_repo: ../space-studio-core
+default_channel: spaceflight_archive
+default_skin: spaceflight_archive
+script_file: script.en.md
+srt_file: en.srt
+config: profile/config.yaml
+brand_dir: profile/brand
+lexicon: profile/lexicon-en.yaml
+lexicon_heard: profile/lexicon-heard-en.yaml
+length_groups: ["12-18", "15-20", "22-26"]
+
+validators:
+  script_rules: profile/validators/script_rules.yaml
+  meta_rules: profile/validators/meta_rules.yaml
+
+ledgers:
+  kho: docs/kho.md
+  footage_used: docs/footage-used.tsv
+  music_used: docs/music-used.tsv
+  so_dong_goi: research/so-dong-goi.md
+  error_log: docs/error-log.md
+
+docs:
+  docs/title-thumbnail-rules.md: docs/title-thumbnail-rules.md
+  docs/reference-dna.md: docs/reference-dna-en.md
+  docs/review-brief.md: docs/review-brief.md
+  docs/topic-compass.md: docs/topic-compass.md
+  docs/kho.md: docs/kho.md
+
+yield_to_roots:
+  - /Users/admin/IDOHART UNIVERSE/projects/youtube/8. niche Raumfahrt

@@ -1,0 +1,16 @@
+# Từ điển phát âm tiếng Anh cho giọng Brian (Spaceflight Archive EN)
+# Chỉ thêm mục khi bản đọc chữ gốc bị sai ở vòng --audition (qc-lexicon).
+entries:
+  CAPCOM: "Cap-Com"
+  EECOM: "Ee-Com"
+  FIDO: "Figh-Doh"
+  GUIDO: "Gwee-Doh"
+  KSC: "K S C"
+  JPL: "J P L"
+  SCE: "S C E"
+  AUX: "Ox"
+  Baikonur: "Bye-koh-noor"
+  Korolev: "Kor-oh-lyov"
+  Tsiolkovsky: "Ts-yohl-kov-skee"
+
+regex_entries: {}

@@ -1,0 +1,5 @@
+# Ứng viên hình mở: cảnh mở là hình ấn tượng nhất, có tính hook nhất; chuyển cảnh đầu trong 5,0–6,5 s (v5.9 từ E008, nhường chỗ thẻ hook HeroCard ≤ 7,0 s; E002-E007 cũ là 5-8 s). Opus lập ở bước kịch bản (B3), 8-12 ứng viên:
+# cảnh danh mục có điểm "dep" cao, ảnh tĩnh, hoặc khung minh họa. GPT 6.2 sol xếp hạng: gpt_review.py hook <mã> → qa/hook_rank.json.
+# Tiêu chí: nét, bố cục mạnh, sức gợi đúng chuyện, không chữ phim gốc, không cảnh tử nạn (luật cứng 5).
+candidates:
+  # - {id: h1, src: F05, in: 255.0, dur: 4, note: "Thor rời bệ ban đêm"}

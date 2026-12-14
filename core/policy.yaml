@@ -1,0 +1,79 @@
+# Bảng quyết định soạn sẵn khi tập dừng (can_sep) — bộ máy bản 5 (research/pipeline-v2-proposal.md mục 2.5, Sếp duyệt 2026-12-05).
+# MrBeast duyệt bảng một lần; agent áp bằng: status.py policy <mã> (xem mục nào áp được) rồi
+#   status.py resume <mã> --policy <mục> --reason "<đã sửa gì>"
+# Bảng chỉ cho THÊM LƯỢT CHẤM hoặc chọn LỐI THOÁT; không ai ngoài người chấm ghi ĐẠT; Opus vẫn không ghi ngoại lệ ở cổng Neon High.
+# Hết số lần áp (toi_da, đếm theo từng cổng trong log.md) hoặc tình huống "hoi_mrbeast" thì báo MrBeast như cũ (status.py resume
+# không --policy, ghi quyết định của MrBeast).
+muc:
+  chuong-loi-nhe:
+    cong: chapter
+    dieu_kien: lượt chấm cuối 0 lỗi nặng, chỉ thiếu điểm
+    lam: sửa gộp các lỗi nhẹ một lần, thêm 1 lượt chấm có phạm vi
+    them: 1
+    toi_da: 2
+  chuong-thieu-tu-lieu:
+    cong: chapter
+    dieu_kien: lỗi nặng vì không có tư liệu hợp lệ cho đoạn lời (kiểu Hamilton E001)
+    lam: lối thoát cố định — rút hoặc viết lại đoạn lời đó (kịch bản → cổng kịch bản → giọng 1 đoạn → trộn → chấm có phạm vi);
+      không tìm thêm hình quá 30 phút; ghi đoạn lời bị rút trong --reason
+    them: 1
+    toi_da: 1
+  chuong-loi-nang-moi:
+    cong: chapter
+    dieu_kien: lượt cuối có lỗi nặng MỚI (khác lỗi nặng lượt trước); lỗi nặng cũ đã hết
+    lam: sửa, thêm 1 lượt; lần thứ hai thì hỏi MrBeast
+    them: 1
+    toi_da: 1
+  giong-ten:
+    cong: voice
+    dieu_kien: lỗi phát âm một hoặc vài tên
+    lam: sửa mục chung trong core/lexicon.yaml, tạo lại MỌI đoạn có tên đó một lượt (voice.py --redo), thêm 1 lượt chấm giọng
+    them: 1
+    toi_da: 2
+  giong-ngau-nhien:
+    cong: voice
+    dieu_kien: âm rác, vỡ tiếng, lặp chữ ngẫu nhiên ở vài đoạn
+    lam: chép bản cũ sang build/voice_before_<lượt>/ (sổ lỗi 40), tạo lại đúng đoạn đó (tối đa 3 lần mỗi đoạn), thêm 1 lượt
+    them: 1
+    toi_da: 2
+  chuong-xac-nhan-diem:
+    cong: chapter
+    dieu_kien: lượt xác nhận toàn chương (sau khi qua lượt có phạm vi) 0 lỗi nặng nhưng 80-84 điểm (luật xác nhận giữ >= 85, MrBeast chốt 2026-12-06)
+    lam: sửa gộp các lỗi nhẹ một lần, chấm xác nhận toàn chương lại một lần (gemini_run --full); vẫn dưới 85 thì hỏi MrBeast
+    them: 1
+    toi_da: 1
+  anh-ghep:
+    cong: sheet
+    dieu_kien: cảnh trượt 2 lượt ảnh ghép
+    lam: luồng v3 (từ E003) chỉ được bỏ cảnh, kéo cảnh kề, hoặc dùng minh họa (craft-playbook.md B.4); không đổi sang hình đứng thay khác.
+      Tập E001-E002 đổi sang đoạn tư liệu khác hoặc bỏ cảnh (kéo cảnh kề); không cố sửa nhãn hay mốc nữa
+    them: 1
+    toi_da: 1
+  ban-cuoi-sua-1-lan:
+    cong: final
+    dieu_kien: bản cuối có lỗi nặng ở cảnh lẻ (không phải lỗi cả chương)
+    lam: sửa một lần, GPT soi ảnh ghép cảnh đổi, chấm chương đó toàn chương; trượt thì trả về in_sha ĐẠT gần nhất (status.py), hỏi MrBeast
+    them: 1
+    toi_da: 1
+  doi-luat-giua-tap:
+    cong: script
+    dieu_kien: Sếp hoặc MrBeast ghi áp ngay một luật mới khi tập đang chạy (mặc định luật mới áp từ tập mở sau)
+    lam: ghi rule_change trong log.md; chấm lại cổng bị ảnh hưởng, cộng 1 lượt cho cổng đó, không tính vào trần
+    them: 1
+    toi_da: 2
+  phu-khong-tu-lieu-hop-phap:
+    cong: coverage
+    dieu_kien: cổng bảng phủ (GPT) còn dòng SAI vì câu khẳng định cụ thể (nơi/người/sự việc có tên riêng) không có tư liệu hợp pháp
+      (vd E003 ch03_1 phim/TV chế giễu Hubble 1990 có bản quyền)
+    lam: lối thoát cố định (luồng v4, V10; MrBeast duyệt 2026-12-06) — đổi dòng đó sang loại "minh họa" (4 cách, ghi illus_method,
+      illus_reason) hoặc viết lại câu cho khỏi khẳng định điều không có hình; chạy lại coverage.py --review (chỉ soi dòng đổi).
+      Ngoại lệ Opus (status.py override --gate coverage) chỉ khi cả hai cách không được, ghi rõ vì sao; không thêm lượt cho Neon High
+    them: 0
+    toi_da: 3
+hoi_mrbeast:
+  - "quá trần gỡ cờ/ngoại lệ cả tập (core/config.yaml v3.unflag_max): tập có vấn đề, ghi sổ lỗi"
+  - cùng một lỗi nặng còn nguyên sau 2 lượt đã sửa (người chấm và người dựng hiểu khác nhau)
+  - cổng Neon High lỗi kỹ thuật 2 lần (luật cũ, không đổi model)
+  - bản cuối dưới 85 hoặc còn lỗi nặng sau trần (cổng final)
+  - cổng kịch bản quá trần
+  - hết số lần áp của mục trong bảng

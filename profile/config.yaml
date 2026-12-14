@@ -1,0 +1,142 @@
+# Cấu hình ghi đè cho kênh tiếng Anh Spaceflight Archive (deep-merge lên core/config.defaults.yaml)
+# Mọi mốc luật đặt from: 1 và ai_label_last_legacy: 0 để tập E001 bật đủ 100% chuẩn v5.4 + E008 + cards59 + 0% SVG.
+
+voice:
+  # Brian — giọng tài liệu tiếng Anh (KingCong TTS / ElevenLabs)
+  provider: elevenlabs
+  voice_id: nPczCjzI2devNBz1zQrb
+  model: eleven_multilingual_v2
+  stability: 0.45
+  similarity: 0.80
+  style: 0.15
+  speed: 0.99
+  min_match: 0.95
+  words_per_min: 155
+  whisper_lang: en
+  audition_from: 1
+
+v3:
+  from: 1
+
+v4:
+  from: 1
+  heavy:
+    # Chốt bảo vệ ổ đĩa cho kênh phụ EN: dừng ở < 22 GB (cách ngưỡng 10 GB của DE 12 GB đệm), cảnh báo/dọn < 35 GB
+    disk_free_min_gb: 22
+    disk_low_gb: 35
+
+pace:
+  from: 1
+
+labels:
+  from: 1
+
+doc_look:
+  from: 1
+
+captions:
+  from: 1
+
+infocards:
+  from: 1
+
+motion_auto:
+  from: 1
+  default_from: 1
+
+sabaan_assets:
+  from: 1
+  no_svg_from: 1
+
+thumb_choice:
+  from: 1
+
+thumb_e008:
+  from: 1
+
+thumb_layers:
+  from: 1
+  plan_lang: en
+
+pack_v58:
+  thumb_from: 1
+  title_from: 1
+  script_from: 1
+  kho_from: 1
+  pinned_heading: "## Pinned Comment"
+  thumb_tone_warn: ["dead", "death", "killed", "corpse", "corpses", "burned", "horror", "shocking", "gruesome"]
+  title_label_warn: ["catastrophe", "disaster", "tragedy", "deadly", "fatal", "drama"]
+  playlists:
+    - "Apollo & Moon Missions"
+    - "Near-Disasters in Orbit"
+    - "Cold War Space Race"
+    - "Deep Space Probes"
+
+brand:
+  logo: true
+  logo_from: 1
+  skin_default: spaceflight_archive
+
+legacy:
+  ai_label_last_legacy: 0
+
+meta:
+  desc_rules_from: 1
+  desc_heading: Description
+  chapter_file_suffix: chapters.txt
+
+packaging:
+  code_text_from: 1
+  rotation_from: 1
+
+ban_dich:
+  lang_tag: EN
+  desc_heading: Description
+
+roles_v5:
+  from: 1
+
+v52:
+  from: 1
+
+v53:
+  from: 1
+
+v54:
+  from: 1
+  quota:
+    window_days: 7
+    warn_usd: 1000.0
+    red_usd: 1400.0
+    de_reserve_usd: 140.0
+    en_buffer_adapt_usd: 35.0
+    en_buffer_standalone_usd: 60.0
+    en_cap_usd: 1000.0
+  preflight:
+    tts_min_credits: 55000     # Sàn_EN_TTS = 55.000 credits (bảo vệ quỹ giọng DE)
+    vidiq_min_credits: 130     # Chừa 120 credits cho DE + 10 tối thiểu cho EN
+    vidiq_de_reserve: 120
+
+v59:
+  from: 1
+
+frame_check:
+  from: 1
+  blank_from: 1
+
+script:
+  v5_from: 1
+
+script_rubric:
+  from: 1
+
+pass:
+  scope_from: E001
+
+length_groups: ["12-18", "15-20", "22-26"]
+
+drive:
+  remote: youtube-drive
+  kho: "11 Spaceflight Archive/Kho"
+  published: "11 Spaceflight Archive/Published"
+  purge_hours: 12

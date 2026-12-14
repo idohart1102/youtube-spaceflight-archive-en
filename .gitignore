@@ -1,0 +1,13 @@
+.venv
+.DS_Store
+__pycache__/
+*.pyc
+cache/
+core/remotion/node_modules
+episodes/*/media/
+episodes/*/build/
+episodes/*/render/
+episodes/*/voice/*.mp3
+episodes/*/qa/runs/
+episodes/*/qa/chapters/
+episodes/*/qa/review/
