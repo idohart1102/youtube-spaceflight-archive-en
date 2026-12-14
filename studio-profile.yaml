@@ -5,12 +5,13 @@ language: en
 whisper_lang: en
 priority: secondary
 tts_project: spaceflight-archive-en
-core_repo: ../space-studio-core
+core_repo: /Users/admin/IDOHART UNIVERSE/projects/youtube/space-studio-core
 default_channel: spaceflight_archive
 default_skin: spaceflight_archive
 script_file: script.en.md
 srt_file: en.srt
 config: profile/config.yaml
+episode_templates: profile/templates/episode
 brand_dir: profile/brand
 lexicon: profile/lexicon-en.yaml
 lexicon_heard: profile/lexicon-heard-en.yaml

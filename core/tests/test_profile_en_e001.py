@@ -260,12 +260,16 @@ def main() -> int:
         rz.save_yaml(ep / 'status.yaml', {'code': 'E001', 'skin': 'spaceflight_archive', 'length_group': '12-18', 'can_sep': False})
         (ep / 'log.md').write_text('# E001\n', encoding='utf-8')
 
-        # (1) script_path, srt_path, norm_word
+        # (1) script_path, srt_path, norm_word, B1 spoken() strips [BEAT_XX]
         check('1a script_path -> script.en.md', rz.script_path(ep).name == 'script.en.md', rz.script_path(ep))
         check('1b srt_path -> goi-dang/en.srt', rz.srt_path(ep).name == 'en.srt', rz.srt_path(ep))
         check("1c norm_word preserves EN apostrophes (don't, Apollo's)",
               rz.norm_word("Don't") == "don't" and rz.norm_word("Apollo's!") == "apollo's",
               (rz.norm_word("Don't"), rz.norm_word("Apollo's!")))
+        check('1d B1 rz.spoken strips [BEAT_XX] so Brian never reads it aloud',
+              rz.spoken('[BEAT_01] Apollo 12 launched.') == 'Apollo 12 launched.'
+              and rz.spoken('[BEAT_14] [RẼ] Three seconds later.') == 'Three seconds later.',
+              rz.spoken('[BEAT_01] Apollo 12 launched.'))
 
         # (2) Tất cả cổng luật bật ngay từ E001
         check('2a v3/v4/v52/v53/v54 active on E001',
@@ -350,11 +354,19 @@ def main() -> int:
         # (8) default_channel & length_groups
         check('8 default_channel == spaceflight_archive', rz.default_channel() == 'spaceflight_archive')
 
-        # (9) voice whisper_lang & pure-Python EN num_word
+        # (9) voice whisper_lang & pure-Python EN num_word + multi-word EN number phrases (Minor 6)
         check('9a whisper_lang == en', rz.whisper_lang() == 'en')
         check('9b pure-Python EN num_word',
               voice.num_word('twenty-one') == '21' and voice.num_word('first') == '1'
               and voice.num_word('twelve') == '12' and voice.num_word('thousand') == '1000')
+        check('9c Minor 6 multi-word EN number phrases (1969, 2026, 2024, 120)',
+              [x[0] for x in voice.words_of('In nineteen sixty-nine')] == ['in', '1969']
+              and [x[0] for x in voice.words_of('By twenty twenty-six')] == ['by', '2026']
+              and [x[0] for x in voice.words_of('In two thousand twenty-four')] == ['in', '2024']
+              and [x[0] for x in voice.words_of('Over one hundred twenty miles')] == ['over', '120', 'miles'],
+              ([x[0] for x in voice.words_of('In nineteen sixty-nine')],
+               [x[0] for x in voice.words_of('In two thousand twenty-four')],
+               [x[0] for x in voice.words_of('Over one hundred twenty miles')]))
 
         # (10) pack.title_thumb_rules_core 2.1/2.3/3.8 + runner.claude_cmd MCP empty + exit 75
         ttr = pack.title_thumb_rules_core()
@@ -512,6 +524,117 @@ def main() -> int:
         check('12f smoke_plan_lint on real EN EDL fixture exits 0 with 0 Traceback',
               r_sm.returncode == 0 and 'Traceback' not in (r_sm.stdout + r_sm.stderr),
               (r_sm.returncode, (r_sm.stdout + r_sm.stderr)[-300:]))
+
+        # (13) B3: Priority Yield (primary_channel_busy) + symlink resolved holder
+        de_wt_main = SCR / 'de_yield_main'
+        de_wt_sub = SCR / 'de_yield_wt'
+        (de_wt_main / 'episodes' / 'E001_done').mkdir(parents=True, exist_ok=True)
+        rz.save_yaml(de_wt_main / 'episodes' / 'E001_done' / 'status.yaml', {'step': 'trong-kho', 'can_sep': False})
+        (de_wt_sub / 'episodes' / 'E011_active').mkdir(parents=True, exist_ok=True)
+        st_act = de_wt_sub / 'episodes' / 'E011_active' / 'status.yaml'
+        rz.save_yaml(st_act, {'step': '4e-chuong', 'can_sep': False})
+        # Giả lập lượt render dài 45 phút (> 15 phút cũ)
+        old_t = os.path.getmtime(st_act) - 45 * 60
+        os.utime(st_act, (old_t, old_t))
+        b_holder = rz.primary_channel_busy(holder={'pid': os.getpid(), 'root': str(de_wt_main), 'what': 'render', 'ep': 'E011'},
+                                           de_roots=[de_wt_main], check_procs=False)
+        b_wt = rz.primary_channel_busy(holder={}, de_roots=[de_wt_main, de_wt_sub], check_procs=False)
+        b_idle = rz.primary_channel_busy(holder={}, de_roots=[de_wt_main], check_procs=False)
+        rz.save_yaml(st_act, {'step': '4e-chuong', 'can_sep': True})
+        b_paused = rz.primary_channel_busy(holder={}, de_roots=[de_wt_sub], check_procs=False)
+        check('13a B3 primary_channel_busy detects DE lock holder, DE worktree render >15m, and yields cleanly when idle/can_sep',
+              bool(b_holder) and bool(b_wt) and b_idle == '' and b_paused == '',
+              (b_holder, b_wt, b_idle, b_paused))
+
+        # (14) B4: Runtime enforcement of Claude (exit 75), TTS 55000 floor, and vidIQ 120/130 MCP lock
+        rc_q = runner.run_claude('test', ep=ep, session='viet-kich-ban', mode='standalone',
+                                 quota_fn=lambda: {'total_usd': 820.0},
+                                 runner_fn=lambda argv: (_ for _ in ()).throw(AssertionError('should not execute claude')))
+        check('14a B4 runner.run_claude returns 75 & writes HANDOFF checkpoint when EN quota exceeded',
+              rc_q == 75 and (ep / 'HANDOFF.md').exists() and 'EN rolling 7-day quota cap' in (ep / 'HANDOFF.md').read_text(encoding='utf-8'),
+              rc_q)
+        tts_low, _ = voice.check_tts_budget(2000, probe_fn=lambda m: {'credits': 56000.0, 'ok': True, 'detail': 'ok'})
+        tts_none, _ = voice.check_tts_budget(100, probe_fn=lambda m: {'credits': None, 'ok': False, 'detail': 'err'})
+        tts_ok, _ = voice.check_tts_budget(2000, probe_fn=lambda m: {'credits': 60000.0, 'ok': True, 'detail': 'ok'})
+        check('14b B4 voice.check_tts_budget blocks <55000 after 1.15x chars & blocks unknown balance',
+              (not tts_low) and (not tts_none) and tts_ok, (tts_low, tts_none, tts_ok))
+        vq_low, _ = doctor.vidiq_en_allowed(10, probe_fn=lambda m: {'credits': 125.0})
+        vq_none, _ = doctor.vidiq_en_allowed(10, probe_fn=lambda m: {'credits': None})
+        vq_ok, _ = doctor.vidiq_en_allowed(10, probe_fn=lambda m: {'credits': 150.0})
+        check('14c B4 doctor.vidiq_en_allowed enforces 130 floor / 120 DE reserve & blocks unknown balance',
+              (not vq_low) and (not vq_none) and vq_ok, (vq_low, vq_none, vq_ok))
+
+        # (15) B5: lib_prune_cache NEVER deletes legacy DE PNGs (no .meta.yaml) or unuploaded EN PNGs
+        prune_d = SCR / 'prune_b5'
+        prune_d.mkdir(parents=True, exist_ok=True)
+        de_png = _make_clean_png(prune_d / 'de_legacy.png')
+        en_local = _make_clean_png(prune_d / 'en_local_only.png')
+        (prune_d / 'en_local_only.meta.yaml').write_text('id: en_local_only\n', encoding='utf-8')
+        en_remote = _make_clean_png(prune_d / 'en_backed_up.png')
+        (prune_d / 'en_backed_up.meta.yaml').write_text('id: en_backed_up\n', encoding='utf-8')
+        rem_none = check_cutout.lib_prune_cache(max_gb=0.0, d=prune_d, remote_files=None, verify_remote=True)
+        rem_ok = check_cutout.lib_prune_cache(max_gb=0.0, d=prune_d, remote_files={'en_backed_up.png'})
+        check('15 B5 lib_prune_cache deletes ONLY remote-confirmed sidecar PNG; protects DE legacy & unuploaded EN',
+              rem_none == [] and rem_ok == ['en_backed_up.png'] and de_png.exists() and en_local.exists() and not en_remote.exists(),
+              (rem_none, rem_ok))
+
+        # (16) B2 + B1 End-to-End thật: import_pack -> edl_auto_remap -> timeline.py trên dữ liệu E003 thật
+        de_e003_real = Path('/Users/admin/IDOHART UNIVERSE/projects/youtube/8. niche Raumfahrt/episodes/E003_hubble-spiegel')
+        if de_e003_real.is_dir() and (de_e003_real / 'edl.json').exists():
+            e003_pack = SCR / 'pack_e003_real'
+            handoff_pack_export.export_handoff_pack(de_e003_real, e003_pack, allow_unsigned=True)
+            ep_e003 = SCR / 'episodes' / 'E003_hubble-en-e2e'
+            for d in ('voice', 'media/raw', 'media/img', 'media/oton', 'qa', 'goi-dang'):
+                (ep_e003 / d).mkdir(parents=True, exist_ok=True)
+            rz.save_yaml(ep_e003 / 'status.yaml', {'code': 'E003', 'skin': 'spaceflight_archive', 'can_sep': False})
+            (ep_e003 / 'log.md').write_text('# E003 e2e\n', encoding='utf-8')
+            (ep_e003 / 'facts.md').write_text('# facts\n', encoding='utf-8')
+            imp3 = import_pack.import_handoff_pack(e003_pack, ep_e003, strict_transcript=False)
+            b3 = rz.load_yaml(ep_e003 / 'adaptation' / 'beats.yaml')['beats']
+            de_e003_edl = rz.load_json(ep_e003 / 'adaptation' / 'source_edl.json')
+            mapped_n = sum(len(b['de_scenes']) for b in b3)
+            check('16a B2 import_pack captures 100% of real E003 scenes (incl. ch00_1-0.80 & o01$)',
+                  mapped_n == len(de_e003_edl['scenes']), (mapped_n, len(de_e003_edl['scenes'])))
+            # Tạo kịch bản EN giữ đủ [BEAT_XX] + [O-TON] + file giọng giả hợp lệ rồi chạy timeline.py thật
+            s_lines = ['---']
+            cur_c = None
+            for b in b3:
+                if b['chapter'] != cur_c:
+                    cur_c = b['chapter']
+                    if cur_c != 'ch00':
+                        s_lines.append(f'\n[KAPITEL: Chapter {cur_c}]')
+                if b['type'] == 'seg':
+                    s_lines.append(f"\n[{b['beat_id']}] Hubble Space Telescope engineering sequence with archival telemetry from NASA.")
+                elif b['type'] == 'oton':
+                    s_lines.append(f"\n[O-TON {b['oton_id']}]")
+            (ep_e003 / 'script.en.md').write_text('\n'.join(s_lines) + '\n', encoding='utf-8')
+            ot3 = rz.load_yaml(ep_e003 / 'oton.yaml') or {}
+            for oid, o in ot3.items():
+                if not o.get('sub'):
+                    o['sub'] = 'NASA mission audio transcript.'
+            rz.save_yaml(ep_e003 / 'oton.yaml', ot3)
+            base_mp3 = SCR / 'base8.mp3'
+            rz.ff('-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', '8.0', '-c:a', 'libmp3lame', '-b:a', '64k', base_mp3)
+            sc3 = rz.parse_script((ep_e003 / 'script.en.md').read_text(encoding='utf-8'))
+            for ch in sc3['chapters']:
+                for it in ch['items']:
+                    if it['type'] == 'seg':
+                        shutil.copy2(base_mp3, ep_e003 / 'voice' / f"{it['id']}.mp3")
+                        ws = rz.seg_text(it).split()
+                        stp = 7.5 / max(1, len(ws))
+                        rz.save_json(ep_e003 / 'voice' / f"{it['id']}.words.json", {
+                            'text': rz.seg_text(it),
+                            'words': [{'w': w, 's': round(i * stp, 3), 'e': round((i + 1) * stp, 3), 'p': 0.99} for i, w in enumerate(ws)],
+                        })
+            edl_auto_remap.remap_episode(ep_e003)
+            r_tl = subprocess.run([sys.executable, str(SCRIPTS / 'timeline.py'), str(ep_e003)],
+                                  capture_output=True, text=True, timeout=60, env=env_sm)
+            srt3 = (ep_e003 / 'goi-dang' / 'en.srt').read_text(encoding='utf-8') if (ep_e003 / 'goi-dang' / 'en.srt').exists() else ''
+            check('16b B2+B1 real E003 import_pack -> edl_auto_remap -> timeline.py exits 0 & 0 [BEAT_] in en.srt',
+                  r_tl.returncode == 0 and (ep_e003 / 'build' / 'episode.json').exists() and '[BEAT_' not in srt3,
+                  (r_tl.returncode, (r_tl.stdout + r_tl.stderr)[-300:]))
+        else:
+            print('[BỎ QUA] 16 E003 thật không có trên máy này')
 
         print(f'\n{len(OK)}/{len(OK) + len(BAD)} ĐẠT' + (f'; trượt: {", ".join(BAD)}' if BAD else ''))
         return 1 if BAD else 0

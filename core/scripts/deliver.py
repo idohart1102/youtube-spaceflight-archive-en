@@ -130,6 +130,7 @@ def md5_verify(ep, dest, video) -> str:
 
 
 def file_ids(dest):
+    _guard_rclone(dest)
     r = subprocess.run(['rclone', 'lsjson', dest], capture_output=True, text=True)
     try:
         return {x['Name']: x.get('ID') for x in json.loads(r.stdout)}
@@ -157,6 +158,7 @@ def kho_update(code, **cells):
 
 def drive_url(dest):
     """Link Drive thật của thư mục tập (chỉ người có quyền mở được; không tạo link công khai)."""
+    _guard_rclone(dest)
     parent, name = dest.rsplit('/', 1)
     r = subprocess.run(['rclone', 'lsjson', '--dirs-only', parent], capture_output=True, text=True)
     try:
@@ -312,6 +314,7 @@ def deliver(a):
     if a.dry_run:
         return
     for s, t in plan:
+        _guard_rclone(dest)
         r = subprocess.run(['rclone', 'copyto', str(s), f'{dest}/{t}'], capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit(f'rclone lỗi {t}: {r.stderr[-300:]}')
@@ -376,6 +379,7 @@ def deliver_thumb(a):
     if a.dry_run:
         return
     for s, t in plan:
+        _guard_rclone(dest)
         r = subprocess.run(['rclone', 'copyto', str(s), f'{dest}/{t}'], capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit(f'rclone lỗi {t}: {r.stderr[-300:]}')
@@ -403,6 +407,7 @@ def deliver_dich(a):
     print(f'{"(thử) " if a.dry_run else ""}{ban_dich.REL} → {dest}/{name}')
     if a.dry_run:
         return
+    _guard_rclone(dest)
     r = subprocess.run(['rclone', 'copyto', str(src), f'{dest}/{name}'], capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f'rclone lỗi: {r.stderr[-300:]}')
@@ -470,6 +475,7 @@ def restore(a):
     dest = rz.status(ep).get('drive_link')
     if not dest:
         sys.exit('tập chưa giao kho')
+    _guard_rclone(dest)
     for sub in ('voice', 'media/img', 'media/ref'):
         subprocess.run(['rclone', 'copy', f'{dest}/nguyen-lieu/{sub}', str(ep / sub)], check=False)
     subprocess.run([sys.executable, str(Path(__file__).parent / 'footage.py'), 'refetch', str(ep)], check=True)

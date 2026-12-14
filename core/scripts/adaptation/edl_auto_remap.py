@@ -12,7 +12,10 @@ Quy trình:
    (2) Clip thật chặn trần `source_duration` (`in + dur * speed <= source_duration`);
    (3) Drop/Merge mọi cảnh `< 1.2 s` vào cảnh kề (không để nháy < 1,0 s);
    (4) Khóa sàn `infocard` (≥ 3,0 s, kẹp 3–6 s), `caption` (≥ 2,5 s), `sabaan`/`illus` (≥ 6,0 s).
-4. Chạy **Post-Trim Gate** bắt buộc:
+4. Viết lại MỌI mốc `at` chính & mốc con (`sabaan.items[].at`, `moveTo.at`, `marks[].at`, `focus.at`,
+   `callouts`, `brackets`, `hero`, `infocard`, `music`/`bed`/`sfx`) theo đúng cú pháp thập phân của
+   `timeline.py` (`{seg}+{off:.2f}` / `float`), không còn trỏ vào từ/đoạn tiếng Đức cũ → `timeline.py` chạy sạch 100%.
+5. Chạy **Post-Trim Gate** bắt buộc:
    - Sàn tư liệu thật ≥ 75% cả tập & ≥ 75% 6 phút đầu & ≥ 70% mỗi 6 phút sau (tôn trọng `floor_override`);
    - Có ≥ 1 cảnh sa bàn/minh họa chiều sâu bắt đầu trước `2:00` (`120 s`);
    - Hook `0–5 s` sạch (chuyển cảnh đầu trong `[5.0, 8.0]`, không thẻ/chữ che 0–5 s);
@@ -62,58 +65,96 @@ def align_en_voice(ep: Path) -> None:
                         rz.CFG['paths']['whisper_model'], str(vdir), *map(str, todo)], env=env, check=True)
 
 
-def parse_en_beat_durations(ep: Path, oton: dict) -> dict[str, dict]:
-    """Đọc script EN và tính thời lượng từng `[BEAT_XX]` theo voice/*.words.json (hoặc ước WPM nếu chưa TTS)."""
+def _timeline_anchor(t: float, intervals: list[dict]) -> str | float:
+    """Đổi mốc giây tuyệt đối `t` sang cú pháp `at` hợp lệ 100% với `timeline.py` (`{anchor}+{off:.2f}` hoặc `{anchor}`)."""
+    best = None
+    for iv in intervals:
+        if iv['start'] - 1e-6 <= t <= iv['end'] + 1e-6:
+            best = iv
+            break
+    if best is None:
+        # lấy đoạn gần nhất đứng trước t (hoặc đoạn đầu tiên)
+        before = [iv for iv in intervals if iv['start'] <= t]
+        best = before[-1] if before else (intervals[0] if intervals else None)
+    if best is None:
+        return round(max(0.0, t), 2)
+    off = round(t - best['start'], 2)
+    if abs(off) < 0.01:
+        return best['anchor']
+    sign = '+' if off > 0 else '-'
+    return f"{best['anchor']}{sign}{abs(off):.2f}"
+
+
+def parse_en_beat_durations(ep: Path, oton: dict) -> tuple[dict[str, dict], list[dict]]:
+    """Đọc script EN (lấy `[BEAT_XX]` từ dòng thô trước khi `rz.spoken` gỡ) và tính mốc thời gian khớp `timeline.py`."""
     sp = rz.script_path(ep)
     raw = sp.read_text(encoding='utf-8')
     sc = rz.parse_script(raw)
     wpm = float((rz.CFG.get('voice') or {}).get('words_per_min', 155))
     vdir = ep / 'voice'
+    T = rz.CFG.get('timeline') or {}
+    lead_in = float(T.get('lead_in', 0.8))
+    seg_gap = float(T.get('seg_gap', 0.45))
+    ch_gap = float(T.get('chapter_gap', 1.3))
+    oton_pad = float(T.get('oton_pad', 0.35))
+
     beats_en: dict[str, dict] = {}
-    t_cursor = float((rz.CFG.get('timeline') or {}).get('lead_in', 0.8))
-    seg_gap = float((rz.CFG.get('timeline') or {}).get('seg_gap', 0.45))
+    intervals: list[dict] = []
+    t_cursor = lead_in
 
     for ch in sc['chapters']:
+        if ch['num'] > 0 and intervals:
+            t_cursor += ch_gap
         for it in ch['items']:
             if it['type'] == 'seg':
-                txt = rz.seg_text(it)
-                m = BEAT_RE.search(txt)
+                raw_joined = ' '.join(it['lines'])
+                m = BEAT_RE.search(raw_joined)
                 bid = m.group(1) if m else ''
                 wj = rz.load_json(vdir / f"{it['id']}.words.json", {}) or {}
                 words = wj.get('words') or []
-                if words:
+                mp3 = vdir / f"{it['id']}.mp3"
+                if mp3.exists():
+                    dur = rz.duration(mp3)
+                elif words:
                     dur = float(words[-1].get('e', 0.0))
                 else:
-                    clean_words = BEAT_RE.sub('', txt).split()
+                    clean_words = rz.seg_text(it).split()
                     dur = round(max(1.0, len(clean_words) / wpm * 60.0), 3)
+                st = round(t_cursor, 3)
+                en = round(st + dur, 3)
+                intervals.append({'anchor': it['id'], 'ch': ch['id'], 'start': st, 'end': en, 'type': 'seg'})
                 if bid:
                     beats_en[bid] = {
                         'beat_id': bid,
                         'type': 'seg',
                         'en_seg_id': it['id'],
                         'ch': ch['id'],
-                        'start': round(t_cursor, 3),
+                        'start': st,
                         'dur': round(dur, 3),
                     }
-                t_cursor += dur + seg_gap
+                t_cursor = en + seg_gap
             elif it['type'] == 'oton':
                 oid = it['id']
                 o = (oton or {}).get(oid) or {}
                 dur = float(o.get('dur') or 0.0)
                 if o.get('lang') == 'non_en' and dur > NON_EN_OTON_MAX_S:
                     dur = NON_EN_OTON_MAX_S
+                t_cursor += oton_pad
+                st = round(t_cursor, 3)
+                en = round(st + dur, 3)
+                intervals.append({'anchor': oid, 'ch': ch['id'], 'start': st, 'end': en, 'type': 'oton'})
                 beats_en[f'OTON:{oid}'] = {
                     'beat_id': f'OTON:{oid}',
                     'type': 'oton',
                     'oton_id': oid,
                     'ch': ch['id'],
-                    'start': round(t_cursor, 3),
+                    'start': st,
                     'dur': round(dur, 3),
                 }
-                t_cursor += dur + float((rz.CFG.get('timeline') or {}).get('oton_pad', 0.35))
+                t_cursor = en + oton_pad
             elif it['type'] == 'pause':
                 t_cursor += float(it.get('sec', 0.0))
-    return beats_en
+    return beats_en, intervals
 
 
 def apply_four_locks(scenes: list[dict], foot: dict, oton: dict) -> tuple[list[dict], list[str]]:
@@ -155,14 +196,23 @@ def apply_four_locks(scenes: list[dict], foot: dict, oton: dict) -> tuple[list[d
         dur = round(s['end'] - s['start'], 3)
         if dur < MIN_SCENE_S and merged:
             notes.append(f"{s['id']}: gộp cảnh ngắn {dur:.2f}s (< {MIN_SCENE_S}s) vào {merged[-1]['id']} (Khóa 3)")
-            merged[-1]['end'] = s['end']
+            merged[-1]['end'] = max(merged[-1]['end'], s['end'])
         else:
             merged.append(s)
-    # Nếu cảnh đầu < 1.2s và còn cảnh sau, gộp vào cảnh thứ 2
     if len(merged) >= 2 and (merged[0]['end'] - merged[0]['start']) < MIN_SCENE_S:
         notes.append(f"{merged[0]['id']}: gộp cảnh đầu ngắn vào {merged[1]['id']} (Khóa 3)")
         merged[1]['start'] = merged[0]['start']
         merged.pop(0)
+
+    # Bảo đảm chuỗi mốc liên tục (start[i+1] == end[i]) và không âm
+    if merged:
+        merged[0]['start'] = 0.0
+    for i in range(len(merged) - 1):
+        if merged[i + 1]['start'] < merged[i]['start'] + MIN_SCENE_S:
+            merged[i + 1]['start'] = round(merged[i]['start'] + MIN_SCENE_S, 3)
+        merged[i]['end'] = merged[i + 1]['start']
+    if merged and merged[-1]['end'] < merged[-1]['start'] + MIN_SCENE_S:
+        merged[-1]['end'] = round(merged[-1]['start'] + MIN_SCENE_S, 3)
 
     # Khóa 4: Sàn thời lượng infocard / caption / sabaan
     for i, s in enumerate(merged):
@@ -186,6 +236,108 @@ def apply_four_locks(scenes: list[dict], foot: dict, oton: dict) -> tuple[list[d
                 notes.append(f"{s['id']}: cảnh báo không đủ chỗ nới sàn {min_need:.2f}s (hiện {dur:.2f}s, Khóa 4)")
 
     return merged, notes
+
+
+def rewrite_scene_anchors(scenes: list[dict], intervals: list[dict]) -> list[dict]:
+    """Vá B2: viết lại toàn bộ mốc `at` chính và mọi mốc con (`sabaan.items[].at`, `moveTo.at`, `marks`, `focus`,
+    `callouts`, `brackets`, `hero`, `infocard`, `illus.items`) theo đúng cú pháp thập phân của `timeline.py`."""
+    out: list[dict] = []
+    for idx, sc in enumerate(scenes):
+        s = copy.deepcopy(sc)
+        st = float(s['start'])
+        en = float(s['end'])
+        dur = max(0.6, en - st)
+        s['at'] = _timeline_anchor(0.0 if idx == 0 else st, intervals)
+
+        # Làm sạch hero & infocard (timeline.py đọc at là số giây tương đối từ đầu cảnh)
+        if isinstance(s.get('hero'), dict):
+            try:
+                hat = float(s['hero'].get('at', 0.3))
+            except (TypeError, ValueError):
+                hat = 0.3
+            s['hero']['at'] = round(max(0.0, min(hat, max(0.0, dur - 0.5))), 2)
+        if isinstance(s.get('infocard'), dict):
+            try:
+                iat = float(s['infocard'].get('at', 0.2))
+            except (TypeError, ValueError):
+                iat = 0.2
+            s['infocard']['at'] = round(max(0.0, min(iat, max(0.0, dur - 0.5))), 2)
+
+        # focus.at (dùng Anchors của timeline.py)
+        if isinstance(s.get('focus'), dict):
+            s['focus']['at'] = _timeline_anchor(st + min(1.0, dur * 0.3), intervals)
+
+        # sabaan: items[].at, moveTo.at, marks[].at
+        if isinstance(s.get('sabaan'), dict):
+            sb = s['sabaan']
+            items = sb.get('items') or []
+            for k, it in enumerate(items):
+                t_it = st + (dur * 0.6 * k / max(1, len(items)))
+                it['at'] = _timeline_anchor(t_it, intervals)
+                if isinstance(it.get('moveTo'), dict):
+                    it['moveTo']['at'] = _timeline_anchor(min(en - 0.3, t_it + dur * 0.3), intervals)
+            marks = sb.get('marks') or []
+            for k, mk in enumerate(marks):
+                t_mk = st + (dur * 0.7 * (k + 1) / max(1, len(marks) + 1))
+                mk['at'] = _timeline_anchor(t_mk, intervals)
+
+        # illus: items[].at + callouts/brackets
+        if isinstance(s.get('illus'), dict):
+            il = s['illus']
+            items = il.get('items') or []
+            for k, it in enumerate(items):
+                if 'at' in it:
+                    it['at'] = _timeline_anchor(st + (dur * 0.6 * k / max(1, len(items))), intervals)
+            for k59 in ('callouts', 'brackets'):
+                for x in (il.get(k59) or []):
+                    if isinstance(x, dict):
+                        if 'at' in x:
+                            x['at'] = _timeline_anchor(st + 0.3, intervals)
+                        if 'until' in x:
+                            x['until'] = _timeline_anchor(max(st + 0.6, en - 0.2), intervals)
+
+        # scene-level callouts / brackets
+        for k59 in ('callouts', 'brackets'):
+            for x in (s.get(k59) or []):
+                if isinstance(x, dict):
+                    if 'at' in x:
+                        x['at'] = _timeline_anchor(st + 0.3, intervals)
+                    if 'until' in x:
+                        x['until'] = _timeline_anchor(max(st + 0.6, en - 0.2), intervals)
+        out.append(s)
+    return out
+
+
+def clean_top_level_overlays(de_edl: dict, intervals: list[dict], ep: Path, dry_run: bool = False) -> dict:
+    """Làm sạch các lớp phủ cấp tập (`cards`, `quotes`, `music`, `sfx`, `bed`, `chapter_bars`) mang mốc từ tiếng Đức cũ
+    để `timeline.py` không bao giờ `sys.exit`; sao lưu nguyên bản sang `adaptation/source_overlays_for_en.json` cho Opus."""
+    first_anchor = intervals[0]['anchor'] if intervals else 'ch00_1'
+    saved = {k: de_edl.get(k) for k in ('cards', 'quotes', 'music', 'sfx', 'bed', 'chapter_bars') if de_edl.get(k)}
+    if saved and not dry_run:
+        (ep / 'adaptation').mkdir(parents=True, exist_ok=True)
+        rz.save_json(ep / 'adaptation' / 'source_overlays_for_en.json', saved)
+    clean_music = []
+    for m in (de_edl.get('music') or []):
+        if isinstance(m, dict) and m.get('file'):
+            clean_music.append({
+                'file': m['file'],
+                'from': first_anchor,
+                'to': 'end',
+                'gain_db': m.get('gain_db', (rz.CFG.get('audio') or {}).get('music_under_voice_db', -18)),
+                'offset': m.get('offset', 0.0),
+                'mute': [],
+                'fade_in': m.get('fade_in', 1.5),
+                'fade_out': m.get('fade_out', 2.0),
+            })
+            break  # giữ bản nền đầu tiên sạch mốc; phần nhạc chi tiết/mute Opus chỉnh theo EN sau
+    return {
+        'cards': [],
+        'quotes': [],
+        'music': clean_music,
+        'sfx': [],
+        'bed': [],
+        'chapter_bars': {},
+    }
 
 
 def post_trim_gate(ep: Path, scenes: list[dict], foot: dict, imgs: dict) -> tuple[bool, list[str], dict]:
@@ -239,7 +391,7 @@ def post_trim_gate(ep: Path, scenes: list[dict], foot: dict, imgs: dict) -> tupl
     for s in scenes[1:]:
         h = s.get('hero')
         if isinstance(h, dict):
-            h_start = float(h.get('start', s['start'] + 0.3))
+            h_start = float(s['start']) + float(h.get('at', 0.3))
             if first_cut + 0.3 - 1e-6 <= h_start <= 7.0:
                 hero_ok = True
                 break
@@ -280,16 +432,13 @@ def remap_episode(ep: Path, do_align: bool = False, dry_run: bool = False) -> di
     foot = rz.load_yaml(ep / 'footage.yaml') or {}
     imgs = rz.load_yaml(ep / 'images.yaml') or {}
 
-    en_beats = parse_en_beat_durations(ep, oton)
+    en_beats, intervals = parse_en_beat_durations(ep, oton)
     de_scenes_by_id = {s['id']: s for s in (de_edl.get('scenes') or []) if s.get('id')}
 
     remapped: list[dict] = []
     for b in (beats_doc.get('beats') or []):
         bid = b['beat_id']
-        if b['type'] == 'oton':
-            en_b = en_beats.get(f"OTON:{b['oton_id']}")
-        else:
-            en_b = en_beats.get(bid)
+        en_b = en_beats.get(f"OTON:{b['oton_id']}") if b['type'] == 'oton' else en_beats.get(bid)
         if not en_b:
             continue
         sc_ids = [sid for sid in (b.get('de_scenes') or []) if sid in de_scenes_by_id]
@@ -304,21 +453,22 @@ def remap_episode(ep: Path, do_align: bool = False, dry_run: bool = False) -> di
             sc['end'] = round(b_start + (k + 1) * each, 3)
             sc['ch'] = en_b['ch']
             if b['type'] == 'seg':
-                sc['at'] = en_b['en_seg_id'] if k == 0 else f"{en_b['en_seg_id']}+{k}"
+                sc['at'] = en_b['en_seg_id'] if k == 0 else f"{en_b['en_seg_id']}+{k * each:.2f}"
             else:
-                sc['at'] = b['oton_id']
+                sc['at'] = b['oton_id'] if k == 0 else f"{b['oton_id']}+{k * each:.2f}"
             sc['beat_id'] = bid
             remapped.append(sc)
 
     locked, lock_notes = apply_four_locks(remapped, foot, oton)
-    gate_ok, gate_errs, metrics = post_trim_gate(ep, locked, foot, imgs)
+    rewritten = rewrite_scene_anchors(locked, intervals)
+    gate_ok, gate_errs, metrics = post_trim_gate(ep, rewritten, foot, imgs)
 
-    new_edl = dict(de_edl)
-    new_edl['scenes'] = locked
+    overlays = clean_top_level_overlays(de_edl, intervals, ep, dry_run=dry_run)
+    new_edl = {**de_edl, **overlays, 'scenes': rewritten}
     report_lines = [
         f'# EDL Auto-Remap Report (DE → EN) — {ep.name}',
         '',
-        f'- Cảnh sau remap + 4 khóa: **{len(locked)}**',
+        f'- Cảnh sau remap + 4 khóa: **{len(rewritten)}**',
         f'- Post-Trim Gate: **{"ĐẠT" if gate_ok else "CHẶN"}**',
         f'- Số đo: `{json.dumps(metrics, ensure_ascii=False)}`',
         '',
@@ -332,11 +482,11 @@ def remap_episode(ep: Path, do_align: bool = False, dry_run: bool = False) -> di
         rz.save_json(ep / 'edl.json', new_edl)
         (ep / 'qa').mkdir(parents=True, exist_ok=True)
         (ep / 'qa' / 'edl_remap_report.md').write_text('\n'.join(report_lines) + '\n', encoding='utf-8')
-        rz.log(ep, f'edl_auto_remap: {len(locked)} cảnh, Post-Trim Gate={"ĐẠT" if gate_ok else f"CHẶN ({len(gate_errs)} lỗi)"}')
+        rz.log(ep, f'edl_auto_remap: {len(rewritten)} cảnh, Post-Trim Gate={"ĐẠT" if gate_ok else f"CHẶN ({len(gate_errs)} lỗi)"}')
 
     return {
         'ok': gate_ok,
-        'scenes_count': len(locked),
+        'scenes_count': len(rewritten),
         'lock_notes': lock_notes,
         'errors': gate_errs,
         'metrics': metrics,

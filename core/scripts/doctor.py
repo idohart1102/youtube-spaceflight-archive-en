@@ -435,8 +435,10 @@ def format_quota(q: dict) -> str:
 
 # ---------- V7 (v5.4): Pre-flight kiểm tra tài nguyên & credit trước khi mở tập (--preflight) ----------
 def _probe_tts(min_credits: int) -> dict:
+    strict_sec = rz.profile().get('priority') == 'secondary'
     if not shutil.which('tts'):
-        return {'status': 'CẢNH BÁO', 'ok': True, 'credits': None, 'detail': 'không thấy lệnh tts trong PATH'}
+        return {'status': 'ĐỎ' if strict_sec else 'CẢNH BÁO', 'ok': not strict_sec, 'credits': None,
+                'detail': 'không thấy lệnh tts trong PATH' + (' (kênh phụ bắt buộc đọc được số dư TTS)' if strict_sec else '')}
     try:
         r = subprocess.run(['tts', 'credits'], capture_output=True, text=True, timeout=4)
         raw = (r.stdout or '') + '\n' + (r.stderr or '')
@@ -455,14 +457,15 @@ def _probe_tts(min_credits: int) -> dict:
             if m_num:
                 credits = float(m_num.group(1).replace(',', ''))
         if credits is None:
-            return {'status': 'CẢNH BÁO', 'ok': True, 'credits': None,
+            return {'status': 'ĐỎ' if strict_sec else 'CẢNH BÁO', 'ok': not strict_sec, 'credits': None,
                     'detail': f'không đọc được số dư KingCong TTS (rc={r.returncode}): {raw.strip()[:120]}'}
         if credits < min_credits:
             return {'status': 'ĐỎ', 'ok': False, 'credits': credits,
                     'detail': f'KingCong TTS chỉ còn {credits:,.0f} credits (< {min_credits}): nạp thêm trước khi mở tập'}
         return {'status': 'XANH', 'ok': True, 'credits': credits, 'detail': f'KingCong TTS còn {credits:,.0f} credits (≥ {min_credits})'}
     except (OSError, subprocess.SubprocessError) as e:
-        return {'status': 'CẢNH BÁO', 'ok': True, 'credits': None, 'detail': f'không gọi được `tts credits`: {e}'}
+        return {'status': 'ĐỎ' if strict_sec else 'CẢNH BÁO', 'ok': not strict_sec, 'credits': None,
+                'detail': f'không gọi được `tts credits`: {e}'}
 
 
 def _probe_agy() -> dict:
@@ -531,6 +534,25 @@ def _probe_vidiq(min_credits: int) -> dict:
                 'detail': f'vidIQ còn {val:g} credits (< {min_credits}): gợi ý đặt thumb_hold_vidiq: true'}
     return {'status': 'XANH', 'ok': True, 'credits': val, 'suggest_hold': False,
             'detail': f'vidIQ còn {val:g} credits (≥ {min_credits})'}
+
+
+def vidiq_en_allowed(need_credits: int = 10, n_episodes: int = 1, probe_fn=None) -> tuple[bool, str]:
+    """Chốt bảo vệ quỹ vidIQ cho kênh phụ EN (B4): luôn chừa cứng `vidiq_de_reserve` (120) cho DE.
+    Cần số dư rõ ràng >= max(vidiq_min_credits (130), 120 + need_credits * n_episodes).
+    Không đọc được số dư hoặc dưới sàn -> trả (False, lý do) để ép rẽ Nhánh B (allow_mcp=False)."""
+    if rz.profile().get('priority') != 'secondary':
+        return True, 'kênh chính'
+    pcfg = ((rz.CFG.get('v54') or {}).get('preflight') or {})
+    de_res = int(pcfg.get('vidiq_de_reserve', 120))
+    en_min = int(pcfg.get('vidiq_min_credits', 130))
+    req = max(en_min, de_res + int(need_credits) * max(1, int(n_episodes)))
+    res = (probe_fn or _probe_vidiq)(req)
+    cr = res.get('credits')
+    if cr is None:
+        return False, f'không đọc được số dư vidIQ (cần ≥ {req}, chừa {de_res} cho DE) -> rẽ Nhánh B (tắt MCP)'
+    if float(cr) < req:
+        return False, f'vidIQ chỉ còn {cr:g} credits < {req} (chừa {de_res} cho DE) -> rẽ Nhánh B (tắt MCP)'
+    return True, f'vidIQ còn {cr:g} credits (≥ {req})'
 
 
 def preflight(probe_tts=None, probe_agy=None, probe_9router=None, probe_quota=None, probe_vidiq=None, mode: str = 'standalone') -> dict:

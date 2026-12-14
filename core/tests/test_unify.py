@@ -60,7 +60,7 @@ else:
 SAFE = [r'^\s*import .* // \[optin\]', r'^\s*export type \w+ = \{.*\}; // \[optin\]', r'^\s*\w+\?: .*; // \[optin\]',
         r'\? <[A-Z]\w* .*/> : null /\* \[optin\]', r'\(\w+(\.\w+)? \?\? \[\]\)\.map\(',
         r'^\s*// \[optin\]',  # dòng chú giải
-        r'^\s*\?\? EXTRA_SKINS\[',  # skins.extra.ts: chỉ chạy khi skin không có trong SKINS mặc định (raumzeugen không đổi)
+        r'^\s*Object\.assign\(SKINS, EXTRA_SKINS\); // \[optin\]',  # skins.extra.ts: không đổi dòng nào của raumzeugen khi strip_optin
         r'\bep\.cards59 \?|^\s*if \(ep\.cards59\) \{']  # v5.9 (từ E008): chỉ chạy khi episode.json có cờ cards59, tập cũ không đổi
 bad = []
 for f in sorted((REPO / 'core' / 'remotion' / 'src').rglob('*.ts*')):

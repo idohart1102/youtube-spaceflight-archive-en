@@ -17,6 +17,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,26 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import rz  # noqa: E402
+
+
+def _guard_rclone(dest: str) -> None:
+    if os.environ.get('RZ_TEST_NO_REAL_DRIVE') == '1' and not str(dest).startswith(':local:'):
+        sys.exit(f'CHẶN AN TOÀN TEST: cấm gọi rclone tới Drive thật ({dest}) khi RZ_TEST_NO_REAL_DRIVE=1')
+
+
+def _safe_rmtree_pack(out_dir: Path, expected_ep: str) -> None:
+    """Rào chắn chống xóa nhầm khi --cleanup-local: chỉ xóa khi out_dir chứa đúng manifest.json vừa xuất."""
+    resolved = out_dir.resolve()
+    forbidden = {Path('/').resolve(), Path.home().resolve()}
+    if resolved in forbidden or len(resolved.parts) < 3:
+        sys.exit(f'CHẶN AN TOÀN: từ chối xóa thư mục gốc/hệ thống {resolved}')
+    mf = resolved / 'manifest.json'
+    if not mf.is_file():
+        sys.exit(f'CHẶN AN TOÀN: {resolved} không có manifest.json, không xóa')
+    data = _load_json_ro(mf)
+    if data.get('source_episode') != expected_ep or data.get('direction') != 'DE->EN':
+        sys.exit(f'CHẶN AN TOÀN: manifest.json tại {resolved} không khớp gói vừa xuất ({expected_ep}), không xóa')
+    shutil.rmtree(resolved)
 
 
 def _md5_file(path: Path) -> str:
@@ -130,7 +151,7 @@ def export_handoff_pack(src_ep: Path, out_dir: Path, allow_unsigned: bool = Fals
                 shutil.copy2(p, dst)
                 oton_copied.append(str(Path('media/oton') / rel))
 
-    # 2. Chép media_used/ (chỉ tư liệu tham chiếu trong edl.json và oton.yaml)
+    # 2. Chép media_used/ (chỉ tư liệu tham chiếu trong edl.json và oton.yaml; giữ cấu trúc thư mục con để tránh ghi đè trùng tên)
     foot_refs, img_refs = _collect_referenced_ids(edl, oton)
     media_copied: list[str] = []
     media_missing: list[str] = []
@@ -138,11 +159,12 @@ def export_handoff_pack(src_ep: Path, out_dir: Path, allow_unsigned: bool = Fals
         entry = foot.get(fid)
         if not isinstance(entry, dict) or not entry.get('file'):
             continue
-        sp = src_ep / str(entry['file'])
+        rel_f = Path(str(entry['file']))
+        sp = src_ep / rel_f
         if not sp.is_file():
             media_missing.append(f'{fid}: {entry["file"]}')
             continue
-        dst = out_dir / 'media_used' / Path(str(entry['file'])).name
+        dst = out_dir / 'media_used' / rel_f
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(sp, dst)
         media_copied.append(str(dst.relative_to(out_dir)))
@@ -192,20 +214,25 @@ def export_handoff_pack(src_ep: Path, out_dir: Path, allow_unsigned: bool = Fals
 
     if upload_drive:
         dest = f"{drive_base.rstrip('/')}/{src_ep.name}"
+        _guard_rclone(dest)
         with rz.heavy_slot('handoff-upload', manifest['source_code']):
             r = subprocess.run(['rclone', 'copy', str(out_dir), dest], capture_output=True, text=True)
             if r.returncode != 0:
                 sys.exit(f'rclone copy Handoff Pack lỗi: {r.stderr[-300:]}')
             chk = subprocess.run(['rclone', 'lsjson', '--hash', '--hash-type', 'MD5', '-R', dest], capture_output=True, text=True)
-            if chk.returncode == 0:
-                remote_md5 = {x['Path']: (x.get('Hashes') or {}).get('md5', '').lower()
-                              for x in json.loads(chk.stdout) if not x.get('IsDir')}
-                bad = [k for k, v in files_md5.items() if remote_md5.get(k) and remote_md5[k] != v]
-                if bad:
-                    sys.exit(f'MD5 Handoff Pack trên Drive không khớp: {bad[:10]}')
+            if chk.returncode != 0:
+                sys.exit(f'không xác minh được Handoff Pack trên Drive (rclone lsjson rc={chk.returncode}); giữ lại bản local {out_dir}')
+            remote_md5 = {x['Path']: (x.get('Hashes') or {}).get('md5', '').lower()
+                          for x in json.loads(chk.stdout) if not x.get('IsDir')}
+            missing_r = [k for k in files_md5 if k not in remote_md5]
+            if missing_r:
+                sys.exit(f'Handoff Pack thiếu file trên Drive (giữ bản local): {missing_r[:10]}')
+            bad = [k for k, v in files_md5.items() if remote_md5.get(k) and remote_md5[k] != v]
+            if bad:
+                sys.exit(f'MD5 Handoff Pack trên Drive không khớp (giữ bản local): {bad[:10]}')
         manifest['drive_dest'] = dest
         if cleanup_local:
-            shutil.rmtree(out_dir, ignore_errors=True)
+            _safe_rmtree_pack(out_dir, src_ep.name)
             manifest['local_cleaned'] = True
 
     return manifest

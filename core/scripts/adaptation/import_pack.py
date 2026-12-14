@@ -61,13 +61,27 @@ def classify_oton_lang(oid: str, entry: dict, foot_entry: dict | None = None) ->
     return 'en_archival'
 
 
+ANCHOR_BASE_RE = re.compile(r'^(o\d+|ch\d\d_\d+|ch\d\d)(?=$|[:$+-])')
+
+
+def _scene_anchor_base(at_val) -> str:
+    """Tách mã đoạn/tiếng gốc/chương từ mốc `at` (hỗ trợ cả ch00_1-0.80, o01$, ch01_2:Wort#2, ch01)."""
+    s = str(at_val or '').strip()
+    m = ANCHOR_BASE_RE.match(s)
+    return m.group(1) if m else ''
+
+
 def build_beats(script_de_text: str, edl_de: dict) -> tuple[list[dict], str]:
-    """Gắn `[BEAT_01]`, `[BEAT_02]`... cho từng seg/oton trong script.de.md và nối các scene DE tương ứng."""
+    """Gắn `[BEAT_01]`, `[BEAT_02]`... cho từng seg/oton trong script.de.md và nối ĐỦ mọi scene DE tương ứng
+    (không bỏ sót ch00_1-0.80, o01$, mốc đầu chương chNN, hay cảnh mốc số)."""
     sc = rz.parse_script(script_de_text)
     scenes = list((edl_de or {}).get('scenes') or [])
     beats: list[dict] = []
     md_lines = ['# Source DE Script with [BEAT_XX] Anchors (DE → EN Adaptation)', '']
     idx = 0
+    anchor_to_beat_idx: dict[str, int] = {}
+    ch_first_beat: dict[str, int] = {}
+
     for ch in sc['chapters']:
         if ch['num'] > 0:
             md_lines.append(f"\n[KAPITEL: {ch['title']}]\n")
@@ -77,10 +91,9 @@ def build_beats(script_de_text: str, edl_de: dict) -> tuple[list[dict], str]:
             idx += 1
             bid = f'BEAT_{idx:02d}'
             anchor = it['id']
-            matched_scenes = [
-                s.get('id') for s in scenes
-                if str(s.get('at') or '').split(':', 1)[0] == anchor
-            ]
+            b_pos = len(beats)
+            anchor_to_beat_idx[anchor] = b_pos
+            ch_first_beat.setdefault(ch['id'], b_pos)
             if it['type'] == 'seg':
                 text = rz.seg_text(it)
                 beats.append({
@@ -89,7 +102,7 @@ def build_beats(script_de_text: str, edl_de: dict) -> tuple[list[dict], str]:
                     'type': 'seg',
                     'de_seg_id': anchor,
                     'de_text': text,
-                    'de_scenes': matched_scenes,
+                    'de_scenes': [],
                 })
                 md_lines.append(f'[{bid}] ({anchor})')
                 md_lines.append(text)
@@ -100,10 +113,28 @@ def build_beats(script_de_text: str, edl_de: dict) -> tuple[list[dict], str]:
                     'chapter': ch['id'],
                     'type': 'oton',
                     'oton_id': anchor,
-                    'de_scenes': matched_scenes,
+                    'de_scenes': [],
                 })
                 md_lines.append(f'[{bid}] [O-TON {anchor}]')
                 md_lines.append('')
+
+    # Gán mọi cảnh DE vào đúng beat theo thứ tự (kể cả ch00_1-0.80, o01$, chNN, hoặc cảnh không khớp mốc -> bám beat gần nhất)
+    last_b = 0
+    for s in scenes:
+        sid = s.get('id')
+        if not sid or not beats:
+            continue
+        base = _scene_anchor_base(s.get('at'))
+        if base in anchor_to_beat_idx:
+            b_idx = anchor_to_beat_idx[base]
+        elif base in ch_first_beat:
+            b_idx = ch_first_beat[base]
+        elif s.get('ch') and s['ch'] in ch_first_beat:
+            b_idx = ch_first_beat[s['ch']]
+        else:
+            b_idx = last_b
+        beats[b_idx]['de_scenes'].append(sid)
+        last_b = b_idx
     return beats, '\n'.join(md_lines).rstrip() + '\n'
 
 
@@ -142,10 +173,14 @@ def import_handoff_pack(pack_dir: Path, ep: Path, strict_transcript: bool = Fals
                 shutil.copy2(p, dst)
 
     if (pack_dir / 'media_used').is_dir():
-        (ep / 'media' / 'raw').mkdir(parents=True, exist_ok=True)
-        for p in sorted((pack_dir / 'media_used').glob('*')):
-            if p.is_file():
-                shutil.copy2(p, ep / 'media' / 'raw' / p.name)
+        mu_root = pack_dir / 'media_used'
+        for p in sorted(mu_root.rglob('*')):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(mu_root)
+            dst = (ep / rel) if len(rel.parts) > 1 else (ep / 'media' / 'raw' / p.name)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, dst)
 
     if (pack_dir / 'saban_assets').is_dir():
         (ep / 'media' / 'img').mkdir(parents=True, exist_ok=True)

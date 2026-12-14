@@ -104,10 +104,8 @@ def claude_cmd(prompt: str, model: str = '', effort: str = '', max_turns: int | 
     return args
 
 
-def write_weekly_limit_checkpoint(ep: Path | None, info: dict, session: str = '', chapters: str = '') -> None:
+def write_weekly_limit_checkpoint(ep: Path | None, info: dict, session: str = '', chapters: str = '') -> Path | None:
     """Ghi checkpoint dừng sạch vào HANDOFF.md & log.md khi chạm weekly limit Claude (KHÔNG tự đổi model)."""
-    if ep is None or not ep.exists():
-        return
     reset = info.get('reset_hint') or 'chưa rõ giờ reset (xem thông báo Claude CLI)'
     block = (
         f"\n## CHECKPOINT DỪNG SẠCH — Claude weekly limit ({rz.now()})\n"
@@ -116,16 +114,59 @@ def write_weekly_limit_checkpoint(ep: Path | None, info: dict, session: str = ''
         f"- Giờ reset dự kiến: {reset}\n"
         "- Hành động: báo Sếp/MrBeast để Sếp tự duyệt chờ reset hoặc chỉ định model thay thế.\n"
     )
-    hf = ep / 'HANDOFF.md'
-    prev = hf.read_text(encoding='utf-8') if hf.exists() else f'# HANDOFF {rz.code_of(ep)}\n'
+    if ep is not None and ep.exists():
+        hf = ep / 'HANDOFF.md'
+        prev = hf.read_text(encoding='utf-8') if hf.exists() else f'# HANDOFF {rz.code_of(ep)}\n'
+        hf.write_text(prev.rstrip() + '\n' + block, encoding='utf-8')
+        rz.log(ep, f"DỪNG SẠCH weekly limit Claude ({session or 'claude'} {chapters}): {info.get('matched')} ({reset}) — không tự đổi model")
+        return hf
+    hf = rz.ROOT / 'cache' / 'HANDOFF_en_quota.md'
+    hf.parent.mkdir(parents=True, exist_ok=True)
+    prev = hf.read_text(encoding='utf-8') if hf.exists() else '# HANDOFF EN QUOTA\n'
     hf.write_text(prev.rstrip() + '\n' + block, encoding='utf-8')
-    rz.log(ep, f"DỪNG SẠCH weekly limit Claude ({session or 'claude'} {chapters}): {info.get('matched')} ({reset}) — không tự đổi model")
+    return hf
+
+
+def _detect_ep_mode(ep: Path | None, mode: str = '') -> str:
+    if mode in ('adapt', 'standalone'):
+        return mode
+    if ep is not None and (Path(ep) / 'adaptation').is_dir():
+        return 'adapt'
+    return 'standalone'
+
+
+def check_en_quota_guard(ep: Path | None = None, mode: str = '', session: str = '', chapters: str = '',
+                         quota_fn=None) -> tuple[bool, dict | None]:
+    """Chốt chặn B4 chạy thực trước MỌI phiên Claude của kênh phụ (priority == 'secondary'):
+    quỹ_7_ngày + $140 + đệm_EN ($35 adapt / $60 standalone) <= $1.000. Vượt -> ghi checkpoint sạch & trả (False, eq)."""
+    if rz.profile().get('priority') != 'secondary':
+        return True, None
+    import doctor  # noqa: PLC0415
+    q = (quota_fn or doctor.claude_quota)()
+    eq = doctor.en_quota_guard(q, mode=_detect_ep_mode(ep, mode))
+    if not eq['ok']:
+        info = {'matched': f"EN rolling 7-day quota cap (${eq['projected_usd']:,.2f} > ${eq['cap_usd']:,.0f})",
+                'reset_hint': f"chờ quỹ 7 ngày giảm dưới ${eq['cap_usd'] - eq['de_reserve_usd'] - eq['en_buffer_usd']:,.0f}"}
+        write_weekly_limit_checkpoint(ep, info, session=session, chapters=chapters)
+        print(
+            f"\n[DỪNG SẠCH — CHỐT BẢO VỆ QUỸ TUẦN EN (mã thoát {WEEKLY_LIMIT_EXIT})]\n"
+            f"- {eq['detail']}\n"
+            '- TUYỆT ĐỐI KHÔNG tự đổi model thay Opus 5.5 Medium (luật v5.4 + chốt bảo vệ DE).\n',
+            file=sys.stderr,
+        )
+        return False, eq
+    return True, eq
 
 
 def run_claude(prompt: str, ep: Path | None = None, session: str = '', chapters: str = '',
                model: str = '', effort: str = '', max_turns: int | None = None,
-               mcp_config: str = '', timeout: int = 1800, runner_fn=None) -> int:
-    """Chạy `claude -p` qua cổng chuẩn v5.4; nhận diện weekly limit và thoát mã 75 kèm checkpoint, không tự đổi model."""
+               mcp_config: str = '', timeout: int = 1800, runner_fn=None,
+               mode: str = '', quota_fn=None) -> int:
+    """Chạy `claude -p` qua cổng chuẩn v5.4; chặn trước bằng en_quota_guard (mã 75) với kênh phụ,
+    và nhận diện weekly limit thoát mã 75 kèm checkpoint, không tự đổi model."""
+    ok_q, _ = check_en_quota_guard(ep=ep, mode=mode, session=session, chapters=chapters, quota_fn=quota_fn)
+    if not ok_q:
+        return WEEKLY_LIMIT_EXIT
     if session and not model:
         sp = roles.session_spec(session)
         model = sp['model']
@@ -192,16 +233,27 @@ def codex_args(step: str) -> list[str]:
             '--skip-git-repo-check', '-C', str(rz.ROOT)]
 
 
-def cmd(step: str, skip: int, prompt: str) -> list[str]:
+def cmd(step: str, skip: int, prompt: str, ep: Path | None = None, mode: str = '',
+        quota_fn=None, vidiq_probe_fn=None) -> list[str]:
     r = roles.runner(step, skip)
     m = r['model']
     if m.startswith('gemini-'):
         return ['agy', '--model', m, '--settings', json.dumps(agy_settings(step), ensure_ascii=False), '--mode', 'accept-edits', '-p', prompt]
     if m == rz.CFG['models']['gpt_review']:
         return codex_args(step) + [prompt]
+    ok_q, _ = check_en_quota_guard(ep=ep, mode=mode, session=step, quota_fn=quota_fn)
+    if not ok_q:
+        sys.exit(WEEKLY_LIMIT_EXIT)
     is_opus = m == rz.CFG['models']['claude_opus']
+    allow_mcp = (not is_opus and step in VIDIQ_MCP_STEPS)
+    if allow_mcp and rz.profile().get('priority') == 'secondary':
+        import doctor  # noqa: PLC0415
+        v_ok, v_why = doctor.vidiq_en_allowed(need_credits=10, probe_fn=vidiq_probe_fn)
+        if not v_ok:
+            print(f'CẢNH BÁO vidIQ kênh phụ: {v_why}', file=sys.stderr)
+            allow_mcp = False
     return claude_cmd(prompt, model=m, effort=r.get('effort') or 'medium', settings=claude_settings(step),
-                      enforce_opus_chapters=is_opus, allow_mcp=(not is_opus and step in VIDIQ_MCP_STEPS))
+                      enforce_opus_chapters=is_opus, allow_mcp=allow_mcp)
 
 
 def check() -> list[str]:
@@ -240,6 +292,7 @@ def main():
     ap.add_argument('--effort', default='', help='mức effort cho `runner.py claude` (mặc định medium)')
     ap.add_argument('--max-turns', type=int, default=None, help='số lượt tối đa (mặc định 35 theo V1 v5.4)')
     ap.add_argument('--mcp-config', default='', help='file/JSON MCP khi bước thật sự cần MCP (mặc định tắt sạch MCP)')
+    ap.add_argument('--mode', choices=['', 'adapt', 'standalone'], default='', help='chế độ tập EN để tính đệm quỹ tuần Claude ($35/$60)')
     ap.add_argument('--dry-run', action='store_true', help='chỉ in lệnh `claude -p` chuẩn, không chạy')
     ap.add_argument('prompt', nargs='*')
     a = ap.parse_args()
@@ -264,7 +317,7 @@ def main():
                                         mcp_config=a.mcp_config, chapters=a.chapter)))
             return
         rc = run_claude(prompt, ep=ep, session=a.session, chapters=a.chapter, model=a.model,
-                        effort=a.effort, max_turns=a.max_turns, mcp_config=a.mcp_config)
+                        effort=a.effort, max_turns=a.max_turns, mcp_config=a.mcp_config, mode=a.mode)
         sys.exit(rc)
     if not a.step:
         sys.exit('cần tên bước (roles_v5.steps / runner_perms.steps)')
@@ -273,8 +326,9 @@ def main():
     elif a.action == 'codex':
         print(shlex.join(codex_args(a.step)))
     else:
+        ep = rz.episode_dir(a.ep) if a.ep else None
         prompt = ' '.join(a.prompt) or f'Bước {a.step} của tập {a.ep}: đọc HANDOFF.md và skill của bước, chỉ làm việc máy (4.4).'
-        print(shlex.join(cmd(a.step, a.skip, prompt)))
+        print(shlex.join(cmd(a.step, a.skip, prompt, ep=ep, mode=a.mode)))
 
 
 if __name__ == '__main__':

@@ -81,6 +81,7 @@ def main():
     ap.add_argument('--allow-dirty-core', action='store_true', help='chỉ cho tập giả E9xx khi thử core/')
     ap.add_argument('--allow-behind', action='store_true', help='V8 v5.4: bỏ qua chặn tụt sau origin/main (chỉ khi thử/ngoại lệ)')
     ap.add_argument('--skip-preflight', action='store_true', help='V7 v5.4: bỏ qua pre-flight tài nguyên/credit (khi chạy test offline)')
+    ap.add_argument('--mode', choices=['adapt', 'standalone'], default='standalone', help='chế độ tập EN để tính đệm quỹ tuần Claude ($35/$60)')
     ap.add_argument('--phieu', default='', help='phiếu đề Sếp đã duyệt (research/phieu-de-<ngày>.md); kèm --de')
     ap.add_argument('--de', default='', help='số đề trong phiếu (vd 3): ước tư liệu thật < 75%% thì ghi sàn đề nghị Sếp đã duyệt '
                                          'vào status.yaml floor_override; phiếu thiếu sàn thì không mở tập (Sếp duyệt 2026-12-08)')
@@ -93,9 +94,19 @@ def main():
             sys.exit(behind_err)
     if not a.skip_preflight:
         import doctor  # noqa: PLC0415
-        pf = doctor.preflight()
+        pf = doctor.preflight(mode=a.mode)
         print(doctor.format_preflight(pf))
         if not pf['ok']:
+            if pf.get('en_quota') and not pf['en_quota']['ok']:
+                import runner  # noqa: PLC0415
+                eq = pf['en_quota']
+                hf = runner.write_weekly_limit_checkpoint(
+                    None,
+                    {'matched': eq['detail'], 'reset_hint': f"chờ quỹ 7 ngày dưới ${eq['cap_usd'] - eq['de_reserve_usd'] - eq['en_buffer_usd']:,.0f}"},
+                    session=f'new_episode ({a.slug})',
+                )
+                print(f'CHẶN QUỸ TUẦN EN (mã thoát 75): dừng sạch, không mở tập khi vượt trần bảo vệ kênh Đức (checkpoint: {hf}).', file=sys.stderr)
+                sys.exit(75)
             sys.exit('Pre-flight chưa đạt (có mục ĐỎ): xử lý trước khi mở tập hoặc truyền --skip-preflight khi chạy test offline.')
     fov = None
     if a.phieu:
@@ -120,6 +131,16 @@ def main():
     shutil.copytree(rz.CORE / 'templates' / 'episode', ep)
     if rz.script_name() != 'script.de.md' and (ep / 'script.de.md').exists():
         (ep / 'script.de.md').rename(ep / rz.script_name())
+    # Phủ bộ template riêng của kênh (vd profile/templates/episode cho EN: metadata.md tiếng Anh, script.en.md)
+    tpl_rel = rz.profile().get('episode_templates')
+    if tpl_rel:
+        tpl_dir = Path(tpl_rel) if Path(tpl_rel).is_absolute() else (rz.ROOT / tpl_rel)
+        if tpl_dir.is_dir():
+            for src_f in sorted(tpl_dir.rglob('*')):
+                if src_f.is_file():
+                    dst_f = ep / src_f.relative_to(tpl_dir)
+                    dst_f.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src_f, dst_f)
     for d in ('voice', 'media/raw', 'media/img', 'media/ref', 'media/oton', 'qa', 'render', 'goi-dang/thumb'):
         (ep / d).mkdir(parents=True, exist_ok=True)
     for f in ep.rglob('*'):

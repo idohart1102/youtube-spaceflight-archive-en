@@ -800,8 +800,8 @@ def parse_script(text: str) -> dict:
 
 
 def spoken(line: str) -> str:
-    """Bỏ thẻ [RẼ] và ghi chú trong một dòng lời."""
-    return re.sub(r'\[R[ẼE]\]', '', line).strip()
+    """Bỏ thẻ [RẼ] và mốc neo nhân bản [BEAT_XX] trong một dòng lời (không đọc thành tiếng, không vào .srt)."""
+    return re.sub(r'\[BEAT_\d+\]\s*', '', re.sub(r'\[R[ẼE]\]', '', line)).strip()
 
 
 def seg_text(seg: dict) -> str:
@@ -1131,20 +1131,25 @@ def machine_state() -> dict:
 
 
 def heavy_lock_path() -> Path:
+    """Trả đường dẫn khóa việc nặng dùng chung. Luôn bảo đảm ~/.raumzeugen/heavy.lock tồn tại trước rồi mới symlink
+    ~/.space-studio/locks/heavy.lock sang đó, để DE và EN chắc chắn dùng chung đúng 1 file vật lý duy nhất."""
     if os.environ.get('RZ_HEAVY_LOCK'):
         return Path(os.environ['RZ_HEAVY_LOCK'])
-    p = Path.home() / '.space-studio' / 'locks' / 'heavy.lock'
-    if p.exists() or p.is_symlink():
-        return p
     legacy = Path.home() / '.raumzeugen' / 'heavy.lock'
-    if legacy.exists():
-        try:
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.symlink_to(legacy)
-            return p
-        except OSError:
-            return legacy
-    return p
+    p = Path.home() / '.space-studio' / 'locks' / 'heavy.lock'
+    try:
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        if not legacy.exists():
+            legacy.touch(exist_ok=True)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if not p.is_symlink():
+            if p.exists() and p.resolve() != legacy.resolve():
+                p.unlink()
+            if not p.exists():
+                p.symlink_to(legacy)
+        return p
+    except OSError:
+        return legacy if legacy.exists() else p
 
 
 def asset_lib_lock_path() -> Path:
@@ -1153,46 +1158,125 @@ def asset_lib_lock_path() -> Path:
     return Path.home() / '.space-studio' / 'locks' / 'asset_lib.lock'
 
 
-def primary_channel_busy() -> str:
-    """Priority Yield (read-only): nếu kênh hiện tại là secondary (vd EN), kiểm tra xem kênh chính (DE) có đang giữ
-    hàng đợi nặng hoặc có tập đang ở bước nặng (4a-giong/4c/4d/4e/render) không. TUYỆT ĐỐI chỉ đọc."""
+def _holder_paths() -> list[Path]:
+    lp = heavy_lock_path()
+    cands = [lp.resolve().with_suffix('.holder.json'), lp.with_suffix('.holder.json')]
+    if not os.environ.get('RZ_HEAVY_LOCK'):
+        cands.append(Path.home() / '.raumzeugen' / 'heavy.holder.json')
+    out: list[Path] = []
+    seen: set[str] = set()
+    for c in cands:
+        key = str(c)
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def _repo_worktrees(repo: Path) -> list[Path]:
+    """Liệt kê mọi worktree của repo (qua git worktree list --porcelain); không phải repo git thì trả [repo]."""
+    out: list[Path] = []
+    try:
+        txt = subprocess.run(['git', '-C', str(repo), 'worktree', 'list', '--porcelain'],
+                             capture_output=True, text=True, timeout=5).stdout
+        for line in txt.splitlines():
+            if line.startswith('worktree '):
+                p = Path(line[9:].strip())
+                if p.is_dir():
+                    out.append(p)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if not out and repo.is_dir():
+        out.append(repo)
+    return out
+
+
+def _primary_heavy_procs(de_roots: list[Path]) -> str:
+    """Kiểm tra tiến trình render/whisper/ffmpeg đang chạy thuộc worktree của kênh chính (bắt lượt render dài >15 phút)."""
+    if not de_roots:
+        return ''
+    try:
+        ps = subprocess.run(['ps', '-Ao', 'command='], capture_output=True, text=True, timeout=5).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    markers = [str(r) for r in de_roots] + [r.name for r in de_roots if r.name not in ('episodes', 'main', 'orca')]
+    for line in ps:
+        if any(tok in line for tok in ('render_chunks.mjs', 'whisper_words.py', 'core/scripts/render.py', 'core/scripts/voice.py')):
+            if any(m in line for m in markers):
+                return f'kênh chính đang chạy tiến trình nặng ({line.strip()[:80]})'
+    return ''
+
+
+def primary_channel_busy(holder: dict | None = None, de_roots: list[Path] | None = None,
+                         check_procs: bool = True, now_ts: float | None = None) -> str:
+    """Priority Yield (100% read-only): nếu kênh hiện tại là secondary (vd EN), kiểm tra:
+    1) heavy_holder() trên cả đường dẫn đã resolve (~/.raumzeugen/heavy.holder.json) lẫn ~/.space-studio/locks/;
+    2) tiến trình render/whisper/voice đang chạy thuộc các worktree DE;
+    3) toàn bộ worktree của DE (qua `git worktree list --porcelain`), không bỏ sót lượt render dài (>15 phút)."""
     if PROFILE.get('priority') != 'secondary':
         return ''
-    h = heavy_holder()
-    if h and h.get('root') and str(h.get('root')) != str(ROOT):
-        return f"kênh chính đang giữ heavy.lock ({h.get('what')} {h.get('ep')})"
-    yield_roots = PROFILE.get('yield_to_roots') or []
-    if not yield_roots:
-        de_default = HUB / 'projects' / 'youtube' / '8. niche Raumfahrt'
-        if de_default.exists() and de_default.resolve() != ROOT.resolve():
-            yield_roots = [str(de_default)]
-    now_ts = time.time()
-    for r in yield_roots:
-        rp = Path(r)
-        if not rp.is_dir():
+    h = heavy_holder() if holder is None else holder
+    if h and h.get('root'):
+        try:
+            if Path(str(h['root'])).resolve() != ROOT.resolve():
+                return f"kênh chính đang giữ heavy.lock ({h.get('what')} {h.get('ep')})"
+        except OSError:
+            if str(h.get('root')) != str(ROOT):
+                return f"kênh chính đang giữ heavy.lock ({h.get('what')} {h.get('ep')})"
+    if de_roots is None:
+        raw_roots = PROFILE.get('yield_to_roots') or []
+        if not raw_roots:
+            de_default = HUB / 'projects' / 'youtube' / '8. niche Raumfahrt'
+            if de_default.exists() and de_default.resolve() != ROOT.resolve():
+                raw_roots = [str(de_default)]
+        scan_roots: list[Path] = []
+        seen_r: set[str] = set()
+        for r in raw_roots:
+            for wt in _repo_worktrees(Path(r)):
+                key = str(wt.resolve())
+                if key not in seen_r and wt.resolve() != ROOT.resolve():
+                    seen_r.add(key)
+                    scan_roots.append(wt)
+    else:
+        scan_roots = [Path(r) for r in de_roots if Path(r).is_dir()]
+    if check_procs:
+        pbusy = _primary_heavy_procs(scan_roots)
+        if pbusy:
+            return pbusy
+    now_t = time.time() if now_ts is None else float(now_ts)
+    for rp in scan_roots:
+        ep_root = rp / 'episodes'
+        if not ep_root.is_dir():
             continue
-        for st_p in sorted((rp / 'episodes').glob('E[0-9][0-9][0-9]_*/status.yaml')):
+        for st_p in sorted(ep_root.glob('E[0-9][0-9][0-9]_*/status.yaml')):
             try:
-                if now_ts - st_p.stat().st_mtime > 900:  # chỉ coi đang chạy thật nếu cập nhật trong 15 phút gần đây
-                    continue
+                age_s = now_t - st_p.stat().st_mtime
                 st = load_yaml(st_p) or {}
             except Exception:  # noqa: BLE001
                 continue
             step = str(st.get('step') or '')
-            if not st.get('can_sep') and re.match(r'^(4[acde]|render)', step):
-                return f"kênh chính ({rp.name}) đang chạy bước nặng {st_p.parent.name[:4]} ({step})"
+            if st.get('can_sep') or step.startswith(('trong-kho', 'da-dang')):
+                continue
+            # Bước nặng đang hoạt động: kiểm thêm lượt chấm sống (review_lock) hoặc cửa sổ 4 giờ (không bỏ sót render dài >15p)
+            if re.match(r'^(4[acde]|render)', step):
+                if age_s <= 4 * 3600 or active_reviews(st_p.parent):
+                    return f"kênh chính ({rp.name}) đang ở bước nặng {st_p.parent.name[:4]} ({step})"
     return ''
 
 
 def heavy_holder() -> dict | None:
-    p = heavy_lock_path().with_suffix('.holder.json')
-    h = load_json(p, None) if p.exists() else None
-    if h and h.get('pid'):
-        try:
-            os.kill(int(h['pid']), 0)
-        except (OSError, ValueError):
-            return None
-    return h
+    for p in _holder_paths():
+        h = load_json(p, None) if p.exists() else None
+        if not h:
+            continue
+        if h.get('pid'):
+            try:
+                os.kill(int(h['pid']), 0)
+                return h
+            except (OSError, ValueError):
+                continue
+        return h
+    return None
 
 
 def heavy_ready(st: dict | None = None) -> str:
@@ -1270,7 +1354,7 @@ def heavy_slot(what: str, ep_code: str = ''):
                     hits = sorted(EPISODES.glob(f'{str(ep_code).split("_")[0].upper()}_*')) + sorted(EPISODES.glob(str(ep_code).split('_')[0].upper()))
                     if hits and hits[0].is_dir():
                         log(hits[0], f'heavy_slot ({what}): chờ hàng đợi nặng {wmin} phút')
-            hp = lp.with_suffix('.holder.json')
+            hp = lp.resolve().with_suffix('.holder.json')
             hp.write_text(json.dumps({'pid': os.getpid(), 'what': what, 'ep': ep_code, 'ts': now(), 'root': str(ROOT)},
                                      ensure_ascii=False), encoding='utf-8')
             os.environ['RZ_HEAVY_HELD'] = '1'

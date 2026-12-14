@@ -217,8 +217,10 @@ def check_episode(ep: Path, soften: bool = False) -> dict:
 def lib_dir() -> Path:
     import os  # noqa: PLC0415
     if os.environ.get('RZ_ASSET_LIB'):
-        return Path(os.environ['RZ_ASSET_LIB'])
-    return rz.HUB / rz.CFG['paths']['asset_library']
+        return Path(os.environ['RZ_ASSET_LIB']).expanduser()
+    raw = str(rz.CFG['paths']['asset_library'])
+    p = Path(raw).expanduser()
+    return p if p.is_absolute() else (rz.HUB / p)
 
 
 def lib_remote() -> str:
@@ -227,6 +229,27 @@ def lib_remote() -> str:
 
 def lib_cache_max_gb() -> float:
     return float((rz.CFG.get('paths') or {}).get('shared_asset_cache_max_gb', 2.0))
+
+
+def _guard_rclone_lib(remote: str) -> None:
+    import os  # noqa: PLC0415
+    if os.environ.get('RZ_TEST_NO_REAL_DRIVE') == '1' and not str(remote).startswith(':local:'):
+        raise SystemExit(f'CHẶN AN TOÀN TEST: cấm gọi rclone kho asset tới Drive thật ({remote}) khi RZ_TEST_NO_REAL_DRIVE=1')
+
+
+def _remote_png_names(remote: str) -> set[str] | None:
+    """Liệt kê tên file đã có thật trên remote Drive qua `rclone lsjson`; trả None nếu không xác minh được (KHÔNG xóa local)."""
+    import os  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    if os.environ.get('RZ_TEST_NO_REAL_DRIVE') == '1' and not str(remote).startswith(':local:'):
+        return None
+    try:
+        r = subprocess.run(['rclone', 'lsjson', remote], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            return None
+        return {str(x.get('Name') or '') for x in json.loads(r.stdout) if not x.get('IsDir')}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
 
 
 def _asset_lib_lock():
@@ -261,19 +284,36 @@ def lib_entries(d: Path | None = None) -> dict:
     return out
 
 
-def lib_prune_cache(max_gb: float | None = None, d: Path | None = None) -> list[str]:
-    """Giữ dung lượng cache local kho asset ≤ max_gb (mặc định 2.0 GB): xóa PNG cũ nhất (giữ lại .meta.yaml sidecar)."""
+def lib_prune_cache(max_gb: float | None = None, d: Path | None = None,
+                    remote_files: set[str] | None = None, verify_remote: bool = True) -> list[str]:
+    """Giữ dung lượng cache local kho asset ≤ max_gb (mặc định 2.0 GB).
+    CHỐT AN TOÀN B5 (bảo vệ tuyệt đối asset DE):
+    1) CHỈ xét các PNG có file sidecar `<id>.meta.yaml` đi kèm (tuyệt đối không đụng PNG cũ của DE chỉ ghi trong index.yaml);
+    2) CHỈ được xóa khi đã xác nhận file tồn tại thật trên remote Drive (`rclone lsjson` hoặc `remote_files`);
+       không xác minh được hoặc chưa đẩy lên Drive thì TUYỆT ĐỐI không xóa."""
     d = d or lib_dir()
     lim_bytes = int((lib_cache_max_gb() if max_gb is None else float(max_gb)) * (2 ** 30))
     if not d.exists():
         return []
-    removed = []
+    removed: list[str] = []
     with _asset_lib_lock():
-        pngs = sorted((p for p in d.glob('*.png') if p.is_file()), key=lambda p: p.stat().st_mtime)
-        total = sum(p.stat().st_size for p in pngs)
-        for p in pngs:
+        all_pngs = sorted((p for p in d.glob('*.png') if p.is_file()), key=lambda p: p.stat().st_mtime)
+        total = sum(p.stat().st_size for p in all_pngs)
+        if total <= lim_bytes:
+            return []
+        confirmed = remote_files
+        if confirmed is None and verify_remote:
+            confirmed = _remote_png_names(lib_remote())
+        if confirmed is None:
+            print('CẢNH BÁO lib_prune_cache: không xác minh được danh sách file trên remote Drive, bỏ qua xóa để bảo vệ dữ liệu', file=sys.stderr)
+            return []
+        for p in all_pngs:
             if total <= lim_bytes:
                 break
+            if not p.with_suffix('.meta.yaml').exists():
+                continue  # bảo vệ tuyệt đối asset cũ (DE index.yaml)
+            if p.name not in confirmed:
+                continue  # chưa xác nhận có trên Drive thì tuyệt đối không xóa
             sz = p.stat().st_size
             p.unlink(missing_ok=True)
             total -= sz
@@ -286,6 +326,7 @@ def lib_push(aid: str = '', dry_run: bool = False) -> list[str]:
     import subprocess  # noqa: PLC0415
     d = lib_dir()
     remote = lib_remote()
+    _guard_rclone_lib(remote)
     cmd = ['rclone', 'copy']
     if dry_run:
         cmd.append('--dry-run')
@@ -312,6 +353,7 @@ def lib_pull(aid: str = '', dry_run: bool = False) -> list[str]:
     d = lib_dir()
     d.mkdir(parents=True, exist_ok=True)
     remote = lib_remote()
+    _guard_rclone_lib(remote)
     cmd = ['rclone', 'copy']
     if dry_run:
         cmd.append('--dry-run')

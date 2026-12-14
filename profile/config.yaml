@@ -140,3 +140,9 @@ drive:
   kho: "11 Spaceflight Archive/Kho"
   published: "11 Spaceflight Archive/Published"
   purge_hours: 12
+
+paths:
+  # Kho cache asset cục bộ riêng cho kênh EN (B5: tách biệt hoàn toàn với cache DE raumfahrt-assets)
+  asset_library: ~/.space-studio/cache/assets-en
+  shared_asset_remote: youtube-drive:00_Space_Studio_Shared/asset_library
+  shared_asset_cache_max_gb: 2.0

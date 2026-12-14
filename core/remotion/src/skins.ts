@@ -32,10 +32,10 @@ export const SKINS: Record<string, Skin> = {
     logo: {src: 'brand/raumzeugen-r-bug-color-256.png', size: 88, right: 52, top: 44, opacity: 0.8, fade: 0}, // [logo] Sếp chốt 2026-12-06: 3 màu, đậm 80% (Sếp đổi từ 85% cùng ngày); Sếp sửa 2026-12-06: hiện liên tục cả video, không ẩn, không mờ
   },
 };
+Object.assign(SKINS, EXTRA_SKINS); // [optin]
 
 export const applySkin = (name?: string): Skin => {
-  const sk = SKINS[name ?? 'raumzeugen']
-    ?? EXTRA_SKINS[name ?? '']; // [optin]
+  const sk = SKINS[name ?? 'raumzeugen'];
   if (!sk) throw new Error(`Bộ áo "${name}" chưa có trong skins.ts`);
   Object.assign(C, sk.colors);
   Object.assign(FONT, sk.fonts);

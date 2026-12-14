@@ -188,15 +188,103 @@ def num_form(n: str):
     return 'ord' if num_word(n) else None
 
 
+def _merge_en_number_phrases(toks: list[tuple]) -> list[tuple]:
+    """Gộp cụm số nhiều từ tiếng Anh bằng pure Python (vd 'nineteen sixty-nine' -> '1969',
+    'twenty twenty-six' -> '2026', 'two thousand twenty-four' -> '2024', 'one hundred twenty' -> '120')."""
+    if rz.lang() != 'en' or not toks:
+        return toks
+    out: list[tuple] = []
+    i = 0
+    n = len(toks)
+    while i < n:
+        t0 = toks[i]
+        v0 = int(t0[0]) if t0[0].isdigit() else None
+        if v0 is None:
+            out.append(t0)
+            i += 1
+            continue
+        # 1) Năm hai vế: "nineteen sixty-nine" (19 + 69 -> 1969), "nineteen sixty nine" (19 + 60 + 9 -> 1969), "twenty twenty-six" (20 + 26 -> 2026)
+        if 11 <= v0 <= 29 and i + 1 < n and toks[i + 1][0].isdigit():
+            v1 = int(toks[i + 1][0])
+            if 10 <= v1 <= 99:
+                # kiểm xem v1 là hàng chục (20,30..90) + đơn vị (1..9) tách rời không
+                if v1 % 10 == 0 and v1 >= 20 and i + 2 < n and toks[i + 2][0].isdigit() and 1 <= int(toks[i + 2][0]) <= 9:
+                    val = v0 * 100 + v1 + int(toks[i + 2][0])
+                    out.append((str(val), f'{t0[1]} {toks[i + 1][1]} {toks[i + 2][1]}', t0[2]))
+                    i += 3
+                    continue
+                val = v0 * 100 + v1
+                out.append((str(val), f'{t0[1]} {toks[i + 1][1]}', t0[2]))
+                i += 2
+                continue
+        # 2) Cụm số tiêu chuẩn với hundred / thousand / million / billion (+ tùy chọn 'and' + phần dư)
+        total = 0
+        cur = v0
+        j = i + 1
+        consumed = False
+        while j < n:
+            tj = toks[j]
+            if tj[0] == 'and' and j + 1 < n and toks[j + 1][0].isdigit():
+                j += 1
+                continue
+            if not tj[0].isdigit():
+                break
+            vj = int(tj[0])
+            if vj == 100 and cur < 100:
+                cur *= 100
+                consumed = True
+                j += 1
+            elif vj in (1000, 1000000, 1000000000):
+                total += (cur if cur else 1) * vj
+                cur = 0
+                consumed = True
+                j += 1
+            elif vj < 100 and (cur >= 100 or total >= 1000 or (cur >= 20 and cur % 10 == 0 and vj < 10)):
+                cur += vj
+                consumed = True
+                j += 1
+            else:
+                break
+        if consumed:
+            val = total + cur
+            raw = ' '.join(x[1] for x in toks[i:j])
+            out.append((str(val), raw, t0[2]))
+            i = j
+            continue
+        out.append(t0)
+        i += 1
+    return out
+
+
 def merge_nums(toks):
-    """Gộp số bị Whisper tách ("321" ".000" -> "321000")."""
+    """Gộp số bị Whisper tách ('321' '.000' -> '321000') và cụm số nhiều từ tiếng Anh."""
     out = []
     for t in toks:
         if out and t[0].isdigit() and out[-1][0].isdigit() and (t[1].startswith('.') or t[1].startswith(',')):
             out[-1] = (out[-1][0] + t[0], out[-1][1] + t[1], out[-1][2])
         else:
             out.append(t)
-    return out
+    return _merge_en_number_phrases(out)
+
+
+def check_tts_budget(chars_needed: int, probe_fn=None) -> tuple[bool, str]:
+    """Chốt bảo vệ sàn TTS 55.000 credits cho kênh phụ (B4):
+    Kiểm `credits - chars_needed * 1.15 >= tts_min` TRƯỚC khi gọi TTS; không đọc được số dư thì CHẶN."""
+    if rz.profile().get('priority') != 'secondary':
+        return True, 'kênh chính'
+    import doctor  # noqa: PLC0415
+    pcfg = ((rz.CFG.get('v54') or {}).get('preflight') or {})
+    tts_min = int(pcfg.get('tts_min_credits', 55000))
+    res = (probe_fn or doctor._probe_tts)(tts_min)
+    cr = res.get('credits')
+    if cr is None:
+        return False, f"CHẶN TTS (kênh phụ): không đọc được số dư KingCong TTS ({res.get('detail')})"
+    need = round(float(chars_needed) * 1.15, 1)
+    remain = float(cr) - need
+    if remain < tts_min:
+        return False, (f'CHẶN TTS (kênh phụ): số dư {cr:,.0f} - dự kiến {need:,.0f} (1,15× {chars_needed} ký tự) '
+                       f'= {remain:,.0f} < sàn bảo vệ DE {tts_min:,} credits')
+    return True, f'TTS đạt: còn {cr:,.0f}, sau lượt này ước còn {remain:,.0f} ≥ {tts_min:,}'
 
 
 def words_of(text):
@@ -356,6 +444,11 @@ def audition(ep, terms_arg: str) -> None:
     GAP = 1.2
     parts = []
     work = audition_work(terms, lex, names.say_of)
+    est_chars = sum(len(rz.tts_text(cand.get(term) or next((l for l in names.spoken_lines(ep) if term in l), term), lx))
+                    for _, term, lx in work)
+    ok_tts, why_tts = check_tts_budget(est_chars)
+    if not ok_tts:
+        sys.exit(why_tts)
     for k, (label, term, lx) in enumerate(work, 1):
         sent = cand.get(term) or next((l for l in names.spoken_lines(ep) if term in l), term)
         say = rz.tts_text(sent, lx)
@@ -496,6 +589,9 @@ def redo_sentence(ep, seg_id: str) -> None:
         sys.exit(f'{seg_id}: chữ không đổi so với bản đã đọc')
     dur = rz.duration(mp3)
     pl = sentence_plan(meta['text'], text, wj['words'], dur)
+    ok_tts, why_tts = check_tts_budget(len(pl['new']))
+    if not ok_tts:
+        sys.exit(why_tts)
     backup_before_redo(ep, vdir, {seg_id})
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
@@ -568,6 +664,20 @@ def main():
     if redo and not a.check_only:
         backup_before_redo(ep, vdir, redo)
     segs = [it for ch in sc['chapters'] for it in ch['items'] if it['type'] == 'seg']
+    if not a.check_only:
+        est_new_chars = 0
+        for s in segs:
+            orig_e = rz.seg_text(s)
+            text_e = rz.tts_text(orig_e, lex)
+            h_e = rz.sha(text_e, {k: v.get(k) for k in ('voice_id', 'model', 'stability', 'similarity', 'style', 'speed')})
+            mp3_e, meta_e = vdir / f"{s['id']}.mp3", vdir / f"{s['id']}.json"
+            old_e = rz.load_json(meta_e, {})
+            if s['id'] in redo or old_e.get('hash') != h_e or not mp3_e.exists():
+                est_new_chars += len(text_e)
+        if est_new_chars > 0:
+            ok_tts, why_tts = check_tts_budget(est_new_chars)
+            if not ok_tts:
+                sys.exit(why_tts)
     made, chars = [], 0
     for s in segs:
         orig = rz.seg_text(s)
