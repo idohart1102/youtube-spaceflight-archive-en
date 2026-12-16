@@ -548,6 +548,40 @@ def split_images(parts, budget):
     return out
 
 
+def check_coverage_floor_before_edl(ep: Path, session: str) -> str:
+    """Space Studio Core v1.2.0: tiền kiểm sàn tư liệu thật tại coverage TRƯỚC KHI cho Opus mở phiên EDL (`ke-hoach-chuong`).
+    Trả '' nếu đạt hoặc không áp dụng; ngược lại trả thông báo chặn rõ sàn khả thi & chương thiếu tư liệu."""
+    if session != 'ke-hoach-chuong' or ep is None:
+        return ''
+    if not (rz.CFG.get('loop_guards') or {}).get('coverage_floor_precheck', True) or not rz.v3(ep):
+        return ''
+    cf_path = ep / 'qa' / 'coverage_floor.json'
+    cf = rz.load_json(cf_path, None) if cf_path.exists() else None
+    if cf is None and (ep / 'coverage.md').exists() and rz.script_path(ep).exists():
+        import coverage  # noqa: PLC0415
+        ss = coverage.segs(ep)
+        rows = coverage.parse_table(ep)
+        if ss and rows:
+            cf = coverage.real_footage_audit(ep, ss, rows)
+    if not isinstance(cf, dict):
+        return ''
+    F = rz.floors(ep)
+    tot = float(cf.get('total_ratio', 1.0))
+    f6 = float(cf.get('first6_ratio', 1.0))
+    mw = float(cf.get('min_window_ratio', 1.0))
+    still_bad = (tot + 1e-9 < F['video_min_total']) or (f6 + 1e-9 < F['video_min_first6']) or (mw + 1e-9 < F['video_min_window'])
+    if not still_bad:
+        return ''
+    short = ', '.join(f"{c['ch']} ({c['ratio']:.0%})" for c in (cf.get('short_chapters') or [])) or 'không rõ'
+    ach = cf.get('achievable') or {}
+    cmd = cf.get('recommended_cmd') or f'status.py floor {rz.code_of(ep)} --total ... --reason "Sếp quyết ..."'
+    return (f'CHẶN TRƯỚC EDL (v1.2.0): tiền kiểm sàn tư liệu thật tại coverage chưa đạt '
+            f'(thực tế {tot:.0%}/{f6:.0%}/{mw:.0%} < sàn {F["video_min_total"]:.0%}/{F["video_min_first6"]:.0%}/{F["video_min_window"]:.0%}). '
+            f'Chương thiếu tư liệu: {short}. '
+            f'Sàn khả thi: {ach.get("total", tot):.0%}/{ach.get("first6", f6):.0%}/{ach.get("window", mw):.0%}. '
+            f'Bổ sung tư liệu hoặc xin Sếp duyệt sàn 1 lần duy nhất trước khi mở EDL: {cmd}')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('episode', nargs='?')
@@ -572,6 +606,9 @@ def main():
         sys.exit(f'phiên {a.session} cần mã tập')
     chs = parse_chapters(a.chapter) if a.chapter else []
     if ep:
+        floor_err = check_coverage_floor_before_edl(ep, a.session)
+        if floor_err:
+            sys.exit(floor_err)
         small_err = check_small_error_batch(ep, a.session, chs, allow_small=a.allow_small)
         if small_err:
             sys.exit(small_err)

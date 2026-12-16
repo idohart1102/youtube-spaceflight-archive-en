@@ -159,11 +159,11 @@ def t_status(tmp: Path):
     if ep.exists():
         shutil.rmtree(ep)
     (ep / 'qa').mkdir(parents=True)
-    rz.save_yaml(ep / 'status.yaml', {'episode': 'E904', 'can_sep': True, 'can_sep_reason': 'chapter:ch01 quá trần 3 lượt chấm'})
+    rz.save_yaml(ep / 'status.yaml', {'episode': 'E904', 'can_sep': True, 'can_sep_reason': 'cổng Neon High lỗi kỹ thuật 2 lần'})
     (ep / 'log.md').write_text('# log\n' + ''.join(f'- 2026-12-06T10:0{k}:00 gỡ cờ dừng (thêm 1 lượt cho sheet): x\n' for k in range(6)),
                                encoding='utf-8')
     (ep / 'qa' / 'gates.jsonl').write_text('', encoding='utf-8')
-    A = argparse.Namespace(episode=str(ep), gate='', policy='', reason='Opus sửa xong, chạy tiếp lượt mới')
+    A = argparse.Namespace(episode=str(ep), gate='', policy='', by='mrbeast', reason='Opus sửa xong, chạy tiếp lượt mới')
     try:
         status.cmd_resume(A)
         blocked = False

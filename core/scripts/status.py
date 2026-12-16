@@ -90,6 +90,8 @@ def cmd_show(a):
     print(f"\ntư liệu thật {st.get('real_ratio')} (video thuần {st.get('video_ratio')}, ảnh/tài liệu gốc {st.get('still_ratio')}), "
           f"{st.get('scenes')} cảnh, thẻ {st.get('cards')}, ảnh AI {st.get('ai_images')}, "
           f"điểm cuối {st.get('final_score')}, chi phí {st.get('cost')}")
+    ob = opus_turn_budget(ep)
+    print(f"Quỹ lượt Opus (v1.2.0): [{ob['level']}] {ob['turns']} lượt (cảnh báo ≥ {ob['warn']}, dừng cứng ≥ {ob['hard_stop']})")
     print('Còn thiếu để chốt:', ', '.join(missing(ep)) or 'không')
     if sigs.thumb_choice_active(ep):
         tc = sigs.thumb_choice(ep)
@@ -562,11 +564,21 @@ def cmd_vidiq(a):
     if rec.exists() and pa:
         txt = rec.read_text(encoding='utf-8')
         prior_pa_rounds = sum(1 for m in re.finditer(r'^\| (.+?)@[0-9a-f]+ \| \d', txt, re.M) if sigs.thumb_pa(m.group(1)) == pa)
-    if sigs.thumb_layers_on(ep) and pa:  # luật v5.7 mục 3.6: QC tối đa 2 lượt mỗi phương án (Sếp duyệt 2026-12-08)
+    if sigs.thumb_layers_on(ep) and pa:  # luật v5.7 mục 3.6 + v1.2.0 khóa cứng ≤ 3 vòng mỗi phương án
         mx = int((rz.CFG.get('thumb_layers') or {}).get('qc_rounds_max', 2))
+        hard_mx = rz.hard_max_rounds()
+        sep_ov = int((rz.status(ep).get('sep_cap_override') or {}).get(f'thumbnail-vidiq:PA{pa}', 0))
+        eff_hard = hard_mx + max(0, sep_ov)
+        if prior_pa_rounds >= eff_hard:
+            v3_txt = str(getattr(a, 'vong3', '') or '')
+            if not (getattr(a, 'by', '') == 'sep' and 'Sếp quyết' in v3_txt):
+                rz.set_status(ep, can_sep=True, can_sep_reason=f'thumbnail-vidiq:PA{pa} quá trần {eff_hard} lượt chấm')
+                sys.exit(f'DỪNG CỨNG (v1.2.0): PA{pa} đã chấm vidIQ {prior_pa_rounds}/{eff_hard} lượt (trần cứng ≤ {hard_mx}). '
+                         f'Vượt trần chỉ Sếp mở ngoại lệ: status.py resume {rz.code_of(ep)} --gate thumbnail-vidiq:PA{pa} '
+                         '--by sep --reason "Sếp quyết <ngày>: <lý do>"')
         if prior_pa_rounds >= mx and not getattr(a, 'vong3', ''):
             sys.exit(f'PA{pa} đã chấm vidIQ {prior_pa_rounds} lượt (tối đa {mx}, title-thumbnail-rules v5.7 mục 3.6): đổi hướng phương án hoặc '
-                     'báo MrBeast; MrBeast duyệt lượt thêm thì --vong3 "<MrBeast duyệt ..., lý do>"')
+                     'báo MrBeast; MrBeast duyệt lượt 3 thì --vong3 "<MrBeast duyệt ..., lý do>" (tối đa cứng 3 vòng)')
         if prior_pa_rounds >= mx:
             rz.log(ep, f'thumbnail: PA{pa} chấm vidIQ lượt {prior_pa_rounds + 1} vượt trần {mx}: {a.vong3}')
     # v2.0: cấm tự đổi Hook Sếp chốt trên PA1 chỉ để chạy theo điểm vidIQ
@@ -641,12 +653,13 @@ def unflag_events(ep) -> list[str]:
 
 
 def cause_review_after_cap(ep, cap) -> bool:
-    """A15: có dòng 'rà nguyên nhân cả tập' ghi sau lần gỡ cờ/ngoại lệ thứ <cap> (lúc tập chạm trần)."""
+    """A15 + v1.2.0: có dòng 'rà nguyên nhân cả tập' ghi SAU lần gỡ cờ/ngoại lệ gần nhất khi tập đã chạm/vượt trần (không cho
+    1 lần ghi ở mốc 6 mở khóa vô hạn cho các lần 7..24 như E011)."""
     ev = unflag_events(ep)
     if len(ev) < cap:
         return True
     logt = (ep / 'log.md').read_text(encoding='utf-8') if (ep / 'log.md').exists() else ''
-    return any(t >= ev[cap - 1][:19] for t in re.findall(r'^- ([\dT:-]+) rà nguyên nhân cả tập:', logt, re.M))
+    return any(t >= ev[-1][:19] for t in re.findall(r'^- ([\dT:-]+) rà nguyên nhân cả tập:', logt, re.M))
 
 
 def cmd_ra_nguyen_nhan(a):
@@ -762,12 +775,12 @@ def cmd_floor(a):
 
 def stop_gate(st):
     reason = st.get('can_sep_reason') or ''
-    m = re.match(r'^(\S+) quá trần', reason)
+    m = re.match(r'^(\S+)\s+(?:quá trần|lặp lại|thiếu sàn)', reason)
     return m.group(1) if m else ('sheet' if reason.startswith('ảnh ghép') else '')
 
 
 def policy_check(ep, key, gate):
-    """'' nếu mục bảng soạn sẵn áp được cho lần dừng hiện tại; ngược lại lý do phải hỏi MrBeast."""
+    """'' nếu mục bảng soạn sẵn áp được cho lần dừng hiện tại; ngược lại lý do phải hỏi MrBeast/Sếp."""
     P = rz.load_yaml(rz.CORE / 'policy.yaml')
     m = (P.get('muc') or {}).get(key)
     st = rz.status(ep)
@@ -780,6 +793,13 @@ def policy_check(ep, key, gate):
         return 'cổng Neon High lỗi kỹ thuật: hỏi MrBeast'
     if not gate or gate.split(':')[0] != m['cong']:
         return f'mục {key} cho cổng {m["cong"]}, tập đang dừng ở {gate or "?"}'
+    them = int(m.get('them', 0))
+    if them > 0:
+        cur_cap = rz.gate_cap(ep, gate)
+        hard_mx = rz.hard_max_rounds()
+        if cur_cap is not None and cur_cap + them > hard_mx:
+            return (f'cổng {gate} đã ở trần cứng {cur_cap}/{hard_mx} vòng (v1.2.0): bảng soạn sẵn không được bơm quá tổng '
+                    f'{hard_mx} vòng; báo Sếp mở ngoại lệ --by sep')
     used = len(re.findall(rf'áp bảng mục {re.escape(key)} cho {re.escape(gate)}:', (ep / 'log.md').read_text(encoding='utf-8')))
     if used >= int(m.get('toi_da', 1)):
         return f'mục {key} đã áp {used}/{m.get("toi_da", 1)} lần cho {gate}: hỏi MrBeast'
@@ -995,7 +1015,74 @@ def metrics(ep):
                             for k in ('sep', 'chan', 'cai-tien') if any(u['kind'] == k for u in U)}
     if opened:
         out['token_claude'] = claude_tokens(opened, done or (_ts(G[-1]['ts']) if G else opened))
+    out['opus_budget'] = opus_turn_budget(ep, turns_override=(out.get('token_claude') or {}).get('luot'))
     return out
+
+
+def opus_logged_turns(ep: Path) -> int:
+    """Đọc tổng lượt Opus đã ghi nhận trong qa/opus_turns.jsonl (nếu có)."""
+    p = ep / 'qa' / 'opus_turns.jsonl'
+    if not p.exists():
+        return 0
+    import json  # noqa: PLC0415
+    tot = 0
+    for line in p.read_text(encoding='utf-8').splitlines():
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        tot += int(r.get('turns') or 0)
+    return tot
+
+
+def opus_turn_budget(ep: Path, turns_override: int | None = None) -> dict:
+    """Space Studio Core v1.2.0: kiểm quỹ lượt gọi Opus của 1 tập (cảnh báo sớm >= 400, dừng cứng >= 600)."""
+    lg = rz.CFG.get('loop_guards') or {}
+    warn_lim = int(lg.get('opus_turns_warn', 400))
+    base_hard = int(lg.get('opus_turns_hard_stop', 600))
+    st = rz.status(ep) if (Path(ep) / 'status.yaml').exists() else {}
+    sep_bonus = max(0, int(st.get('sep_opus_budget_bonus') or 0))
+    hard_lim = base_hard + sep_bonus
+    if turns_override is not None:
+        turns = int(turns_override)
+    else:
+        import datetime as dt  # noqa: PLC0415
+        G = rz.gates(ep)
+        opened = None
+        if st.get('created'):
+            try:
+                opened = dt.datetime.fromisoformat(str(st['created'])[:19])
+            except ValueError:
+                opened = None
+        if opened is None and G:
+            opened = _ts(G[0]['ts'])
+        jsonl_turns = 0
+        if opened is not None:
+            jsonl_turns = int((claude_tokens(opened, dt.datetime.now()) or {}).get('luot') or 0)
+        turns = max(jsonl_turns, opus_logged_turns(ep), int(st.get('opus_turns_used') or 0))
+    level = 'STOP' if turns >= hard_lim else ('WARN' if turns >= warn_lim else 'OK')
+    detail = (f'{turns}/{hard_lim} lượt Opus (cảnh báo ≥ {warn_lim}, dừng cứng ≥ {hard_lim}'
+              + (f', Sếp cộng +{sep_bonus}' if sep_bonus else '') + ')')
+    return {
+        'turns': turns,
+        'warn': warn_lim,
+        'hard_stop': hard_lim,
+        'base_hard_stop': base_hard,
+        'sep_bonus': sep_bonus,
+        'level': level,
+        'ok': turns < hard_lim,
+        'detail': detail,
+    }
+
+
+def cmd_opus_budget(a):
+    ep = rz.episode_dir(a.episode)
+    ob = opus_turn_budget(ep)
+    print(f"Quỹ lượt Opus {rz.code_of(ep)}: [{ob['level']}] {ob['detail']}")
+    if not ob['ok']:
+        sys.exit(76)
 
 
 def claude_tokens(t0, t1) -> dict:
@@ -1078,29 +1165,69 @@ def cmd_policy(a):
 def cmd_resume(a):
     ep = rz.episode_dir(a.episode)
     st = rz.status(ep)
-    bonus = st.get('cap_bonus') or {}
+    bonus = dict(st.get('cap_bonus') or {})
+    sep_ov = dict(st.get('sep_cap_override') or {})
+    by = str(getattr(a, 'by', 'mrbeast') or 'mrbeast').strip().lower()
     g = a.gate or stop_gate(st)
     if a.policy:
         why = policy_check(ep, a.policy, g)
         if why:
-            sys.exit(f'không áp được bảng mục {a.policy}: {why}. Báo MrBeast (status.py resume không --policy, ghi quyết định MrBeast).')
+            sys.exit(f'không áp được bảng mục {a.policy}: {why}. Báo MrBeast/Sếp.')
         if len(a.reason) < 15:
             sys.exit('--reason phải ghi đã sửa gì')
-    if rz.v3(ep):  # trần cứng cả tập (luồng v3): quá trần thì chỉ MrBeast gỡ, lý do ghi "MrBeast quyết", và ghi sổ lỗi
+    # Space Studio Core v1.2.0 (item 79): chốt chặn cứng quỹ lượt Opus & trần ≤ 3 vòng
+    hard_mx = rz.hard_max_rounds()
+    extra_updates: dict = {}
+    if g == 'opus-budget':
+        if by != 'sep' or 'Sếp quyết' not in a.reason or len(a.reason.strip()) < 15:
+            sys.exit(f'CHẶN (v1.2.0): quỹ lượt Opus đã chạm trần dừng cứng — chỉ Sếp mở thêm bằng: '
+                     f'status.py resume {rz.code_of(ep)} --gate opus-budget --by sep --reason "Sếp quyết <ngày>: <lý do>"')
+        step_add = int((rz.CFG.get('loop_guards') or {}).get('opus_sep_bonus_step', 200))
+        extra_updates['sep_opus_budget_bonus'] = max(0, int(st.get('sep_opus_budget_bonus') or 0)) + step_add
+    elif g:
+        g_is_vidiq_pa = g.startswith('thumbnail-vidiq:PA')
+        cur_cap = rz.gate_cap(ep, g)
+        used = rz.gate_used_rounds(ep, g) if cur_cap is not None else 0
+        # kiểm tra có đang bơm vượt trần cứng hard_mx (=3) hay không
+        over_hard = g_is_vidiq_pa or (cur_cap is not None and (cur_cap >= hard_mx or used >= hard_mx))
+        if over_hard:
+            if by != 'sep' or 'Sếp quyết' not in a.reason or len(a.reason.strip()) < 15:
+                sys.exit(f'CHẶN CỨNG (v1.2.0): cổng {g} đã chạm trần cứng {hard_mx} vòng (hiện {used}/{cur_cap or hard_mx}). '
+                         'Cấm tự động hoặc điều phối viên (MrBeast) bơm cap_bonus vượt tổng 3 vòng! '
+                         f'Chỉ Sếp mở ngoại lệ tường minh bằng: status.py resume {rz.code_of(ep)} --gate {g} --by sep '
+                         '--reason "Sếp quyết <ngày>: <lý do>"')
+            sep_ov[g] = max(0, int(sep_ov.get(g, 0))) + 1
+            extra_updates['sep_cap_override'] = sep_ov
+            if g == 'plan-lint':
+                pst = ep / 'qa' / 'plan_lint_state.json'
+                if pst.exists():
+                    s0 = rz.load_json(pst, {}) or {}
+                    s0['aborted_repeat'] = False
+                    s0['last_err_sig'] = ''
+                    rz.save_json(pst, s0)
+        elif cur_cap is not None:
+            # cổng có trần nền < 3 (vd sheet=2): cho phép bơm tối đa lên đúng hard_mx (=3), không bao giờ quá 3
+            if cur_cap + 1 > hard_mx:
+                sys.exit(f'CHẶN CỨNG (v1.2.0): không được bơm cap_bonus cổng {g} vượt quá {hard_mx} vòng.')
+            bonus[g] = max(0, int(bonus.get(g, 0))) + 1
+        elif g not in ('coverage',):
+            bonus[g] = max(0, int(bonus.get(g, 0))) + 1
+    if rz.v3(ep):  # trần cứng cả tập (luồng v3): quá trần thì chỉ MrBeast/Sếp gỡ, phải rà nguyên nhân trước mỗi lần gỡ vượt trần
         n = unflag_count(ep)
         cap = rz.CFG['v3']['unflag_max']
-        if n >= cap and 'MrBeast quyết' not in a.reason:
-            sys.exit(f'tập đã gỡ cờ/ngoại lệ {n} lần, trần cả tập {cap} ("tập có vấn đề"): chỉ MrBeast gỡ tiếp, lý do ghi '
-                     '"MrBeast quyết <ngày>: ...", và ghi một dòng sổ lỗi cho nguyên nhân')
+        has_auth = ('MrBeast quyết' in a.reason) or (by == 'sep' and 'Sếp quyết' in a.reason)
+        if n >= cap and not has_auth:
+            sys.exit(f'tập đã gỡ cờ/ngoại lệ {n} lần, trần cả tập {cap} ("tập có vấn đề"): chỉ MrBeast/Sếp gỡ tiếp, lý do ghi '
+                     '"MrBeast quyết <ngày>: ..." (hoặc --by sep "Sếp quyết <ngày>: ..."), và ghi một dòng sổ lỗi cho nguyên nhân')
         if n >= cap and rz.v4(ep) and not cause_review_after_cap(ep, cap):
             sys.exit(f'tập đã gỡ cờ/ngoại lệ {n} lần (trần {cap}): từ lần thứ {cap + 1} phải rà nguyên nhân CẢ TẬP trước '
                      '(A15 tổng kết E001-E005): status.py ra-nguyen-nhan <mã> --text "<nhóm lỗi lặp lại, nguyên nhân gốc, cách chặn '
                      'cho phần còn lại của tập>"')
-    if g:
-        bonus[g] = int(bonus.get(g, 0)) + 1  # cho chạy tiếp: thêm 1 lượt chấm cho cổng đó
-    rz.set_status(ep, can_sep=False, can_sep_reason='', cap_bonus=bonus)
+    rz.set_status(ep, can_sep=False, can_sep_reason='', cap_bonus=bonus, **extra_updates)
     if a.policy:
         rz.log(ep, f'gỡ cờ dừng: áp bảng mục {a.policy} cho {g}: {a.reason} (core/policy.yaml, bộ máy bản 5)')
+    elif by == 'sep':
+        rz.log(ep, f'gỡ cờ dừng [NGOẠI LỆ SẾP --by sep cho {g or "tập"}]: {a.reason}')
     else:
         rz.log(ep, f'gỡ cờ dừng (thêm 1 lượt cho {g or "không cổng nào"}): {a.reason}')
     print('đã gỡ can_sep')
@@ -1110,7 +1237,7 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('list')
-    for n in ('show', 'dieu9', 'signoff', 'policy'):
+    for n in ('show', 'dieu9', 'signoff', 'policy', 'opus-budget'):
         sub.add_parser(n).add_argument('episode')
     p = sub.add_parser('metrics')
     p.add_argument('episode')
@@ -1190,8 +1317,10 @@ def main():
     p.add_argument('--note', required=True, help='Sếp chọn ở đâu, lúc nào')
     p = sub.add_parser('resume')
     p.add_argument('episode')
-    p.add_argument('--gate', default='', help='cổng được thêm 1 lượt (mặc định đọc từ lý do dừng)')
-    p.add_argument('--policy', default='', help='mục trong core/policy.yaml (bảng soạn sẵn); máy kiểm điều kiện và số lần áp')
+    p.add_argument('--gate', default='', help='cổng được mở tiếp (mặc định đọc từ lý do dừng)')
+    p.add_argument('--policy', default='', help='mục trong core/policy.yaml (bảng soạn sẵn; không được bơm vượt tổng 3 vòng)')
+    p.add_argument('--by', choices=['mrbeast', 'sep'], default='mrbeast',
+                   help='v1.2.0: mở vượt trần cứng 3 vòng hoặc nới quỹ lượt Opus BẮT BUỘC --by sep kèm "Sếp quyết" trong --reason')
     p.add_argument('--reason', required=True)
     a = ap.parse_args()
     globals()[f"cmd_{a.cmd.replace('-', '_')}"](a)

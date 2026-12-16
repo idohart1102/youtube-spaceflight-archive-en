@@ -425,6 +425,7 @@ def people_board(ep) -> Path | None:
 
 def do_sheet(a, ep):
     """Mặc định chỉ chấm trang có cảnh chưa duyệt ở bản hiện tại và trang chưa từng được chấm đủ."""
+    rz.assert_gate_allowed(ep, 'sheet-run')
     import contact_sheet  # noqa: PLC0415
     pre = contact_sheet.preflight(ep)  # sổ lỗi 79: không soi ảnh ghép của build chưa chuẩn bị xong
     if pre:
@@ -491,8 +492,8 @@ def do_sheet(a, ep):
     sig_ids = scene_ids.reviewed(ep).get('sig_ids') or {}
     desc = {o['id']: o for o in scene_ids.previous(ep)}
     rows, minor_rows, handoff_rows, passed, missed, errs = [], [], [], [], [], []
-    base_cap = int((rz.CFG.get('v53') or {}).get('sheet_retry_max', 2)) if is_v53 else rz.CFG['caps']['sheet']
-    cap = base_cap + (0 if is_v53 else int((rz.status(ep).get('cap_bonus') or {}).get('sheet', 0)))
+    base_cap = int((rz.CFG.get('v53') or {}).get('sheet_retry_max', 2)) if is_v53 else (rz.gate_cap(ep, 'sheet') or rz.CFG['caps']['sheet'])
+    cap = base_cap
     over = []
     handoff = rz.load_json(ep / 'qa' / 'sheet_handoff.json', {}) or {}
     any_fb, gate_model = False, MODEL
@@ -676,6 +677,7 @@ def asset_prompt(ep, v: dict, thumb: bool, R: str) -> str:
 
 
 def do_asset(a, ep, thumb=False):
+    rz.assert_gate_allowed(ep, 'thumbnail-gpt' if thumb else 'asset')
     if thumb:
         items = {p.stem: {'kind': 'thumbnail', 'file': p} for p in rz.thumbs(ep)}
     else:

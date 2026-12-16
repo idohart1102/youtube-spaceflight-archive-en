@@ -1910,6 +1910,42 @@ def fallback_rejected_image_checks(plan_raw: dict, imgs: dict, E: list[str]):
                          "(phải thay sang ảnh thật PD/CC/Wikimedia hoặc ảnh thật NASA/ESA xóa nền trong edl.json trước khi qua cổng; cấm rơi về nền đen + SVG)")
 
 
+def error_signature(errors: list[str]) -> str:
+    """Space Studio Core v1.2.0: chữ ký chuẩn hóa của tập lỗi plan_lint để phát hiện lỗi lặp giống hệt vòng trước."""
+    norm = sorted(re.sub(r'\s+', ' ', str(x).strip()) for x in (errors or []) if str(x).strip())
+    return rz.sha('\n'.join(norm))[:12] if norm else ''
+
+
+def update_plan_lint_loop_state(ep: Path, errors: list[str], in_sha: str | None) -> tuple[bool, int, str, str]:
+    """Cập nhật trạng thái chống vòng lặp plan_lint trong qa/plan_lint_state.json.
+    Trả (repeat_aborted, streak, err_sig, reason)."""
+    p = ep / 'qa' / 'plan_lint_state.json'
+    st = rz.load_json(p, {}) or {}
+    if not errors:
+        rz.save_json(p, {'streak': 0, 'last_err_sig': '', 'last_errors': [], 'last_in_sha': in_sha,
+                         'aborted_repeat': False, 'ts': rz.now()})
+        return False, 0, '', ''
+    lg = rz.CFG.get('loop_guards') or {}
+    repeat_at = int(lg.get('plan_lint_repeat_abort', 2))
+    err_sig = error_signature(errors)
+    prev_sig = str(st.get('last_err_sig') or '')
+    streak = int(st.get('streak') or 0) + 1
+    aborted = bool(prev_sig and err_sig == prev_sig and streak >= repeat_at)
+    reason = ''
+    if aborted:
+        reason = (f'plan-lint lặp lại cùng chữ ký lỗi {err_sig} giống vòng trước ở vòng {streak} '
+                  f'(ngắt sớm tránh vòng lặp vô hạn — {len(errors)} lỗi gốc)')
+    rz.save_json(p, {
+        'streak': streak,
+        'last_err_sig': err_sig,
+        'last_errors': list(errors[:25]),
+        'last_in_sha': in_sha,
+        'aborted_repeat': aborted,
+        'ts': rz.now(),
+    })
+    return aborted, streak, err_sig, reason
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('episode')
@@ -1920,6 +1956,15 @@ def main():
     dry_run = bool(a.dry_run)
     ep = rz.episode_dir(a.episode)
     rz.guard(ep)
+    if not dry_run:
+        rz.assert_gate_allowed(ep, 'plan-lint')
+        pst = rz.load_json(ep / 'qa' / 'plan_lint_state.json', {}) or {}
+        if pst.get('aborted_repeat'):
+            rz.set_status(ep, can_sep=True, can_sep_reason=f'plan-lint lặp lại cùng chữ ký lỗi {pst.get("last_err_sig")} (ngắt sớm)')
+            raise SystemExit(
+                f'DỪNG SỚM (v1.2.0): plan-lint đã bị ngắt ở vòng trước vì chữ ký lỗi {pst.get("last_err_sig")} lặp lại. '
+                f'Sửa nguyên nhân gốc rồi báo Sếp mở bằng: status.py resume {rz.code_of(ep)} --gate plan-lint --by sep --reason "Sếp quyết <ngày>: <lý do>"'
+            )
     b = ep / 'build'
     tl, epi, cuts, aud = (rz.load_json(b / n) for n in ('timeline.json', 'episode.json', 'cuts.json', 'audio_plan.json'))
     if not tl:
@@ -2220,8 +2265,15 @@ def main():
                    f'- Từng đoạn 6 phút: {"; ".join(win_rows)}\n'
                    f'- Thẻ {len(cards)}/{budget}; ảnh AI trông như thật {ki} cảnh, minh họa {ill} cảnh; sa bàn {len(sab)} khối\n'
                    + auto_block + '\n' + err_hdr + ''.join(f'- {x}\n' for x in E) + '\n## Cảnh báo\n' + ''.join(f'- {x}\n' for x in W), encoding='utf-8')
-    rz.gate_log(ep, 'plan-lint', 'ĐẠT' if not E else 'KHÔNG ĐẠT', 'plan_lint.py', out, note=f'{len(E)} lỗi',
-                in_sha=sigs.current(ep, 'plan-lint'))
+    cur_sha = sigs.current(ep, 'plan-lint')
+    rep_abort, streak, err_sig, rep_reason = update_plan_lint_loop_state(ep, E, cur_sha)
+    note = f'{len(E)} lỗi' + (f' [NGẮT SỚM vòng {streak}: lặp chữ ký {err_sig}]' if rep_abort else f' [vòng lỗi {streak}/{rz.gate_cap(ep, "plan-lint") or 3}, sig={err_sig}]' if E else '')
+    rz.gate_log(ep, 'plan-lint', 'ĐẠT' if not E else 'KHÔNG ĐẠT', 'plan_lint.py', out, note=note, in_sha=cur_sha)
+    if rep_abort:
+        rz.set_status(ep, can_sep=True, can_sep_reason=rep_reason)
+        print(f'\nDỪNG SỚM plan-lint (v1.2.0): {rep_reason}\nLỗi gốc lặp lại:')
+        for x in E[:20]:
+            print(f'  - {x}')
     rz.set_status(ep, real_ratio=round(ratio, 3), video_ratio=round(vratio, 3), still_ratio=round(aratio, 3), cards=len(cards), ai_images={'ki': ki, 'illustration': ill}, step='4b-ke-hoach')
     print(out.read_text(encoding='utf-8'))
     raise SystemExit(0 if not E else 1)

@@ -31,6 +31,7 @@ P = rz.load_yaml(rz.CORE / 'runner_perms.yaml') or {}
 EMPTY_MCP = '{"mcpServers":{}}'
 VIDIQ_MCP_STEPS = {'thumbnail'}  # chỉ bước cần vidIQ MCP mới giữ MCP khi người chạy máy là Sonnet
 WEEKLY_LIMIT_EXIT = 75  # EX_TEMPFAIL: chạm giới hạn tuần Claude — dừng sạch checkpoint, báo Sếp, TUYỆT ĐỐI không tự đổi model
+OPUS_BUDGET_EXIT = 76   # v1.2.0: chạm trần cứng quỹ lượt gọi Opus mỗi tập (mặc định 600 lượt) — dừng cứng can_sep báo Sếp
 WEEKLY_LIMIT_PATS = (
     re.compile(r'weekly\s+(?:usage\s+)?limit', re.I),
     re.compile(r"you(?:'ve| have)\s+hit\s+your\s+(?:weekly\s+)?limit", re.I),
@@ -158,25 +159,86 @@ def check_en_quota_guard(ep: Path | None = None, mode: str = '', session: str = 
     return True, eq
 
 
+def check_opus_turn_budget(ep: Path | None, session: str = '', chapters: str = '',
+                           budget_fn=None) -> tuple[bool, dict | None]:
+    """Space Studio Core v1.2.0: cảnh báo sớm (>= 400 lượt) và dừng cứng (>= 600 lượt) quỹ lượt gọi Opus của một tập.
+    Khi chạm ngưỡng dừng cứng: tự đặt can_sep=true, ghi checkpoint vào HANDOFF.md + log.md và trả (False, info) để thoát mã 76."""
+    if ep is None or not (Path(ep) / 'status.yaml').exists():
+        return True, None
+    if budget_fn is not None:
+        ob = budget_fn(ep)
+    else:
+        import status as _status  # noqa: PLC0415
+        ob = _status.opus_turn_budget(ep)
+    if ob['level'] == 'STOP':
+        msg = (f'opus-budget quá trần {ob["turns"]}/{ob["hard_stop"]} lượt Opus trong 1 tập (v1.2.0) — '
+               f'dừng cứng báo Sếp (mở thêm: status.py resume {rz.code_of(ep)} --gate opus-budget --by sep --reason "Sếp quyết <ngày>: ...")')
+        rz.set_status(ep, can_sep=True, can_sep_reason=msg, opus_turns_used=ob['turns'])
+        hf = Path(ep) / 'HANDOFF.md'
+        prev = hf.read_text(encoding='utf-8') if hf.exists() else f'# HANDOFF {rz.code_of(ep)}\n'
+        hf.write_text(
+            prev.rstrip() + '\n\n'
+            f'## DỪNG CỨNG QUỸ LƯỢT OPUS — v1.2.0 ({rz.now()})\n'
+            f'- Đã dùng: **{ob["turns"]}/{ob["hard_stop"]}** lượt Opus (ngưỡng cảnh báo {ob["warn"]}, dừng cứng {ob["hard_stop"]}).\n'
+            f'- Phiên bị chặn: `{session or "claude-p"}`' + (f' · chương `{chapters}`' if chapters else '') + '\n'
+            f'- Hành động: báo Sếp rà nguyên nhân lặp; nếu Sếp cho chạy tiếp: '
+            f'`status.py resume {rz.code_of(ep)} --gate opus-budget --by sep --reason "Sếp quyết <ngày>: <lý do>"`\n',
+            encoding='utf-8',
+        )
+        rz.log(ep, f'DỪNG CỨNG quỹ lượt Opus (v1.2.0): {ob["detail"]} (phiên {session or "claude"} {chapters})')
+        print(f'\n[DỪNG CỨNG — QUỸ LƯỢT OPUS MỖI TẬP (mã thoát {OPUS_BUDGET_EXIT})]\n- {msg}\n', file=sys.stderr)
+        return False, ob
+    if ob['level'] == 'WARN':
+        print(f'[CẢNH BÁO QUỸ LƯỢT OPUS v1.2.0] {rz.code_of(ep)}: {ob["detail"]} — kiểm tra vòng lặp sớm trước khi chạm trần {ob["hard_stop"]}!',
+              file=sys.stderr)
+        st = rz.status(ep)
+        if not st.get('opus_turns_warned'):
+            rz.set_status(ep, opus_turns_warned=True, opus_turns_used=ob['turns'])
+            rz.log(ep, f'CẢNH BÁO quỹ lượt Opus (v1.2.0): {ob["detail"]} — rà vòng lặp sớm')
+    return True, ob
+
+
+def _record_opus_session(ep: Path | None, session: str, chapters: str, model: str, max_turns: int, rc: int) -> None:
+    """Ghi nhận nhật ký phiên Opus vào qa/opus_turns.jsonl (chỉ để thống kê phiên; lượt thực đo ưu tiên từ claude_tokens)."""
+    if ep is None or not Path(ep).exists():
+        return
+    if model != rz.CFG['models']['claude_opus']:
+        return
+    q = Path(ep) / 'qa'
+    q.mkdir(parents=True, exist_ok=True)
+    rec = {'ts': rz.now(), 'session': session or 'claude', 'chapters': chapters, 'model': model,
+           'max_turns': max_turns, 'turns': 1, 'rc': rc}
+    with (q / 'opus_turns.jsonl').open('a', encoding='utf-8') as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+
+
 def run_claude(prompt: str, ep: Path | None = None, session: str = '', chapters: str = '',
                model: str = '', effort: str = '', max_turns: int | None = None,
                mcp_config: str = '', timeout: int = 1800, runner_fn=None,
-               mode: str = '', quota_fn=None) -> int:
-    """Chạy `claude -p` qua cổng chuẩn v5.4; chặn trước bằng en_quota_guard (mã 75) với kênh phụ,
+               mode: str = '', quota_fn=None, budget_fn=None) -> int:
+    """Chạy `claude -p` qua cổng chuẩn v5.4 + v1.2.0; chặn trước bằng opus_turn_budget (mã 76) & en_quota_guard (mã 75),
     và nhận diện weekly limit thoát mã 75 kèm checkpoint, không tự đổi model."""
-    ok_q, _ = check_en_quota_guard(ep=ep, mode=mode, session=session, chapters=chapters, quota_fn=quota_fn)
-    if not ok_q:
-        return WEEKLY_LIMIT_EXIT
     if session and not model:
         sp = roles.session_spec(session)
         model = sp['model']
         effort = effort or sp['effort']
-    c = claude_cmd(prompt, model=model, effort=effort, max_turns=max_turns, mcp_config=mcp_config, chapters=chapters)
+    eff_model = model or rz.CFG['models']['claude_opus']
+    if eff_model == rz.CFG['models']['claude_opus']:
+        ok_b, _ = check_opus_turn_budget(ep, session=session, chapters=chapters, budget_fn=budget_fn)
+        if not ok_b:
+            return OPUS_BUDGET_EXIT
+    ok_q, _ = check_en_quota_guard(ep=ep, mode=mode, session=session, chapters=chapters, quota_fn=quota_fn)
+    if not ok_q:
+        return WEEKLY_LIMIT_EXIT
+    c = claude_cmd(prompt, model=eff_model, effort=effort, max_turns=max_turns, mcp_config=mcp_config, chapters=chapters)
     exec_fn = runner_fn or (lambda argv: subprocess.run(argv, capture_output=True, text=True, timeout=timeout))
     r = exec_fn(c)
     out = getattr(r, 'stdout', '') or ''
     err = getattr(r, 'stderr', '') or ''
     rc = int(getattr(r, 'returncode', 0))
+    cc = _v54_claude_cfg()
+    used_mt = int(max_turns if max_turns is not None else cc.get('max_turns', 35))
+    _record_opus_session(ep, session, chapters, eff_model, used_mt, rc)
     if out:
         print(out, end='' if out.endswith('\n') else '\n')
     if err:

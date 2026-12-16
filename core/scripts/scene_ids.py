@@ -306,7 +306,7 @@ def carry(ep, pairs, dry=False):
     if not dry:
         rz.save_json(p, rounds)
         rz.log(ep, 'scene_ids carry (lượt theo vị trí): ' + ', '.join(f'{c}←{o} {out[c][0]}→{out[c][1]}' for c, o in pairs.items()))
-        cap = rz.CFG['caps']['sheet'] + int((rz.status(ep).get('cap_bonus') or {}).get('sheet', 0))
+        cap = rz.gate_cap(ep, 'sheet') or rz.CFG['caps']['sheet']
         over = [c for c, (_, n) in out.items() if n >= cap]
         if over:
             print(f'chú ý: {", ".join(over)} đã ở trần {cap} lượt: trượt lượt tới là can_sep')

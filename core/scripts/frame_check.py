@@ -613,6 +613,8 @@ def main():
     epi = rz.load_json(ep / 'build' / 'episode.json')
     chunks = render.plan_chunks(ep, epi, 'final')[0]
     chs = sorted({c['ch'] for c in chunks}) if a.chapters else [c.strip() for c in a.chapter.split(',') if c.strip()]
+    for ch in chs:
+        rz.assert_gate_allowed(ep, f'frame-check:{ch}')
     if not chs:
         sys.exit('chọn --chapter chNN[,chMM,...] hoặc --chapters')
     max_par = int((rz.CFG.get('v53') or {}).get('parallel_chapters_max', 4))

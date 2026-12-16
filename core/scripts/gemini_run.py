@@ -456,6 +456,8 @@ def main():
     if gate == 'chapter' and not a.chapter:
         sys.exit('qc-chapter cần --chapter chNN')
     gname0 = (f'chapter:{a.chapter}' if gate == 'chapter' else gate)
+    if gate and ep and not a.measure:
+        rz.assert_gate_allowed(ep, gname0)
     PRE = {'script': 'script-machine', 'voice': 'voice-machine', 'package': 'meta'}
     if gate == 'promise':  # audit trước E006 (E004, E005 cùng K3): xoay vòng khuôn / biến thể là việc của máy, chặn trước người chấm
         rot = sigs.pack_rotation(ep)
@@ -501,7 +503,10 @@ def main():
         names.approved_md(ep)
     scope, n_changed = (None, 0)
     if gate == 'chapter' and not a.full and not a.measure:  # đo dao động luôn chấm toàn chương
-        scope, n_changed = scope_block(ep, a.chapter)
+        # v1.2.0: ở lượt cuối cùng của trần cứng (vd lượt 3/3), tự chuyển sang chấm toàn chương (--full) để đạt là chốt luôn trong 3 vòng
+        _cap_ch = rz.gate_cap(ep, gname0) or rz.hard_max_rounds()
+        if rz.gate_used_rounds(ep, gname0) + 1 < _cap_ch:
+            scope, n_changed = scope_block(ep, a.chapter)
     tpl = (rz.CORE / 'templates' / 'briefs' / f'{a.role}.md').read_text(encoding='utf-8')
     if scope:
         tpl += '\n\n' + (rz.CORE / 'templates' / 'briefs' / 'qc-chapter-scope.md').read_text(encoding='utf-8') + '\n\n' + scope
@@ -652,7 +657,7 @@ def main():
         prev_ok = [g for g in rz.gates(ep) if g['gate'] == f'chapter:{a.chapter}' and g['verdict'] == 'ĐẠT'
                    and 'có phạm vi' in (g.get('note') or '') and g.get('in_sha') == in_sha]
         if prev_ok:
-            note += '; xác nhận toàn chương (không tính trần)'
+            note += '; xác nhận toàn chương (tính vào trần cứng ≤ 3)'
     if gate == 'lexicon':
         n_ok, bad = lexicon_results(ep, reports[0])
         verdict = 'ĐẠT' if not bad and n_ok else 'KHÔNG ĐẠT'

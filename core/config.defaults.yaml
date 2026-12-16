@@ -392,13 +392,36 @@ roles_v5:        # phân vai model v5 (Sếp chốt 2026-12-07; research/model-r
     page_tokens: 1700             # ước token mỗi trang ảnh (Claude ~1.600-1.800 bất kể lưới)
     min_moc_s: 4.0                # mốc lời = câu; câu liền nhau gộp tới khi mốc dài >= 4 s (E003 ~4,8 s mỗi cảnh) để số mốc ≈ số cảnh
 
-caps:          # trần vòng (bộ máy bản 4, mục 6)
+caps:          # trần vòng CỨNG ≤ 3 cho MỌI cổng lặp (v1.2.0; vượt trần chỉ Sếp gỡ tường minh bằng status.py resume --by sep)
   script: 3
   voice: 3              # F7 v5.2 (2026-12-09): lượt 3 chỉ tự chạy khi số lỗi nặng giảm so với lượt trước (áp từ E008)
-  sheet: 2
-  chapter: 3            # = 2 vòng sửa sau lượt chấm đầu
+  lexicon: 3            # v1.2.0: khóa cứng ≤ 3 vòng thử phát âm
+  promise: 3            # v1.2.0: khóa cứng ≤ 3 vòng phiếu lời hứa
+  facts: 3              # v1.2.0: khóa cứng ≤ 3 vòng kiểm dữ kiện
+  coverage: 3           # v1.2.0: khóa cứng ≤ 3 vòng GPT soi bảng phủ
+  coverage-machine: 3   # v1.2.0: khóa cứng ≤ 3 lượt lỗi liên tiếp/đợt cho máy kiểm bảng phủ
+  plan-lint: 3          # v1.2.0: tối đa 3 lượt sửa liên tiếp/đợt; lặp chữ ký lỗi ngắt ngay vòng 2
+  sheet: 2              # trần lượt mỗi cảnh ảnh ghép (v5.3: 2 lượt rồi chuyển chấm chương Neon High)
+  sheet-run: 3          # v1.2.0: khóa cứng ≤ 3 lượt soi ảnh ghép lỗi liên tiếp/đợt
+  asset: 3              # v1.2.0: cổng soi ảnh AI tối đa 3 lượt lỗi liên tiếp/đợt (mỗi ảnh AI vẫn cứng trần 2 lượt ở v53.asset_retry_max)
+  chapter: 3            # = 2 vòng sửa sau lượt chấm đầu (tính cả lượt xác nhận --full; cấm bơm cap_bonus vượt tổng 3)
+  frame-check: 3        # v1.2.0: tối đa 3 lượt lỗi liên tiếp/đợt cho mỗi chương
   final: 3              # = 2 vòng sửa
-  thumbnail: 3
+  package: 3            # v1.2.0: khóa cứng ≤ 3 vòng kiểm gói đăng
+  meta: 3               # v1.2.0: khóa cứng ≤ 3 lượt lỗi liên tiếp/đợt
+  thumbnail: 3          # carbon chấm thumbnail
+  thumbnail-gpt: 3      # v1.2.0: GPT soi thumbnail tối đa 3 vòng
+  thumbnail-vidiq: 3    # v1.2.0: vidIQ tối đa 3 vòng mỗi phương án (mặc định 2, lượt 3 --vong3, lượt 4+ chỉ --by sep)
+
+loop_guards:   # Space Studio Core v1.2.0 (item 79): khóa trần vòng lặp cứng ≤ 3, tiền kiểm sàn tư liệu tại coverage, quỹ lượt Opus/tập
+  hard_max_rounds: 3        # trần tuyệt đối cho MỌI cổng lặp; cấm tự động/điều phối bơm cap_bonus quá tổng 3 (vượt chỉ --by sep + lý do)
+  plan_lint_max_streak: 3   # tối đa 3 lượt plan-lint KHÔNG ĐẠT liên tiếp trong cùng đợt (ĐẠT reset về 0)
+  plan_lint_repeat_abort: 2 # chữ ký lỗi plan-lint lặp giống hệt vòng trước → ngắt NGAY ở vòng 2, báo lỗi gốc
+  sheet_run_max_streak: 3   # tối đa 3 lượt sheet-run KHÔNG ĐẠT liên tiếp trong cùng đợt
+  coverage_floor_precheck: true   # tiền kiểm sàn tư liệu thật tại coverage (toàn tập, 6 phút đầu, đoạn 6 phút, từng chương) trước EDL
+  opus_turns_warn: 400      # ngưỡng cảnh báo sớm quỹ lượt Opus mỗi tập
+  opus_turns_hard_stop: 600 # ngưỡng DỪNG CỨNG (can_sep=true + mã thoát 76) khi quỹ lượt Opus chạm trần — báo Sếp duyệt
+  opus_sep_bonus_step: 200  # số lượt Opus cấp thêm mỗi lần Sếp mở ngoại lệ tường minh (--gate opus-budget --by sep)
 
 v52:           # tối ưu tốc độ + QC v5.2 Final (Sếp duyệt F1-F10, 2026-12-09; research/pipeline-v52-speed-qc.md). Áp từ E008, không đụng E006/E007.
   from: 8

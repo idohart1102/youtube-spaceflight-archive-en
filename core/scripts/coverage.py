@@ -19,6 +19,7 @@ không dòng "đúng" nào bị phán chỉ là đứng thay mà lời lại gá
 cổng coverage ĐẠT ở đúng bản kịch bản và bảng hiện tại.
 """
 import argparse
+import math
 import re
 import subprocess
 import sys
@@ -214,9 +215,223 @@ def check(ep):
     return ss, rows, E, W
 
 
+def _segment_is_real(seg_id: str, r: dict, foot: dict, rev_rows: list[dict] | None = None) -> tuple[bool, bool, bool]:
+    """Trả (is_real, has_vid, is_stand_in) cho một đoạn lời trong bảng phủ.
+    - Trước GPT soi (rev_rows=None): khớp rz.real_archive_seconds():
+      * `đúng`: cộng sàn (trừ khi mọi nguồn khai trong footage.yaml đều gắn cờ không phải ảnh gốc như simulation/artwork/cutout).
+      * `đứng thay`: chỉ cộng khi có video (`kind == 'video'`); ảnh/tài liệu đứng thay KHÔNG cộng sàn.
+      * `minh họa` / `thiếu`: không cộng.
+    - Sau GPT soi (rev_rows có kết quả): nếu GPT phán SAI mọi mốc, hoặc hạ đoạn chỉ có ảnh/tài liệu từ `đúng` xuống `ĐỨNG THAY`
+      thì KHÔNG còn được tính vào sàn tư liệu thật."""
+    k = r.get('kind')
+    valid_refs = [x for x in refs_of(r.get('refs', '')) if x.get('key') in foot]
+    fk = [(foot.get(x['key']) or {}).get('kind', 'video') for x in valid_refs]
+    has_vid = 'video' in fk
+    if rev_rows is not None and rev_rows:
+        good_real = False
+        good_vid = False
+        any_stand_in = (k == 'đứng thay')
+        for rr in rev_rows:
+            v = str(rr.get('verdict') or '').upper()
+            if v == 'ĐỨNG THAY':
+                any_stand_in = True
+            if v == 'SAI':
+                continue
+            ref_objs = [x for x in refs_of(rr.get('ref', '')) if x.get('key') in foot]
+            r_vid = any((foot.get(x['key']) or {}).get('kind', 'video') == 'video' for x in ref_objs)
+            r_not_arc = bool(ref_objs) and all(
+                (foot.get(x['key']) or {}).get('kind') != 'video'
+                and any((foot.get(x['key']) or {}).get(bad) for bad in rz.ARCHIVE_FOOT_NOT)
+                for x in ref_objs
+            )
+            if v == 'ĐÚNG' and not r_not_arc:
+                good_real = True
+                if r_vid:
+                    good_vid = True
+            elif v == 'ĐỨNG THAY' and r_vid:
+                good_real = True
+                good_vid = True
+        return good_real, good_vid, any_stand_in
+    all_non_archival_img = bool(valid_refs) and all(
+        (foot.get(x['key']) or {}).get('kind') != 'video'
+        and any((foot.get(x['key']) or {}).get(bad) for bad in rz.ARCHIVE_FOOT_NOT)
+        for x in valid_refs
+    )
+    if k == 'đúng':
+        return (not all_non_archival_img), has_vid, False
+    if k == 'đứng thay':
+        return has_vid, has_vid, True
+    return False, False, False
+
+
+def real_footage_audit(ep, ss, rows, review_results: list[dict] | None = None, who: str = '') -> dict:
+    """Space Studio Core v1.2.0: tiền kiểm sàn tư liệu thật tại coverage (trước khi mở 4b-ke-hoach / EDL).
+    Tính tỷ lệ tư liệu thật khả dụng theo: toàn tập, 6 phút đầu, từng đoạn 6 phút (khớp plan_lint.py), và từng chương.
+    Trả dict đầy đủ gồm `ok`, `achievable`, `short_chapters`, `windows`, `chapters`, `recommended_cmd`."""
+    foot = rz.load_yaml(ep / 'footage.yaml') if (Path(ep) / 'footage.yaml').exists() else {}
+    foot = foot or {}
+    wpm = rz.CFG['voice'].get('words_per_min', WPM)
+    F = rz.floors(ep, who) if (Path(ep) / 'status.yaml').exists() else {**rz.floor_default(), 'by': ''}
+    rev_by_seg: dict[str, list[dict]] | None = None
+    if review_results is not None:
+        rev_by_seg = {}
+        for rr in review_results:
+            rev_by_seg.setdefault(rr.get('seg', ''), []).append(rr)
+    t = 0.0
+    segs_info = []
+    ch_map: dict[str, dict] = {}
+    for seg_id, text in ss:
+        r = rows.get(seg_id) or {}
+        dur = max(1.0, len(text.split()) / wpm * 60)
+        rev_rows = rev_by_seg.get(seg_id) if rev_by_seg is not None else None
+        is_real, has_vid, is_st = _segment_is_real(seg_id, r, foot, rev_rows)
+        ch = seg_id.split('_')[0]
+        segs_info.append({'id': seg_id, 'ch': ch, 's': t, 'e': t + dur, 'dur': dur,
+                          'real': is_real, 'vid': has_vid, 'kind': r.get('kind') or '', 'stand_in': is_st})
+        cm = ch_map.setdefault(ch, {'ch': ch, 'start': t, 'dur_s': 0.0, 'real_s': 0.0, 'vid_s': 0.0,
+                                    'stand_in_s': 0.0, 'illus_s': 0.0, 'missing_s': 0.0, 'non_real_segs': []})
+        cm['dur_s'] += dur
+        if is_real:
+            cm['real_s'] += dur
+            if has_vid:
+                cm['vid_s'] += dur
+        else:
+            cm['non_real_segs'].append(f"{seg_id}({r.get('kind') or 'trống'})")
+        if is_st:
+            cm['stand_in_s'] += dur
+        if r.get('kind') == 'minh họa':
+            cm['illus_s'] += dur
+        if r.get('kind') in ('thiếu', '', None):
+            cm['missing_s'] += dur
+        t += dur
+
+    total_s = t or 1.0
+    total_real_s = sum(x['dur'] for x in segs_info if x['real'])
+    total_vid_s = sum(x['dur'] for x in segs_info if x['real'] and x['vid'])
+    total_ratio = total_real_s / total_s
+
+    # đoạn 6 phút (đồng bộ công thức plan_lint.py 1b)
+    WIN = 360.0
+    edges = [x * WIN for x in range(int(total_s // WIN) + 1)] + [total_s]
+    if len(edges) >= 3 and edges[-1] - edges[-2] < 120:
+        edges.pop(-2)
+    windows = []
+    for w0, w1 in zip(edges, edges[1:]):
+        if w1 - w0 <= 0:
+            continue
+        w_real = w_vid = 0.0
+        w_chs = []
+        for x in segs_info:
+            ov = max(0.0, min(x['e'], w1) - max(x['s'], w0))
+            if ov <= 0:
+                continue
+            if x['ch'] not in w_chs:
+                w_chs.append(x['ch'])
+            if x['real']:
+                w_real += ov
+                if x['vid']:
+                    w_vid += ov
+        rw = w_real / (w1 - w0)
+        fl = F['video_min_first6'] if w0 == 0 else F['video_min_window']
+        tag = f'{int(w0 // 60)}:{int(w0 % 60):02d}-{int(w1 // 60)}:{int(w1 % 60):02d}'
+        windows.append({'w0': round(w0, 1), 'w1': round(w1, 1), 'tag': tag, 'ratio': round(rw, 4),
+                        'vid_ratio': round(w_vid / (w1 - w0), 4), 'floor': fl, 'ok': rw + 1e-9 >= fl, 'chapters': w_chs})
+    first6_ratio = windows[0]['ratio'] if windows else total_ratio
+    sub_wins = [w['ratio'] for w in windows if w['w0'] > 0]
+    min_window_ratio = min(sub_wins) if sub_wins else first6_ratio
+
+    chapters = []
+    for cm in ch_map.values():
+        d = cm['dur_s'] or 1.0
+        rt = cm['real_s'] / d
+        cfloor = F['video_min_first6'] if cm['start'] < WIN else F['video_min_window']
+        chapters.append({
+            'ch': cm['ch'],
+            'dur_s': round(cm['dur_s'], 1),
+            'real_s': round(cm['real_s'], 1),
+            'ratio': round(rt, 4),
+            'vid_ratio': round(cm['vid_s'] / d, 4),
+            'stand_in_ratio': round(cm['stand_in_s'] / d, 4),
+            'illus_ratio': round(cm['illus_s'] / d, 4),
+            'floor': cfloor,
+            'short': rt + 1e-9 < cfloor,
+            'non_real_segs': cm['non_real_segs'],
+        })
+    short_chapters = [c for c in chapters if c['short']]
+    failed_windows = [w for w in windows if not w['ok']]
+    ok = (total_ratio + 1e-9 >= F['video_min_total']) and (first6_ratio + 1e-9 >= F['video_min_first6']) and not failed_windows
+
+    def _floor5(x: float) -> float:
+        return round(max(0.0, math.floor((x + 1e-9) * 20) / 20), 2)
+
+    ach_total = _floor5(total_ratio)
+    ach_first6 = _floor5(first6_ratio)
+    ach_window = _floor5(min_window_ratio)
+    rec_total = max(rz.FLOOR_MIN, ach_total)
+    rec_first6 = max(rz.FLOOR_MIN, ach_first6)
+    rec_window = max(rz.FLOOR_MIN, ach_window)
+    code = rz.code_of(ep) if ep else 'E0xx'
+    recommended_cmd = (f'.venv/bin/python core/scripts/status.py floor {code} '
+                       f'--total {rec_total:.2f} --first6 {rec_first6:.2f} --window {rec_window:.2f} '
+                       '--reason "Sếp quyết <ngày>: ngoại lệ sàn tư liệu thật 1 lần từ tiền kiểm coverage"')
+    return {
+        'ok': ok,
+        'total_s': round(total_s, 1),
+        'total_ratio': round(total_ratio, 4),
+        'total_vid_ratio': round(total_vid_s / total_s, 4),
+        'first6_ratio': round(first6_ratio, 4),
+        'min_window_ratio': round(min_window_ratio, 4),
+        'floors': {'video_min_total': F['video_min_total'], 'video_min_first6': F['video_min_first6'],
+                   'video_min_window': F['video_min_window'], 'by': F.get('by', '')},
+        'windows': windows,
+        'failed_windows': failed_windows,
+        'chapters': chapters,
+        'short_chapters': short_chapters,
+        'achievable': {'total': ach_total, 'first6': ach_first6, 'window': ach_window,
+                       'below_hard_min': min(ach_total, ach_first6, ach_window) < rz.FLOOR_MIN},
+        'recommended_cmd': recommended_cmd,
+        'source': 'gpt-review' if review_results is not None else 'coverage-machine',
+    }
+
+
+def format_floor_audit(audit: dict) -> str:
+    """Định dạng báo cáo tiền kiểm sàn tư liệu thật tại coverage (v1.2.0)."""
+    F = audit['floors']
+    ach = audit['achievable']
+    lines = [
+        '\n## Tiền kiểm sàn tư liệu thật trước EDL (v1.2.0)',
+        f"- Kết luận sàn: **{'ĐẠT' if audit['ok'] else 'THIẾU SÀN — DỪNG TRƯỚC EDL'}** "
+        f"(cả tập {audit['total_ratio']:.0%} / sàn {F['video_min_total']:.0%}; "
+        f"6 phút đầu {audit['first6_ratio']:.0%} / sàn {F['video_min_first6']:.0%}; "
+        f"đoạn 6 phút thấp nhất {audit['min_window_ratio']:.0%} / sàn {F['video_min_window']:.0%})",
+        '- Từng đoạn 6 phút: ' + '; '.join(
+            f"{w['tag']} {w['ratio']:.0%}{' [THIẾU]' if not w['ok'] else ''}" for w in audit['windows']
+        ),
+        '\n| Chương | Thời lượng ước | Tư liệu thật | Video thuần | Đứng thay | Minh họa | Trạng thái | Đoạn không tính sàn |',
+        '|---|---:|---:|---:|---:|---:|---|---|',
+    ]
+    for c in audit['chapters']:
+        st = f"THIẾU (<{c['floor']:.0%})" if c['short'] else 'ĐẠT'
+        segs_str = ', '.join(c['non_real_segs'][:6]) + ('…' if len(c['non_real_segs']) > 6 else '')
+        lines.append(f"| {c['ch']} | {c['dur_s']:.0f}s | {c['ratio']:.0%} | {c['vid_ratio']:.0%} | "
+                     f"{c['stand_in_ratio']:.0%} | {c['illus_ratio']:.0%} | {st} | {segs_str or '-'} |")
+    if not audit['ok']:
+        short_list = ', '.join(f"{c['ch']} ({c['ratio']:.0%})" for c in audit['short_chapters']) or 'không rõ'
+        lines += [
+            f"\n- **Danh sách chương thiếu tư liệu thật**: {short_list}",
+            f"- **Mức sàn thực tế khả thi**: cả tập **{ach['total']:.0%}**, 6 phút đầu **{ach['first6']:.0%}**, "
+            f"mỗi đoạn 6 phút sau **{ach['window']:.0%}**",
+        ]
+        if ach['below_hard_min']:
+            lines.append(f"- **LƯU Ý**: có vùng dưới sàn cứng tối thiểu {rz.FLOOR_MIN:.0%} — cần bổ sung thêm tư liệu thật "
+                         "hoặc rút/viết lại đoạn thiếu tư liệu trước khi xin ngoại lệ!")
+        lines.append(f"- **Lệnh xin Sếp duyệt ngoại lệ 1 lần duy nhất trước khi mở EDL**: `{audit['recommended_cmd']}`")
+    return '\n'.join(lines) + '\n'
+
+
 def v3_check(ep, ss, rows, E, W):
-    """Luồng v3 (MrBeast chốt 2026-12-06): câu khẳng định cụ thể không dùng hình đứng thay; sàn tư liệu dự kiến 75% cả tập và 6 phút đầu
-    (hoặc sàn riêng Sếp quyết, rz.floors);
+    """Luồng v3 (MrBeast chốt 2026-12-06) + tiền kiểm sàn tư liệu thật v1.2.0: câu khẳng định cụ thể không dùng hình đứng thay;
+    sàn tư liệu dự kiến 75% cả tập, 75% 6 phút đầu, 70% mỗi đoạn 6 phút sau (hoặc sàn riêng Sếp quyết, rz.floors);
     có minh họa sa bàn/chiều sâu trước 2:00; trần đứng thay (cảnh báo)."""
     K = rz.CFG['v3']
     ent = entities(ep)
@@ -235,7 +450,7 @@ def v3_check(ep, ss, rows, E, W):
         # Đoạn "đứng thay" chỉ có ảnh/tài liệu (không mốc video nào) không cộng: ảnh đứng thay không tính sàn (rz.archive_still_problem).
         fk = [(foot.get(x['key']) or {}).get('kind', 'video') for x in refs_of(r.get('refs', '')) if x.get('key') in foot]
         has_vid = 'video' in fk
-        real = k == 'đúng' or (k == 'đứng thay' and has_vid)
+        real, _, _ = _segment_is_real(i, r, foot)
         if k == 'đứng thay' and not has_vid:
             tot['xx'] += dur
         if k == 'đứng thay':
@@ -269,6 +484,17 @@ def v3_check(ep, ss, rows, E, W):
         E.append(f'tư liệu thật dự kiến {tot["tl"] / allt:.0%} cả tập ({mix}; sàn {F["video_min_total"]:.0%}{tag})')
     if first['all'] and first['tl'] / first['all'] < F['video_min_first6']:
         E.append(f'tư liệu thật dự kiến {first["tl"] / first["all"]:.0%} trong 6 phút đầu (sàn {F["video_min_first6"]:.0%}{tag})')
+    # v1.2.0: tiền kiểm từng đoạn 6 phút sau (w0 > 0) & danh sách chương thiếu tư liệu trước khi mở EDL
+    if (rz.CFG.get('loop_guards') or {}).get('coverage_floor_precheck', True):
+        audit = real_footage_audit(ep, ss, rows)
+        for w in audit['failed_windows']:
+            if w['w0'] > 0:
+                E.append(f"tiền kiểm sàn tư liệu thật đoạn {w['tag']}: chỉ {w['ratio']:.0%} < sàn {w['floor']:.0%}{tag} "
+                         f"(chương liên quan: {', '.join(w['chapters'])}; xin Sếp duyệt sàn 1 lần trước khi mở EDL)")
+        if audit['short_chapters']:
+            sh = ', '.join(f"{c['ch']} ({c['ratio']:.0%})" for c in audit['short_chapters'])
+            W.append(f"tiền kiểm chương thiếu tư liệu thật (v1.2.0): {sh}; sàn khả thi ước {audit['achievable']['total']:.0%}/"
+                     f"{audit['achievable']['first6']:.0%}/{audit['achievable']['window']:.0%}")
     shown = tot['tl'] + tot['xx']  # mọi đoạn có hình tư liệu (kể cả ảnh đứng thay không tính sàn)
     if shown and tot['st'] / shown > K['stand_in_warn']:
         (E if K.get('stand_in_error') else W).append(f'đứng thay dự kiến {tot["st"] / shown:.0%} thời lượng tư liệu (trần {K["stand_in_warn"]:.0%})')
@@ -449,17 +675,38 @@ def review(ep, ss, rows, full=False):
     miss = len(items) - (len(results) - kept)
     from collections import Counter  # noqa: PLC0415
     by = Counter(r.get('etype', '-') for r in results if r['verdict'] != 'ĐÚNG')
+    precheck_on = bool((rz.CFG.get('loop_guards') or {}).get('coverage_floor_precheck', True)) and rz.v3(ep)
+    audit_rev = real_footage_audit(ep, ss, rows, review_results=results) if precheck_on else None
+    if audit_rev is not None:
+        rz.save_json(ep / 'qa' / 'coverage_floor.json', audit_rev)
+    floor_block = format_floor_audit(audit_rev) if audit_rev is not None else ''
     out.write_text(f'# {gate_model}{" [dự phòng F2]" if any_fb else ""} soi bảng phủ tư liệu\n\n'
                    + (('Loại lỗi (ĐỨNG THAY + SAI): ' + ', '.join(f'{k} {n}' for k, n in by.most_common()) + '\n\n') if by else '')
                    + '| Đoạn | Mốc | Người lập khai | Kết luận | Loại lỗi | Ghi chú |\n|---|---|---|---|---|---|\n'
                    + ''.join(f"| {r['seg']} | {r['ref']} | {r['decl']} | {r['verdict']} | {r.get('etype', '-')} | {r['note']} |\n" for r in results)
-                   + (f'\n{miss} mốc không có kết quả (chấm lại sau khi sửa bảng).\n' if miss else ''), encoding='utf-8')
-    ok = not bad and results and not miss
+                   + (f'\n{miss} mốc không có kết quả (chấm lại sau khi sửa bảng).\n' if miss else '')
+                   + floor_block, encoding='utf-8')
+    floor_ok = (audit_rev['ok'] if audit_rev is not None else True)
+    ok = not bad and results and not miss and floor_ok
+    floor_note = '' if floor_ok else (
+        f"; THIẾU SÀN tư liệu thật ({audit_rev['total_ratio']:.0%}/{audit_rev['first6_ratio']:.0%}/{audit_rev['min_window_ratio']:.0%}, "
+        f"chương thiếu: {', '.join(c['ch'] for c in audit_rev['short_chapters']) or 'n/a'})"
+    )
     rz.gate_log(ep, 'coverage', 'ĐẠT' if ok else 'KHÔNG ĐẠT', gate_model, out,
-                note=f'{len(results)} mốc ({kept} giữ từ lượt trước), {len(bad)} SAI', in_sha=sigs.current(ep, 'coverage'), fallback=any_fb)
+                note=f'{len(results)} mốc ({kept} giữ từ lượt trước), {len(bad)} SAI{floor_note}', in_sha=sigs.current(ep, 'coverage'), fallback=any_fb)
+    if not floor_ok and audit_rev is not None:
+        short_s = ', '.join(f"{c['ch']}({c['ratio']:.0%})" for c in audit_rev['short_chapters']) or 'n/a'
+        F = audit_rev['floors']
+        rz.set_status(ep, can_sep=True, can_sep_reason=(
+            f"coverage thiếu sàn tư liệu thật sau GPT soi ({audit_rev['total_ratio']:.0%}/{audit_rev['first6_ratio']:.0%}/"
+            f"{audit_rev['min_window_ratio']:.0%} < {F['video_min_total']:.0%}/{F['video_min_first6']:.0%}/{F['video_min_window']:.0%}; "
+            f"chương thiếu: {short_s}) — dừng trước EDL xin Sếp duyệt sàn 1 lần"
+        ))
+        print(floor_block)
     import shutil  # noqa: PLC0415  ảnh khung tạm gửi người chấm: xóa ngay sau lượt chấm (luật cứng 13), báo cáo đã lưu
     shutil.rmtree(run, ignore_errors=True)
-    print(f'coverage: {"ĐẠT" if ok else "KHÔNG ĐẠT"} ({len(results)} mốc, {len(bad)} SAI) → {out}')
+    print(f'coverage: {"ĐẠT" if ok else "KHÔNG ĐẠT"} ({len(results)} mốc, {len(bad)} SAI{floor_note}) → {out}')
+    return ok
 
 
 def main():
@@ -481,21 +728,40 @@ def main():
     moved = refresh_lines(ep)
     if moved:
         print(f'cột lời ghi lại theo kịch bản hiện tại: {", ".join(moved)} (đoạn đổi chữ: rà lại tư liệu của đoạn)')
+    rz.assert_gate_allowed(ep, 'coverage-machine')
+    if a.review:
+        rz.assert_gate_allowed(ep, 'coverage')
     ss, rows, E, W = check(ep)
+    precheck_on = bool((rz.CFG.get('loop_guards') or {}).get('coverage_floor_precheck', True)) and rz.v3(ep)
+    audit = real_footage_audit(ep, ss, rows) if precheck_on else None
+    if audit is not None:
+        rz.save_json(ep / 'qa' / 'coverage_floor.json', audit)
+    floor_block = format_floor_audit(audit) if audit is not None else ''
     out = ep / 'qa' / 'coverage_check.md'
     out.write_text('# Máy kiểm bảng phủ tư liệu (B4)\n\n'
                    f'Kết luận: **{"ĐẠT" if not E else "KHÔNG ĐẠT"}** ({len(E)} lỗi, {len(W)} cảnh báo); '
                    f'{sum(1 for r in rows.values() if r["kind"] == "đúng")} đoạn đúng, '
                    f'{sum(1 for r in rows.values() if r["kind"] == "đứng thay")} đứng thay / {len(ss)} đoạn\n\n'
-                   '## Lỗi\n' + ''.join(f'- {x}\n' for x in E) + '\n## Cảnh báo\n' + ''.join(f'- {x}\n' for x in W), encoding='utf-8')
+                   '## Lỗi\n' + ''.join(f'- {x}\n' for x in E) + '\n## Cảnh báo\n' + ''.join(f'- {x}\n' for x in W)
+                   + floor_block, encoding='utf-8')
     rz.gate_log(ep, 'coverage-machine', 'ĐẠT' if not E else 'KHÔNG ĐẠT', 'coverage.py', out, note=f'{len(E)} lỗi',
                 in_sha=sigs.current(ep, 'coverage-machine'))
     print(out.read_text(encoding='utf-8'))
+    if audit is not None and not audit['ok']:
+        short_s = ', '.join(f"{c['ch']}({c['ratio']:.0%})" for c in audit['short_chapters']) or 'n/a'
+        F = audit['floors']
+        rz.set_status(ep, can_sep=True, can_sep_reason=(
+            f"coverage thiếu sàn tư liệu thật ({audit['total_ratio']:.0%}/{audit['first6_ratio']:.0%}/"
+            f"{audit['min_window_ratio']:.0%} < {F['video_min_total']:.0%}/{F['video_min_first6']:.0%}/{F['video_min_window']:.0%}; "
+            f"chương thiếu: {short_s}) — dừng sạch trước EDL xin Sếp duyệt sàn 1 lần"
+        ))
     if E:
         raise SystemExit(1)
     if a.review:
         with rz.review_lock(ep, 'coverage'):  # sổ lỗi 77: ảnh khung gửi GPT nằm ở qa/runs; bước dọn không đụng khi đang chấm
-            review(ep, ss, rows, full=a.full)
+            rev_ok = review(ep, ss, rows, full=a.full)
+        if not rev_ok:
+            raise SystemExit(1)
 
 
 if __name__ == '__main__':

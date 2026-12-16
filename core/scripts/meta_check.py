@@ -194,6 +194,7 @@ def main():
     a = ap.parse_args()
     ep = rz.episode_dir(a.episode)
     rz.guard(ep)
+    rz.assert_gate_allowed(ep, 'meta')
     rules = load_rules()
     md = (ep / 'goi-dang' / 'metadata.md').read_text(encoding='utf-8')
     E, W = [], []

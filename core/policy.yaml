@@ -1,9 +1,12 @@
 # Bảng quyết định soạn sẵn khi tập dừng (can_sep) — bộ máy bản 5 (research/pipeline-v2-proposal.md mục 2.5, Sếp duyệt 2026-12-05).
+# Cập nhật v1.2.0 (item 79, Sếp duyệt): KHÓA TRẦN CỨNG ≤ 3 VÒNG cho MỌI cổng lặp!
+# - Bảng soạn sẵn KHÔNG ĐƯỢC bơm thêm lượt vượt quá tổng 3 vòng (loop_guards.hard_max_rounds = 3).
+# - Chỉ cho phép tăng khi cổng đang < 3 (vd sheet 2 → 3 hoặc voice < 3) hoặc chọn lối thoát không tăng lượt (them: 0).
+# - Khi một cổng đã chạm 3 vòng: CẤM tự động hoặc điều phối viên (MrBeast) bơm cap_bonus; bắt buộc báo Sếp và chỉ Sếp mới được mở
+#   ngoại lệ tường minh bằng: status.py resume <mã> --gate <cổng> --by sep --reason "Sếp quyết <ngày>: <lý do>".
 # MrBeast duyệt bảng một lần; agent áp bằng: status.py policy <mã> (xem mục nào áp được) rồi
 #   status.py resume <mã> --policy <mục> --reason "<đã sửa gì>"
-# Bảng chỉ cho THÊM LƯỢT CHẤM hoặc chọn LỐI THOÁT; không ai ngoài người chấm ghi ĐẠT; Opus vẫn không ghi ngoại lệ ở cổng Neon High.
-# Hết số lần áp (toi_da, đếm theo từng cổng trong log.md) hoặc tình huống "hoi_mrbeast" thì báo MrBeast như cũ (status.py resume
-# không --policy, ghi quyết định của MrBeast).
+# Bảng chỉ cho THÊM LƯỢT CHẤM (trong trần ≤ 3) hoặc chọn LỐI THOÁT; không ai ngoài người chấm ghi ĐẠT; Opus vẫn không ghi ngoại lệ ở cổng Neon High.
 muc:
   chuong-loi-nhe:
     cong: chapter

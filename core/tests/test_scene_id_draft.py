@@ -129,6 +129,7 @@ def review(fail):
     FAIL.update(fail)
     calls.clear()
     run(cs, 'E909', '--stale')
+    rz.set_status(ep, can_sep=False, sep_cap_override={'sheet-run': 10})  # kịch bản thử 5 lượt soi liên tiếp để kiểm scene_ids (v1.2.0)
     gr.do_sheet(A, ep)
     rz.set_status(ep, can_sep=False)
 

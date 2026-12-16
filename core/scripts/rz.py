@@ -570,6 +570,76 @@ def vi_stale(ep: Path) -> str | None:
     return None
 
 
+STREAK_GATES = frozenset({'plan-lint', 'sheet-run', 'coverage-machine', 'frame-check', 'meta', 'asset'})
+PER_OBJECT_GATES = frozenset({'thumbnail-vidiq'})
+
+
+def hard_max_rounds() -> int:
+    """Trần vòng cứng tuyệt đối (v1.2.0, item 79): mặc định 3 cho mọi cổng lặp."""
+    return int((CFG.get('loop_guards') or {}).get('hard_max_rounds', 3))
+
+
+def gate_base_cap(ep: Path, gate: str) -> int | None:
+    """Trần nền của một cổng theo config.yaml caps (kẹp cứng <= hard_max_rounds)."""
+    gkey = gate.split(':')[0]
+    if gkey in PER_OBJECT_GATES:
+        return None  # thumbnail-vidiq khóa cứng <= 3 cho từng phương án (PA1/PA2) trong status.py cmd_vidiq
+    cap = (CFG.get('caps') or {}).get(gkey)
+    if cap is None:
+        return None
+    cap = int(cap)
+    if gkey == 'voice' and not v52(ep) and cap > 2:
+        cap = 2  # E006/E007 giữ trần cũ 2 lượt (F7 áp từ E008)
+    return min(cap, hard_max_rounds())
+
+
+def gate_cap(ep: Path, gate: str) -> int | None:
+    """Trần hiệu lực của một cổng (v1.2.0):
+    - Trần nền + cap_bonus cũ BỊ KẸP CỨNG ở <= hard_max_rounds (3).
+    - Chỉ `sep_cap_override` (chỉ `status.py resume --by sep` kèm "Sếp quyết" mới ghi được) mới nâng trần vượt 3."""
+    base = gate_base_cap(ep, gate)
+    if base is None:
+        return None
+    st = status(ep) if (Path(ep) / 'status.yaml').exists() else {}
+    legacy_bonus = max(0, int((st.get('cap_bonus') or {}).get(gate, 0)))
+    sep_bonus = max(0, int((st.get('sep_cap_override') or {}).get(gate, 0)))
+    return min(base + legacy_bonus, hard_max_rounds()) + sep_bonus
+
+
+def gate_used_rounds(ep: Path, gate: str) -> int:
+    """Số lượt đã dùng để đối chiếu trần:
+    - Cổng theo đợt/chuỗi (STREAK_GATES): số lượt KHÔNG ĐẠT liên tiếp kể từ lượt ĐẠT gần nhất.
+    - Cổng tích lũy (script, voice, lexicon, promise, facts, coverage, chapter:chNN, final, package, thumbnail, thumbnail-gpt):
+      tổng số lượt hợp lệ (verdict != 'LỖI') của đúng cổng/chương đó (tính cả lượt xác nhận --full)."""
+    gkey = gate.split(':')[0]
+    G = [g for g in gates(ep) if g['gate'] == gate and g['verdict'] != 'LỖI']
+    if gkey in STREAK_GATES:
+        streak = 0
+        for g in reversed(G):
+            if g['verdict'] == 'KHÔNG ĐẠT':
+                streak += 1
+            else:
+                break
+        return streak
+    return len(G)
+
+
+def assert_gate_allowed(ep: Path, gate: str) -> tuple[int, int | None]:
+    """Chặn TRƯỚC KHI CHẠY nếu cổng đã chạm/vượt trần cứng (v1.2.0). Trả (đã_dùng, trần)."""
+    cap = gate_cap(ep, gate)
+    if cap is None:
+        return 0, None
+    used = gate_used_rounds(ep, gate)
+    if used >= cap:
+        if not (status(ep).get('can_sep') if (Path(ep) / 'status.yaml').exists() else False):
+            set_status(ep, can_sep=True, can_sep_reason=f'{gate} quá trần {cap} lượt chấm')
+        raise SystemExit(
+            f'DỪNG CỨNG (v1.2.0): cổng {gate} đã chạm trần {used}/{cap} vòng — cấm chạy tiếp hoặc tự bơm cap_bonus. '
+            f'Chỉ Sếp mở ngoại lệ tường minh bằng: status.py resume {code_of(ep)} --gate {gate} --by sep --reason "Sếp quyết <ngày>: <lý do>"'
+        )
+    return used, cap
+
+
 def gate_log(ep: Path, gate: str, verdict: str, by: str, out: Path | None = None, score=None, note: str = '', rnd=None,
              in_sha: str | None = None, fallback: bool = False):
     """Ghi một lượt chấm. in_sha = mã băm của ĐÚNG bản được chấm (sigs.py); đổi bản sau đó thì ĐẠT mất hiệu lực."""
@@ -586,26 +656,22 @@ def gate_log(ep: Path, gate: str, verdict: str, by: str, out: Path | None = None
         with (q / 'gates.jsonl').open('a', encoding='utf-8') as f:
             f.write(json.dumps(rec, ensure_ascii=False) + '\n')
     gkey = gate.split(':')[0]
-    cap = CFG['caps'].get(gkey)
-    if gkey == 'voice' and not v52(ep) and cap and cap > 2:
-        cap = 2  # E006/E007 giữ trần cũ 2 lượt (F7 áp từ E008)
-    if cap:
-        cap += int((status(ep).get('cap_bonus') or {}).get(gate, 0))  # Sếp gỡ can_sep: thêm 1 lượt cho cổng đó
+    cap = gate_cap(ep, gate)
+    used = gate_used_rounds(ep, gate) if cap else rnd
     if verdict == 'KHÔNG ĐẠT' and 'xác nhận toàn chương' in (note or ''):
-        # lượt xác nhận không tính trần (MrBeast chốt 2026-12-06); trượt thì dừng để áp bảng chuong-xac-nhan-diem hoặc hỏi MrBeast
         set_status(ep, can_sep=True, can_sep_reason=f'{gate} quá trần (lượt xác nhận toàn chương trượt)')
-        print(f'DỪNG: {gate} lượt xác nhận toàn chương trượt → can_sep. status.py policy {code_of(ep)}')
+        print(f'DỪNG: {gate} lượt xác nhận toàn chương trượt → can_sep. Báo Sếp (vượt trần 3 vòng chỉ --by sep).')
         return rec
-    if verdict == 'KHÔNG ĐẠT' and gkey == 'voice' and v52(ep) and rnd == 2 and cap and cap >= 3:
+    if verdict == 'KHÔNG ĐẠT' and gkey == 'voice' and v52(ep) and used == 2 and cap and cap >= 3:
         ok3, why3 = voice_round3_ok(ep)
         if not ok3:
             set_status(ep, can_sep=True, can_sep_reason=f'voice lượt 2 không tự chạy lượt 3 ({why3}, F7 v5.2)')
             print(f'DỪNG: voice lượt 2 không giảm lỗi nặng ({why3}) → can_sep: true (F7 v5.2).')
             return rec
-    if verdict == 'KHÔNG ĐẠT' and cap and rnd >= cap:
+    if verdict == 'KHÔNG ĐẠT' and cap and used >= cap:
         set_status(ep, can_sep=True, can_sep_reason=f'{gate} quá trần {cap} lượt chấm')
-        print(f'DỪNG: {gate} đã {rnd}/{cap} lượt không đạt → can_sep: true. Xem bảng soạn sẵn: status.py policy {code_of(ep)}; '
-              'ngoài bảng thì báo MrBeast.')
+        print(f'DỪNG: {gate} đã {used}/{cap} lượt không đạt → can_sep: true (trần cứng v1.2.0 ≤ {hard_max_rounds()}). '
+              f'Vượt trần chỉ Sếp mở ngoại lệ: status.py resume {code_of(ep)} --gate {gate} --by sep --reason "Sếp quyết <ngày>: <lý do>"')
     return rec
 
 
