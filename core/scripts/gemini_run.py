@@ -250,8 +250,9 @@ def inline(ep, specs):
     return '\n\n'.join(parts)
 
 
-def golden_thumb_refs(lang_code: str | None = None) -> list[Path]:
-    """Trả 2 ảnh mẫu chuẩn từ core/assets/thumb-golden-refs/ theo ngôn ngữ kênh (Standard v2.0)."""
+def golden_thumb_refs(lang_code: str | None = None, layouts: list[str] | None = None) -> list[tuple[str, Path]]:
+    """Trả danh sách (nhãn, Path) ảnh mẫu chuẩn từ core/assets/thumb-golden-refs/ theo Standard v2.1:
+    gồm 1 mẫu DNA kênh + mẫu đúng khuôn (T1–T5) đang chấm (fallback sang by_lang/default nếu chưa có khuôn)."""
     v2 = rz.CFG.get('thumb_v2') or {}
     rel = str(v2.get('golden_refs_dir') or 'assets/thumb-golden-refs')
     gdir = Path(rel) if Path(rel).is_absolute() else (rz.CORE / rel)
@@ -259,15 +260,43 @@ def golden_thumb_refs(lang_code: str | None = None) -> list[Path]:
         return []
     lc = str(lang_code or rz.lang() or 'de').strip().lower()
     cfg = rz.load_yaml(gdir / 'refs.yaml') or {}
+    out: list[tuple[str, Path]] = []
+    seen: set[Path] = set()
+
+    def _add(tag: str, fname: str):
+        p = gdir / str(fname)
+        if fname and p.is_file() and p not in seen:
+            seen.add(p)
+            out.append((tag, p))
+
+    # 1. Mẫu DNA kênh cố định
+    dna_map = cfg.get('dna_refs') or {}
+    if isinstance(dna_map, dict) and dna_map.get(lc):
+        _add('DNA', dna_map[lc])
+    # 2. Mẫu đúng khuôn T1..T5 (nếu có)
+    by_lay = cfg.get('by_layout') or {}
+    for lay in (layouts or []):
+        lk = str(lay or '').strip().upper()
+        cands = by_lay.get(lk) or []
+        if isinstance(cands, str):
+            cands = [cands]
+        for fn in cands:
+            _add(lk, fn)
+            break
+    # 3. Fallback bổ sung đủ tối thiểu 2 mẫu (by_lang / default / glob)
     picked = (cfg.get('by_lang') or {}).get(lc) or cfg.get('default') or []
-    out = [gdir / n for n in picked if (gdir / n).is_file()]
+    for fn in picked:
+        if len(out) >= max(2, 1 + len(set(layouts or []))):
+            break
+        _add('REF', fn)
     if len(out) < 2:
         for p in sorted(gdir.glob('*.jpg')):
-            if p not in out:
-                out.append(p)
+            if p not in seen:
+                seen.add(p)
+                out.append(('REF', p))
             if len(out) >= 2:
                 break
-    return out[:2]
+    return out[:max(2, min(4, len(out)))]
 
 
 def stage_media(ep, kind, run, chapter):
@@ -305,11 +334,20 @@ def stage_media(ep, kind, run, chapter):
         for p in rz.thumbs(ep):
             shutil.copy2(p, run / p.name)
             names.append(p.name)
-        if rz.thumb_v2_on(ep):  # v2.0: đính kèm 2 ảnh mẫu chuẩn để chấm "Độ giống phong cách ≥ 80/100"
-            for i, ref in enumerate(golden_thumb_refs(), 1):
-                dst = run / f'GOLDEN_REF_{i}_{ref.name}'
+        if rz.thumb_v2_on(ep):  # v2.1: đính kèm mẫu DNA kênh + mẫu đúng khuôn (T1-T5) để chấm Khớp DNA kênh ≥ 80 & Khuôn hợp chuyện
+            import thumb_layers as _tl  # noqa: PLC0415
+            ep_layouts = []
+            for p in rz.thumbs(ep):
+                rep = _tl.report_for(ep, p)
+                if rep and rep.get('layout'):
+                    lk = str(rep['layout']).strip().upper()
+                    if lk not in ep_layouts:
+                        ep_layouts.append(lk)
+            for i, (tag, ref) in enumerate(golden_thumb_refs(layouts=ep_layouts), 1):
+                dst = run / f'GOLDEN_REF_{i}_{tag}_{ref.name}'
                 shutil.copy2(ref, dst)
-                names.append(f'{dst.name} (ảnh mẫu chuẩn v2.0 — đối chiếu Độ giống phong cách ≥ 80/100)')
+                role_txt = 'mẫu DNA kênh — đối chiếu Khớp DNA kênh ≥ 80/100' if tag == 'DNA' else f'mẫu chuẩn khuôn {tag} — đối chiếu Khuôn hợp chuyện PASS'
+                names.append(f'{dst.name} (ảnh mẫu chuẩn v2.1: {role_txt})')
     elif kind == 'final':
         pj = rz.load_json(ep / 'qa' / 'review' / 'parts.json', {})
         if pj.get('final_sha') != rz.file_sha(ep / 'render' / 'final.mp4', 16):

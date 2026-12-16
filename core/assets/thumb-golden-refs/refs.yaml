@@ -1,19 +1,48 @@
-# Danh sách ảnh mẫu chuẩn theo ngôn ngữ để gemini_run.py (--role qc-thumbnail) tự động đính kèm 2 mẫu
-version: "2.0"
-default:
+# Danh sách ảnh mẫu chuẩn theo DNA kênh & theo khuôn T1–T5 cho gemini_run.py (--role qc-thumbnail)
+# Space Studio Thumbnail Standard v2.1 (space-studio-core v1.3.0)
+version: "2.1"
+
+# 1 mẫu DNA kênh cố định (chất ảnh thật, chiều sâu điện ảnh, chữ, màu nhận diện kênh)
+dna_refs:
+  de: sample1_T1_toan_canh_voyager1.jpg
+  en: sample3_T2_bang_chung_apollo12.jpg
+  es: sample1_T1_toan_canh_voyager1.jpg
+  ja: sample1_T1_toan_canh_voyager1.jpg
+
+# Ảnh mẫu theo từng khuôn T1–T5 (gemini_run đính kèm mẫu DNA + mẫu đúng khuôn đang chấm)
+by_layout:
+  T1:
+    - sample1_T1_toan_canh_voyager1.jpg
+    - E010_PA1_merkur-430-eis.jpg
+  T2:
+    - sample3_T2_bang_chung_apollo12.jpg
+  T3:
+    - E009_PA2_was-hat-dart.jpg
+  T4:
+    - sample2_T4_con_so_hubble.jpg
+  T5:
+    - sample1_T1_toan_canh_voyager1.jpg
+
+# Mẫu phụ kiện mũi tên cong thumb-kit (chỉ dùng khi có arrow_reason hợp lệ)
+arrow_refs:
   - E009_PA1_was-blieb.jpg
   - E009_PA2_was-hat-dart.jpg
+
+# Tương thích ngược v2.0 (fallback khi chưa xác định khuôn)
+default:
+  - sample1_T1_toan_canh_voyager1.jpg
+  - sample2_T4_con_so_hubble.jpg
 by_lang:
   de:
-    - E009_PA1_was-blieb.jpg
-    - E009_PA2_was-hat-dart.jpg
+    - sample1_T1_toan_canh_voyager1.jpg
+    - sample2_T4_con_so_hubble.jpg
   en:
+    - sample3_T2_bang_chung_apollo12.jpg
     - E001_EN_PA1_apollo12-fuel-cells-dead.jpg
-    - E009_PA1_was-blieb.jpg
   es:
-    - E009_PA1_was-blieb.jpg
-    - E001_EN_PA1_apollo12-fuel-cells-dead.jpg
+    - sample1_T1_toan_canh_voyager1.jpg
+    - sample3_T2_bang_chung_apollo12.jpg
   ja:
-    - E009_PA1_was-blieb.jpg
-    - E001_EN_PA1_apollo12-fuel-cells-dead.jpg
+    - sample1_T1_toan_canh_voyager1.jpg
+    - sample2_T4_con_so_hubble.jpg
 ice_ref: E010_PA1_merkur-430-eis.jpg

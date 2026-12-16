@@ -1,4 +1,4 @@
-# Hồ sơ Kênh (Profile Contract — Final v7.0)
+# Hồ sơ Kênh (Profile Contract — Space Studio Core v1.3.0)
 channel_id: spaceflight_archive
 channel_name: Spaceflight Archive
 language: en
@@ -25,7 +25,27 @@ thumbnail_locale:
   max_chars_per_line: 14
   thousands_sep: ","
   forbid_hyphen_wrap: false
-  accent: yellow
+  accent: amber_warm
+
+thumb_brand:
+  accent_color: "#FF9F1C"
+  accent_name: amber_warm
+  ice_color: "#7DD3FC"
+  line1_color: "#FFFFFF"
+  accessory_color: "#38BDF8"
+  text_zone_default: bl
+  allowed_text_zones: ["bl", "tl", "bc"]
+  preferred_text_zones: ["bl", "tl"]
+  font: BarlowCondensed-ExtraBold.ttf
+  stroke_ratio: 0.06
+  stroke_color: "#000000"
+  layout_weights:
+    T1: 1.0
+    T2: 1.1
+    T3: 0.9
+    T4: 1.0
+    T5: 0.9
+  style_tone: "Spaceflight Archive EN — hổ phách ấm #FF9F1C, khung 4 góc xanh băng #38BDF8, tinh thần phim tài liệu NASA"
 
 validators:
   script_rules: profile/validators/script_rules.yaml

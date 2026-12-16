@@ -210,6 +210,7 @@ def run_spec(ep_dir: Path, name: str, spec_dict: dict) -> dict:
 E009_PA1_SPEC = {
     'episode': 'E011',
     'standard': 'v2',
+    'layout': 'T1',
     'lang': 'de',
     'title': 'NASA rammte einen Asteroiden – und Hera sah das Ergebnis',
     'scene_note': 'Nền Milky Way thật, tiểu hành tinh Dimorphos tách nền sạch bên phải, tàu DART + mũi tên cong thumb-kit + 22.500 KM/H bên trái-trên.',
@@ -222,6 +223,7 @@ E009_PA1_SPEC = {
          'mission_label': 'DART', 'metric_label': '22.500 KM/H',
          'mission_label_size': 58, 'metric_size': 72},
         {'id': 'arrow', 'role': 'graphic', 'origin': 'kit', 'kit_id': 'arrow-arc-right-down',
+         'arrow_reason': 'Quỹ đạo va chạm thật DART -> Dimorphos 22.500 km/h (F01)',
          'center': [0.42, 0.20], 'width': 0.34},
     ],
     'scrim': {'solid': 0.22, 'fade': 0.32, 'alpha': 80},
@@ -280,6 +282,7 @@ rz.CFG['pack_v58']['thumb_tone_warn'] = ['dead', 'death', 'killed', 'corpse', 'h
 E001_PA1_SPEC = {
     'episode': 'E012',
     'standard': 'v2',
+    'layout': 'T1',
     'lang': 'en',
     'title': 'Lightning Struck Apollo 12 Twice — How One Switch Saved the Moon Mission',
     'scene_note': 'NASA starfield bg, Saturn V clean cutout on right, Apollo Panel 3 SCE/AUX switch + curved thumb-kit arrow + 2 STRIKES · 52s.',
@@ -291,7 +294,9 @@ E001_PA1_SPEC = {
          'labels': ['APOLLO 12', '2 STRIKES · 52s'],
          'mission_label': 'APOLLO 12', 'metric_label': '2 STRIKES · 52s',
          'mission_label_size': 56, 'metric_size': 70},
-        {'id': 'arrow', 'role': 'graphic', 'origin': 'kit', 'kit_id': 'arrow-arc-right-down', 'center': [0.42, 0.18], 'width': 0.32},
+        {'id': 'arrow', 'role': 'graphic', 'origin': 'kit', 'kit_id': 'arrow-arc-right-down',
+         'arrow_reason': 'Quan hệ nguyên nhân công tắc SCE/AUX khôi phục điện Saturn V (F01)',
+         'center': [0.42, 0.18], 'width': 0.32},
     ],
     'scrim': {'solid': 0.22, 'fade': 0.32, 'alpha': 80},
     'lines': [
@@ -358,6 +363,7 @@ rz.CFG['thumb_layers']['plan_lang'] = 'de'
 s_e010 = {
     'episode': 'E011',
     'standard': 'v2',
+    'layout': 'T1',
     'lang': 'de',
     'no_arrow': True,
     'accent': 'ice',
@@ -587,8 +593,8 @@ run_dir = SCR / 'qc_thumb_run'
 run_dir.mkdir(parents=True, exist_ok=True)
 staged = gemini_run.stage_media(ep_sk, 'thumb', run_dir, '')
 grefs_staged = sorted(p.name for p in run_dir.glob('GOLDEN_REF_*'))
-case('gemini_run stage_media(thumb) tự động đính kèm 2 ảnh mẫu chuẩn GOLDEN_REF_*',
-     len(grefs_staged) == 2 and any('Độ giống phong cách' in s for s in staged), (grefs_staged, staged))
+case('gemini_run stage_media(thumb) tự động đính kèm ảnh mẫu chuẩn GOLDEN_REF_* (DNA + khuôn)',
+     len(grefs_staged) >= 2 and any('Khớp DNA kênh' in s for s in staged), (grefs_staged, staged))
 
 rz.ROOT = REAL_ROOT
 p_v2 = gpt_review.asset_prompt(Path('E011_x'), {'kind': 'thumbnail'}, True, 'LUẬT')
@@ -596,8 +602,10 @@ case('GPT prompt E011+ chứa THUMB_V2 + miễn đánh rớt oan FUEL CELLS DEAD
      gpt_review.THUMB_V2 in p_v2 and 'FUEL CELLS DEAD' in p_v2 and 'thumb-kit' in p_v2)
 
 qc_brief = (rz.CORE / 'templates/briefs/qc-thumbnail.md').read_text(encoding='utf-8')
-case('brief qc-thumbnail.md có tiêu chí Độ giống phong cách ≥ 80/100, Curiosity Gap và miễn trừ FUEL CELLS DEAD',
-     '80/100' in qc_brief and 'Curiosity Gap' in qc_brief and 'FUEL CELLS DEAD' in qc_brief and 'GOLDEN_REF' in qc_brief)
+case('brief qc-thumbnail.md có tiêu chí Khớp DNA kênh ≥ 80/100, Khuôn hợp chuyện, Phép thử 1 giây, Spoiler bằng hình và miễn trừ FUEL CELLS DEAD',
+     '80/100' in qc_brief and 'Khớp DNA kênh' in qc_brief and 'Khuôn hợp chuyện' in qc_brief
+     and 'Phép thử 1 giây' in qc_brief and 'Spoiler bằng hình' in qc_brief
+     and 'Curiosity Gap' in qc_brief and 'FUEL CELLS DEAD' in qc_brief and 'GOLDEN_REF' in qc_brief)
 
 print(f'\nTỔNG: {len(OK)}/{len(OK)} mục ĐẠT (Space Studio Thumbnail Standard v2.0)')
 shutil.rmtree(SCR, ignore_errors=True)

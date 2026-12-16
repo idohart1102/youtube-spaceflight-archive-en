@@ -611,16 +611,19 @@ THUMB_E008 = ('CHUẨN BỐ CỤC CỦA KÊNH (Sếp chốt 2026-12-11, title-th
 
 
 THUMB_V2 = (
-    'BỘ LUẬT THUMBNAIL CHUẨN TOÀN HỆ THỐNG v2.0 (Space Studio Thumbnail Standard v2.0, thay các mục rời rạc E008/E009/E010): '
-    '(1) Nền 16:9 bắt buộc là nền không gian vũ trụ thật có kết cấu (starfield/Milky Way/Hubble/nebula + tối êm góc dưới-trái); '
-    'LOẠI ngay nền đen trơn phẳng lỳ PowerPoint hoặc khung ảnh vuông/chữ nhật còn dính nền trời/nền phòng; '
-    '(2) Chủ thể chính bên phải phải tách nền sạch 100% (không khung chữ nhật), tràn sát mép trên-dưới; cấm ảnh chân dung người '
-    'trừ khi có cờ portrait_approved do Sếp duyệt; '
-    '(3) Mũi tên bắt buộc là 1 mũi tên trắng cong mượt chuẩn thumb-kit; LOẠI mũi tên thẳng PowerPoint/clipart, ≥2 mũi tên, hoặc icon clipart rời rạc; '
-    '(4) Trần tối đa 4 khối chữ/hình trên toàn ảnh; thứ bậc Hook dòng 2 > Hook dòng 1 > Số liệu > Nhãn sứ mệnh (≤ 60% dòng 1); '
-    '(5) Màu nhấn dòng 2 mặc định VÀNG RỰC #FFD400; màu xanh băng (accent=ice) chỉ hợp lệ cho chủ đề băng/nước đá/cryo; '
-    '(6) Zero Spoiler & Curiosity Gap: LOẠI chữ Hook tiết lộ đáp án ("THE ANSWER", "SOLVED", "LÖSUNG", "RESPUESTA", "答え"...) '
-    'hoặc mã kỹ thuật khô đứng trơ; KHÔNG đánh rớt oan cách diễn đạt tự nhiên mạnh cho sự cố phần cứng/thiết bị có thật '
+    'BỘ LUẬT THUMBNAIL CHUẨN TOÀN HỆ THỐNG v2.1 (Space Studio Thumbnail Standard v2.1 — DNA 6 điểm + Bộ 5 khuôn T1–T5 + thumb_brand riêng từng kênh): '
+    '(1) Phần nền: cho phép 1 ảnh nền giàu chiều sâu hợp bối cảnh tập (ảnh thật NASA/ESA HOẶC ảnh nền AI hợp bối cảnh ai_bg) '
+    'hoặc ảnh thật toàn khung (vai plate); LOẠI ngay nền đen trơn phẳng lỳ / gradient trơn PowerPoint, cảnh lịch sử bịa đặt, '
+    'hoặc dấu hiệu upscale AI tạo sinh làm biến dạng chi tiết ảnh lưu trữ; '
+    '(2) Bộ 5 khuôn T1–T5 (T1 Toàn cảnh, T2 Bằng chứng, T3 Đối chiếu 2 ảnh thật, T4 Con số khổng lồ trái + chủ thể phải, '
+    'T5 Nhân chứng ảnh lưu trữ PD người thật có portrait_approved): cấm mặt người AI; với T3 bắt buộc cả 2 trạng thái là ảnh thật; '
+    '(3) Phụ kiện tùy chọn (mặc định 0 mũi tên, tổng ≤ 1): mũi tên cong thumb-kit chỉ khi có quan hệ quỹ đạo/A->B thật, '
+    'hoặc khung 4 góc focus-bracket, hoặc vệt sáng/cô lập màu; LOẠI mũi tên thẳng PowerPoint, vòng tròn đỏ, clipart, ≥2 phụ kiện; '
+    '(4) Vùng chữ linh hoạt bl|tl|bc (cấm góc dưới-phải br ô thời lượng); màu nhấn theo thumb_brand kênh (DE #FFD400, EN #FF9F1C; '
+    'xanh băng ice chỉ hợp lệ cho chủ đề băng/nước đá/cryo); trần ≤ 4 khối; '
+    '(5) Zero Spoiler (cả chữ lẫn hình) & Curiosity Gap: LOẠI chữ Hook tiết lộ đáp án ("THE ANSWER", "SOLVED", "LÖSUNG", "RESPUESTA", "答え"...) '
+    'hoặc mã kỹ thuật khô đứng trơ, VÀ LOẠI ngay Spoiler bằng hình (ảnh lộ kết cục mà câu Hook đang hỏi); '
+    'cho phép giữ từ khóa neo chủ đề (tên tàu/hành tinh/sứ mệnh) trong Hook; KHÔNG đánh rớt oan cách diễn đạt tự nhiên mạnh cho sự cố phần cứng/thiết bị có thật '
     '(ví dụ "FUEL CELLS DEAD" khi 3/3 pin nhiên liệu ngắt kết nối — đây là trạng thái thiết bị, KHÔNG phải giật tít chết chóc con người). '
 )
 

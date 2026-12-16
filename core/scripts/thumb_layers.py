@@ -79,11 +79,79 @@ def e008_on(ep) -> bool:
 
 
 def v2_on(ep, spec: dict | None = None) -> bool:
-    """Bộ luật Thumbnail chuẩn toàn hệ thống v2.0 (Space Studio Thumbnail Standard v2.0): DE từ E011+, kênh mới EN/JA/ES từ E001.
-    Có thể ép bật trên spec thử bằng `standard: "v2"` hoặc `v2: true`."""
-    if spec and (str(spec.get('standard', '')).lower() in ('v2', '2.0') or spec.get('v2') is True):
+    """Bộ luật Thumbnail chuẩn toàn hệ thống v2.1 (Space Studio Thumbnail Standard v2.1): DE từ E011+, kênh mới EN/JA/ES từ E001.
+    Có thể ép bật trên spec thử bằng `standard: "v2.1"` / `"v2"` hoặc `v2: true`."""
+    if spec and (str(spec.get('standard', '')).lower() in ('v2', '2.0', 'v2.1', '2.1') or spec.get('v2') is True or spec.get('v21') is True):
         return True
     return rz.thumb_v2_on(ep)
+
+
+VALID_LAYOUTS = ('T1', 'T2', 'T3', 'T4', 'T5')
+VALID_TEXT_ZONES = ('bl', 'tl', 'bc')
+VALID_ACCESSORIES = ('focus-bracket', 'spot', 'isolate')
+FORBIDDEN_UPSCALES = {'ai', 'generative', 'esrgan', 'realesrgan', 'topaz', 'diffusion', 'superres', 'sr', 'gigapixel'}
+ARROW_ALLOWED_LAYOUTS = {'T1', 'T3', 'T4', ''}
+TOPIC_ANCHOR_LEXICON = {
+    'voyager', 'hubble', 'apollo', 'merkur', 'mercury', 'mars', 'jupiter', 'saturn', 'venus', 'titan', 'europa', 'pluto',
+    'neptun', 'neptune', 'uranus', 'mond', 'moon', 'erde', 'earth', 'sonne', 'sun', 'cassini', 'galileo', 'pioneer',
+    'challenger', 'columbia', 'discovery', 'atlantis', 'endeavour', 'skylab', 'sputnik', 'vostok', 'wostok', 'soyuz',
+    'sojus', 'artemis', 'starship', 'curiosity', 'perseverance', 'ingenuity', 'rosetta', 'philae', 'horizons', 'webb',
+    'jwst', 'kepler', 'chandra', 'spitzer', 'dart', 'hera', 'juno', 'osiris', 'parker', 'bepicolombo', 'tiangong',
+    'luna', 'venera', 'phobos', 'viking', 'mariner', 'gemini', 'ranger', 'surveyor', 'telstar', 'echo', 'buran',
+    'energia', 'ariane', 'falcon', 'spacex', 'nasa', 'starliner', 'dragon', 'orion', 'roman', 'james',
+}
+
+
+def spec_layout(spec: dict) -> str:
+    """Chuẩn hóa tên khuôn v2.1 (T1..T5). Ánh xạ 'clean_1in2' cũ sang 'T1'."""
+    raw = str(spec.get('layout') or '').strip()
+    if not raw:
+        return ''
+    if raw.lower() == 'clean_1in2':
+        return 'T1'
+    return raw.upper()
+
+
+def _acc_kind(l: dict) -> str:
+    k = str(l.get('kind') or l.get('accessory') or '').strip().lower().replace('_', '-')
+    return k
+
+
+def _split_t4_lines(spec: dict) -> tuple[dict | None, list[dict]]:
+    """Tách khối số khổng lồ `stat` (nếu có) và các dòng Hook của khuôn T4.
+    Hỗ trợ cả `spec["stat"]` riêng lẫn `lines[0]` gắn `role: "stat"`."""
+    lines = list(spec.get('lines') or [])
+    if isinstance(spec.get('stat'), dict):
+        return spec['stat'], lines
+    if len(lines) >= 3 and str(lines[0].get('role', '')).lower() == 'stat':
+        return lines[0], lines[1:]
+    return None, lines
+
+
+def _promise_portrait_approved(ep: Path | None) -> str:
+    """v2.1 T5: tự đọc ngày duyệt chân dung `portrait_approved: YYYY-MM-DD` từ promise.md (duyệt ở Bước 2)."""
+    if not ep:
+        return ''
+    pm = ep / 'promise.md'
+    if not pm.exists():
+        return ''
+    txt = pm.read_text(encoding='utf-8')
+    m = re.search(r'(?:portrait_approved|chân\s*dung\s*duyệt|duyệt\s*chân\s*dung)\s*[:=]\s*["\'`]?(\d{4}-\d{2}-\d{2})', txt, re.I)
+    return m.group(1) if m else ''
+
+
+def _brand_for(spec: dict) -> dict:
+    return rz.thumb_brand(spec.get('brand') if isinstance(spec.get('brand'), dict) else None)
+
+
+def _brand_accent_tokens(brand: dict, is_v2: bool, accent_flag: str) -> tuple[set[str], set[str]]:
+    """Trả (tập màu nhấn mặc định hợp lệ, tập màu ice hợp lệ) theo thumb_brand của kênh."""
+    ac = str(brand.get('accent_color') or '#FFD400').strip().lower()
+    an = str(brand.get('accent_name') or 'yellow').strip().lower()
+    ic = str(brand.get('ice_color') or '#8FD3FF').strip().lower()
+    accent_ok = {'accent', 'yellow', 'amber', '#ffd400', '#ffc800', ac, an}
+    ice_ok = {'ice', '#8fd3ff', ic} if (is_v2 and accent_flag == 'ice') else set()
+    return accent_ok, ice_ok
 
 
 def thumb_kit_dir() -> Path:
@@ -243,35 +311,130 @@ def check_bg_texture_v2(bg_img: Image.Image) -> tuple[dict, list[str]]:
     }, errs
 
 
+def _crop_short_edge_px(path: Path, crop_box=None) -> tuple[int, int]:
+    """Đo kích thước (w, h) gốc của ảnh hoặc vùng cắt crop [x0, y0, x1, y1] (phân số 0..1 hoặc px) trước khi scale."""
+    with Image.open(path) as im:
+        iw, ih = im.size
+    if not crop_box or len(crop_box) != 4:
+        return iw, ih
+    x0, y0, x1, y1 = [float(v) for v in crop_box]
+    if max(abs(x0), abs(y0), abs(x1), abs(y1)) <= 1.01:
+        cw = int(round(max(0.0, x1 - x0) * iw))
+        ch = int(round(max(0.0, y1 - y0) * ih))
+    else:
+        cw = int(round(max(0.0, x1 - x0)))
+        ch = int(round(max(0.0, y1 - y0)))
+    return cw, ch
+
+
+def check_plate_v21(l: dict, base: Path) -> list[str]:
+    """v2.1: kiểm vai `plate` (ảnh thật toàn khung, không bắt alpha): origin=real, sàn cạnh ngắn ≥ 640 px, cấm upscale tạo sinh."""
+    errs = []
+    lid = l.get('id', 'plate')
+    v2 = rz.CFG.get('thumb_v2') or {}
+    min_px = int(v2.get('plate_min_short_px', 640))
+    if l.get('origin') != 'real':
+        errs.append(f'{lid}: v2.1 vai "plate" bắt buộc ảnh thật (origin: "real", có source/license; không dùng AI làm plate)')
+    up = str(l.get('upscale') or 'none').strip().lower()
+    if up in FORBIDDEN_UPSCALES or (up not in ('none', '', 'lanczos')):
+        errs.append(f'{lid}: v2.1 cấm upscale tạo sinh AI ("{up}") trên ảnh lưu trữ; chỉ cho phép upscale: none | lanczos')
+    if l.get('file') and spec_path(base, l['file']).exists():
+        cw, ch = _crop_short_edge_px(spec_path(base, l['file']), l.get('crop'))
+        if min(cw, ch) < min_px:
+            errs.append(f'{lid}: v2.1 độ phân giải gốc quá nhỏ ({cw}×{ch} px, cạnh ngắn {min(cw, ch)} < {min_px} px trước khi scale)')
+    return errs
+
+
+def recent_channel_pa1_layouts(ep: Path | None) -> list[str]:
+    """Đọc danh sách khuôn PA1 (T1..T5) của các tập trước cùng kênh/bộ áo (theo thứ tự mã tập tăng dần)."""
+    if ep is None or not rz.EPISODES.is_dir():
+        return []
+    cur_num = rz.ep_num(ep)
+    cur_skin = str((rz.status(ep) or {}).get('skin') or rz.default_skin()).strip().lower()
+    found: list[tuple[int, str]] = []
+    for d in sorted(rz.EPISODES.iterdir()):
+        if not d.is_dir():
+            continue
+        n = rz.ep_num(d)
+        if n <= 0 or n >= cur_num:
+            continue
+        st = rz.status(d) or {}
+        sk = str(st.get('skin') or rz.default_skin()).strip().lower()
+        if sk != cur_skin:
+            continue
+        lay = str(st.get('thumb_layout_pa1') or '').strip().upper()
+        if not lay:
+            tc = rz.load_json(d / 'qa' / 'thumb_choice.json', {}) or {}
+            lay = str(tc.get('pa1_layout') or '').strip().upper()
+        if not lay:
+            for p in sorted((d / 'goi-dang').rglob('PA1*-layers.json')):
+                r = rz.load_json(p, {}) or {}
+                if r.get('ok') and r.get('layout'):
+                    lay = str(r['layout']).strip().upper()
+                    break
+        if lay in VALID_LAYOUTS:
+            found.append((n, lay))
+    found.sort(key=lambda x: x[0])
+    return [lay for _, lay in found]
+
+
+def check_layout_rotation(pa1_layout: str, pa2_layout: str = '', same_layout_reason: str = '',
+                          recent_pa1: list[str] | None = None, window: int = 5, max_in_window: int = 2) -> list[str]:
+    """v2.1: kiểm luật xoay khuôn — PA1 != PA2 (trừ same_layout_reason), PA1 không lặp tập liền trước cùng kênh,
+    trong `window` (5) tập gần nhất 1 khuôn làm PA1 tối đa `max_in_window` (2) lần."""
+    errs = []
+    l1 = str(pa1_layout or '').strip().upper()
+    l2 = str(pa2_layout or '').strip().upper()
+    if l1 and l2 and l1 == l2 and not str(same_layout_reason or '').strip():
+        errs.append(f'v2.1 xoay khuôn: PA1 và PA2 trùng khuôn {l1}; bắt buộc PA1 != PA2 (ngoại lệ phải khai same_layout_reason)')
+    hist = [str(x).strip().upper() for x in (recent_pa1 or []) if str(x).strip().upper() in VALID_LAYOUTS]
+    if l1 in VALID_LAYOUTS and hist:
+        if hist[-1] == l1:
+            errs.append(f'v2.1 xoay khuôn: PA1 dùng khuôn {l1} trùng khuôn PA1 tập liền trước cùng kênh (phải xoay sang khuôn khác)')
+        elif hist[-window:].count(l1) >= max_in_window:
+            errs.append(f'v2.1 xoay khuôn: khuôn {l1} đã làm PA1 {hist[-window:].count(l1)} lần trong {window} tập gần nhất (tối đa {max_in_window})')
+    return errs
+
+
 def check_arrow_v2(spec: dict, base: Path) -> list[str]:
-    """v2.0: mũi tên CHỈ được vào ảnh qua layer riêng origin='kit' (dán trực tiếp PNG khóa SHA256 trong thumb-kit).
-    Chặn cứng mọi layer không phải origin='kit' khai arrow_kit/kit_id/arrow_file/has_arrow/arrow_style (chống lách vẽ sẵn mũi tên
-    vào graphic.png), chặn mũi tên ngoài thumb-kit, mũi tên thẳng PowerPoint, icon clipart, hoặc dùng ≥ 2 mũi tên."""
+    """v2.1: mũi tên hạ xuống PHỤ KIỆN TÙY CHỌN (mặc định KHÔNG mũi tên; chỉ bật khi có arrow_reason thật và khuôn cho phép).
+    Tổng phụ kiện (mũi tên cong thumb-kit | focus-bracket | spot | isolate) ≤ 1 mỗi thumbnail.
+    Vẫn chặn cứng mọi layer không phải origin='kit' khai arrow_kit/kit_id/arrow_file/has_arrow/arrow_style (chống lách),
+    chặn mũi tên ngoài thumb-kit, mũi tên thẳng PowerPoint, vòng đỏ, clipart, hoặc ≥ 2 mũi tên / ≥ 2 phụ kiện."""
     errs = []
     layers = spec.get('layers') or []
-    graphics = [l for l in layers if l.get('role') == 'graphic']
+    layout = spec_layout(spec)
+    v2 = rz.CFG.get('thumb_v2') or {}
+    max_acc = int(v2.get('max_accessories', 1))
     kit_arrows = 0
-    non_kit_graphics = []
-    for l in graphics:
-        lid = l.get('id', 'graphic')
+    code_accessories: list[tuple[str, str]] = []
+
+    for l in layers:
+        lid = l.get('id', l.get('role', '?'))
+        role = l.get('role')
         org = l.get('origin')
         astyle = str(l.get('arrow_style', '')).strip().lower()
         if astyle in ARROW_BAD_STYLES:
-            errs.append(f'{lid}: v2.0: chặn mũi tên kiểu "{astyle}" (chỉ dùng mũi tên cong mượt khóa trong thumb-kit)')
-        if l.get('clipart') or l.get('icons'):
-            errs.append(f'{lid}: v2.0: cấm icon clipart rời rạc trên thumbnail')
+            errs.append(f'{lid}: v2.1: chặn mũi tên kiểu "{astyle}" (chỉ dùng mũi tên cong mượt khóa trong thumb-kit)')
+        if l.get('clipart') or l.get('icons') or l.get('red_circle'):
+            errs.append(f'{lid}: v2.1: cấm icon clipart / vòng tròn đỏ rời rạc trên thumbnail')
         ac = int(l.get('arrows_count', 0) or 0)
         if ac > 1:
-            errs.append(f'{lid}: v2.0: cấm dùng từ 2 mũi tên trở lên (có {ac})')
+            errs.append(f'{lid}: v2.1: cấm dùng từ 2 mũi tên trở lên (có {ac})')
         if org == 'kit':
             kit_arrows += max(1, ac)
             kit_id = str(l.get('kit_id') or l.get('arrow_kit') or '').strip()
             afile = spec_path(base, l['arrow_file']) if l.get('arrow_file') else None
             ok, why, _ = verify_kit_arrow(kit_id, afile)
             if not ok:
-                errs.append(f'{lid}: v2.0: {why}')
+                errs.append(f'{lid}: v2.1: {why}')
+            ar = str(l.get('arrow_reason') or spec.get('arrow_reason') or '').strip()
+            if not ar:
+                errs.append(f'{lid}: v2.1: mũi tên là phụ kiện tùy chọn (mặc định 0 mũi tên); chỉ bật khi khai arrow_reason '
+                            '(quan hệ quỹ đạo / biến đổi A->B có thật trong facts.md)')
+            if layout and layout not in ARROW_ALLOWED_LAYOUTS:
+                errs.append(f'{lid}: v2.1: khuôn {layout} không dùng phụ kiện mũi tên (chỉ T1/T3/T4 khi có arrow_reason)')
         else:
-            non_kit_graphics.append(l)
             # Cấm lách guard: mọi layer không phải origin='kit' KHÔNG được khai arrow_kit / kit_id / arrow_file / has_arrow=true / arrows_count>0
             bad_keys = [k for k in ('arrow_kit', 'kit_id', 'arrow_file') if l.get(k)]
             if l.get('has_arrow') is True:
@@ -280,65 +443,187 @@ def check_arrow_v2(spec: dict, base: Path) -> list[str]:
                 bad_keys.append('arrows_count')
             if bad_keys:
                 errs.append(
-                    f'{lid}: v2.0: chặn lách guard mũi tên — layer origin="{org}" không được khai {", ".join(bad_keys)}; '
+                    f'{lid}: v2.1: chặn lách guard mũi tên — layer origin="{org}" không được khai {", ".join(bad_keys)}; '
                     'mũi tên CHỈ được đưa vào ảnh qua layer riêng origin="kit" với kit_id trong thumb-kit (kiểm SHA256 thật và dán PNG khóa)'
                 )
+            ak = _acc_kind(l)
+            if role == 'accessory' or ak in VALID_ACCESSORIES:
+                if ak not in VALID_ACCESSORIES:
+                    errs.append(f'{lid}: v2.1: phụ kiện "{ak or "(chưa khai)"}" không hợp lệ (chỉ {", ".join(VALID_ACCESSORIES)})')
+                else:
+                    code_accessories.append((lid, ak))
+                    if layout == 'T5':
+                        errs.append(f'{lid}: v2.1: khuôn T5 Nhân chứng không dùng phụ kiện "{ak}"')
+                    elif ak in ('focus-bracket', 'isolate') and layout and layout != 'T2':
+                        errs.append(f'{lid}: v2.1: phụ kiện "{ak}" chỉ dùng cho khuôn T2 Bằng chứng (đang là {layout})')
+                    elif ak == 'spot' and layout and layout not in ('T1', 'T2'):
+                        errs.append(f'{lid}: v2.1: phụ kiện "spot" chỉ dùng cho khuôn T1/T2 (đang là {layout})')
+
     if kit_arrows > 1:
-        errs.append(f'v2.0: cấm dùng từ 2 mũi tên trở lên trên toàn thumbnail (đang có {kit_arrows})')
-    clean_no_arrow = (spec.get('no_arrow') is True or spec.get('layout') == 'clean_1in2')
-    if not clean_no_arrow and non_kit_graphics and kit_arrows == 0:
-        errs.append(
-            'v2.0: thiếu layer mũi tên khóa origin="kit" trong thumb-kit (cấm vẽ sẵn mũi tên vào graphic.png; '
-            'nếu bố cục tối giản kiểu E010 không dùng mũi tên thì khai no_arrow: true)'
-        )
+        errs.append(f'v2.1: cấm dùng từ 2 mũi tên trở lên trên toàn thumbnail (đang có {kit_arrows})')
+    total_acc = kit_arrows + len(code_accessories)
+    if total_acc > max_acc:
+        errs.append(f'v2.1: tổng {total_acc} phụ kiện vượt trần tối đa {max_acc} phụ kiện mỗi thumbnail '
+                    '(chỉ chọn tối đa 1: mũi tên cong thumb-kit | focus-bracket | spot | isolate)')
     return errs
 
 
+def _title_overlap_problems(full_hook: str, title: str, spec: dict, v2: dict) -> list[str]:
+    """v2.1: nới luật chống trùng tiêu đề cho phép giữ từ khóa neo chủ đề (`topic_anchor_allowed`) để khán giả
+    hiểu ngay trong 1 giây, nhưng VẪN chặn copy nguyên cụm 3 từ tiêu đề hoặc lặp ≥ 2 danh từ/động từ ngoài từ khóa neo."""
+    if not (title and full_hook):
+        return []
+    tok_h = [w.lower() for w in re.findall(r'[A-Za-zÄÖÜäöüßÁÉÍÓÚÑáéíóúñ0-9]+', full_hook)]
+    tok_t = [w.lower() for w in re.findall(r'[A-Za-zÄÖÜäöüßÁÉÍÓÚÑáéíóúñ0-9]+', title)]
+    if len(tok_h) >= 3 and len(tok_t) >= 3:
+        t_ngrams = {tuple(tok_t[i:i + 3]) for i in range(len(tok_t) - 2)}
+        for i in range(len(tok_h) - 2):
+            ng = tuple(tok_h[i:i + 3])
+            if ng in t_ngrams:
+                return [f'v2.1: Hook copy nguyên cụm tiêu đề "{" ".join(ng)}"; '
+                        'được giữ từ khóa neo chủ đề nhưng không chép nguyên cụm tiêu đề']
+    raw_anchors = []
+    for k in ('anchor', 'topic_anchor', 'topic_anchors'):
+        val = spec.get(k)
+        if isinstance(val, list):
+            raw_anchors.extend(str(x) for x in val)
+        elif val:
+            raw_anchors.append(str(val))
+    anchor_words = _content_words(' '.join(raw_anchors))
+    allow_anchor = bool(spec.get('topic_anchor_allowed', v2.get('topic_anchor_allowed', True)))
+    if allow_anchor:
+        anchor_words |= TOPIC_ANCHOR_LEXICON
+    hw, tw = _content_words(full_hook), _content_words(title)
+    shared_all = hw & tw
+    shared_non_anchor = shared_all - anchor_words
+    if allow_anchor:
+        if len(shared_non_anchor) >= 2 or (shared_non_anchor and hw and hw <= tw):
+            return [f'v2.1: Hook trùng danh từ/động từ chính của tiêu đề {sorted(shared_non_anchor)}; '
+                    'Hook phải bổ trợ mở Curiosity Gap (chỉ được giữ từ khóa neo chủ đề, không lặp câu tiêu đề)']
+    else:
+        if shared_non_anchor or len(shared_all) >= 2:
+            return [f'v2.0: Hook trùng danh từ/động từ chính của tiêu đề {sorted(shared_non_anchor or shared_all)}; '
+                    'Hook phải bổ trợ mở Curiosity Gap, không lặp chữ tiêu đề']
+    return []
+
+
 def lint_v2(spec: dict, base: Path, ep: Path | None) -> tuple[list[str], list[str]]:
-    """Bộ kiểm tự động Space Studio Thumbnail Standard v2.0 (áp từ thumb_v2.from: DE E011+, EN/JA/ES E001+)."""
+    """Bộ kiểm tự động Space Studio Thumbnail Standard v2.1 (áp từ thumb_v2.from: DE E011+, EN/JA/ES E001+)."""
     Er, Wn = [], []
     layers = spec.get('layers') or []
-    lines = spec.get('lines') or []
+    stat_line, hook_lines = _split_t4_lines(spec)
     lang_code = str(spec.get('lang') or rz.lang() or 'de').strip().lower()
     loc = rz.thumb_locale(lang_code)
+    brand = _brand_for(spec)
     v2 = rz.CFG.get('thumb_v2') or {}
+    facts = (ep / 'facts.md').read_text(encoding='utf-8') if ep and (ep / 'facts.md').exists() else ''
 
-    # 1. Kiểm mũi tên khóa thumb-kit
+    # 0. Kiểm khuôn T1..T5 và vùng chữ text_zone (bl | tl | bc; cấm br)
+    raw_layout = str(spec.get('layout') or '').strip()
+    layout = spec_layout(spec)
+    if raw_layout and layout not in VALID_LAYOUTS:
+        Er.append(f'v2.1: layout "{raw_layout}" không hợp lệ (chỉ {", ".join(VALID_LAYOUTS)})')
+    elif not raw_layout:
+        Er.append(f'v2.1: bắt buộc khai layout ({", ".join(VALID_LAYOUTS)})')
+
+    tz = str(spec.get('text_zone') or brand.get('text_zone_default') or 'bl').strip().lower()
+    if tz not in VALID_TEXT_ZONES:
+        Er.append(f'v2.1: text_zone "{tz}" không hợp lệ (cấm góc dưới-phải "br" ô thời lượng; chỉ dùng bl | tl | bc)')
+
+    # 1. Kiểm phụ kiện & mũi tên khóa thumb-kit (mặc định 0 mũi tên, tổng phụ kiện ≤ 1)
     Er += check_arrow_v2(spec, base)
 
-    # 2. Kiểm chủ thể cắt nền sạch v2.0 (chống dán ảnh khung chữ nhật còn nền trời/phòng)
+    # 2. Kiểm chủ thể cắt nền sạch (bỏ qua vai `plate`) & kiểm vai `plate` / cận cảnh T2
     for l in layers:
-        if l.get('role') == 'subject' and l.get('file') and spec_path(base, l['file']).exists():
-            Er += check_subject_cutout_v2(spec_path(base, l['file']), l.get('id', 'subject'))
+        role = l.get('role')
+        lid = l.get('id', role or '?')
+        if role == 'plate':
+            Er += check_plate_v21(l, base)
+        elif role == 'subject':
+            up = str(l.get('upscale') or 'none').strip().lower()
+            if up in FORBIDDEN_UPSCALES or (up not in ('none', '', 'lanczos')):
+                Er.append(f'{lid}: v2.1 cấm upscale tạo sinh AI ("{up}"); chỉ cho phép upscale: none | lanczos')
+            if l.get('file') and spec_path(base, l['file']).exists():
+                Er += check_subject_cutout_v2(spec_path(base, l['file']), lid)
+                if layout == 'T2' and l.get('crop'):
+                    cw, ch = _crop_short_edge_px(spec_path(base, l['file']), l.get('crop'))
+                    min_px = int(v2.get('plate_min_short_px', 640))
+                    if min(cw, ch) < min_px:
+                        Er.append(f'{lid}: v2.1 T2 vùng cắt cận cảnh quá nhỏ ({cw}×{ch} px < {min_px} px)')
 
-    # 3. Ngoại lệ chân dung người (cấm trừ khi có cờ portrait_approved: YYYY-MM-DD do Sếp duyệt)
+    # 2b. Luật đặc thù từng khuôn T3, T4, T5
+    plates = [l for l in layers if l.get('role') == 'plate']
+    subjects = [l for l in layers if l.get('role') == 'subject']
+    if layout == 'T3':
+        for l in plates + subjects:
+            if l.get('origin') not in ('real', 'real_cutout', 'nasa3d'):
+                Er.append(f'{l.get("id", "?")}: v2.1 T3 Đối chiếu bắt buộc ảnh thật cho cả 2 trạng thái/đối tượng (cấm AI vẽ cảnh trạng thái sau)')
+        if len(plates) + len(subjects) < 2:
+            Er.append('v2.1 T3 Đối chiếu cần 2 ảnh thật (2 plate, 2 subject kèm subject_group, hoặc 1 plate + 1 subject)')
+        if 'transition_band' in spec:
+            tb = float(spec['transition_band'])
+            lo_tb, hi_tb = v2.get('t3_transition_band') or [0.15, 0.25]
+            if not (float(lo_tb) <= tb <= float(hi_tb)):
+                Er.append(f'v2.1 T3 dải chuyển transition_band={tb} ngoài [{lo_tb}, {hi_tb}] (15-25% chiều ngang)')
+    elif layout == 'T4':
+        if not stat_line or not re.search(r'\d', line_text(stat_line)):
+            Er.append('v2.1 T4 Con số bắt buộc có khối số khổng lồ (`stat: {"text": "...", "size": ...}` hoặc dòng đầu `role: "stat"`) chứa con số thật')
+        else:
+            st_nums = re.findall(r'\d+(?:[.,]\d+)?', line_text(stat_line))
+            if facts and st_nums:
+                facts_norm = re.sub(r'(?<=\d)[.,](?=\d{3}(?!\d))', '', facts)
+                miss = [n for n in st_nums if n not in facts and re.sub(r'[.,]', '', n) not in facts_norm]
+                if miss:
+                    Er.append(f'v2.1 T4 số khổng lồ không có trong facts.md: {", ".join(miss)}')
+            st_sz = int(stat_line.get('size', 0))
+            if len(hook_lines) == 2:
+                h1_sz, h2_sz = int(hook_lines[0].get('size', 0)), int(hook_lines[1].get('size', 0))
+                if st_sz <= max(h1_sz, h2_sz):
+                    Er.append(f'v2.1 T4 thứ bậc chữ: cỡ con số khổng lồ ({st_sz}) phải lớn nhất (lớn hơn Hook {h1_sz}/{h2_sz})')
+            if lang_code != 'ja':
+                t4_max_w = int(v2.get('t4_hook_max_words', 4))
+                nw_h = sum(len(line_text(l).split()) for l in hook_lines)
+                if nw_h > t4_max_w:
+                    Er.append(f'v2.1 T4 Hook có {nw_h} từ, tối đa {t4_max_w} từ để không ngộp cùng con số khổng lồ')
+        for l in subjects:
+            if float((l.get('center') or [0.75, 0.5])[0]) < 0.55:
+                Er.append(f'{l.get("id", "subject")}: v2.1 T4 chủ thể đặt bên PHẢI (center x ≥ 0.55) nhường trái cho con số khổng lồ')
+    elif layout == 'T5':
+        face_real = [l for l in plates + subjects if l.get('people') == 'face' and l.get('origin') in ('real', 'real_cutout')]
+        if not face_real:
+            Er.append('v2.1 T5 Nhân chứng bắt buộc có ít nhất 1 layer ảnh lưu trữ PD người thật (origin: real|real_cutout, people: "face")')
+
+    # 3. Ngoại lệ chân dung người (T5 & mọi khuôn: chỉ ảnh thật + face_note + portrait_approved tự đọc được từ promise.md)
+    auto_pa = _promise_portrait_approved(ep)
     for l in layers:
         if l.get('people') == 'face':
-            pa = str(l.get('portrait_approved') or spec.get('portrait_approved') or '').strip()
+            if l.get('origin') not in ('real', 'real_cutout'):
+                Er.append(f'{l.get("id", "?")}: v2.1 cấm mặt người trên layer origin="{l.get("origin")}" (mặt người chỉ dùng ảnh lưu trữ thật)')
+            pa = str(l.get('portrait_approved') or spec.get('portrait_approved') or auto_pa or '').strip()
             if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', pa):
-                Er.append(f'{l.get("id", "?")}: v2.0: cấm ảnh chân dung người trên thumbnail trừ ngoại lệ có cờ '
-                          'portrait_approved: "<YYYY-MM-DD>" do Sếp duyệt')
+                Er.append(f'{l.get("id", "?")}: v2.1: ảnh chân dung người cần cờ portrait_approved: "<YYYY-MM-DD>" '
+                          '(hoặc ghi `portrait_approved: YYYY-MM-DD` trong promise.md duyệt ở Bước 2)')
 
-    # 4. Kiểm chữ Hook: Zero Spoiler, Curiosity Gap, chống lặp tiêu đề, chuẩn đa ngôn ngữ (DE/EN/ES/JA), danh sách đóng accent=ice
-    full_texts = [line_text(l) for l in lines]
+    # 4. Kiểm chữ Hook: màu nhận diện thumb_brand + ngoại lệ đóng accent=ice, thứ bậc chữ, Zero Spoiler, Curiosity Gap, chống lặp tiêu đề, đa ngôn ngữ
+    full_texts = [line_text(l) for l in hook_lines]
     full_hook = ' '.join(full_texts).strip()
-    if len(lines) == 2:
-        # Danh sách đóng accent=ice (mặc định #FFD400; chỉ xanh băng cho chủ đề băng/nước đá/cryo)
-        s2 = segments(lines[1])
-        ice_cols = {'ice', '#8fd3ff'}
-        yellow_cols = {'yellow', 'amber', '#ffd400', '#ffc800'}
-        uses_ice = any(str(s['color']).lower() in ice_cols for s in s2)
-        accent_flag = str(spec.get('accent') or 'yellow').strip().lower()
+    if len(hook_lines) == 2:
+        s2 = segments(hook_lines[1])
+        accent_flag = str(spec.get('accent') or brand.get('accent_name') or 'yellow').strip().lower()
+        brand_acc_ok, ice_ok_set = _brand_accent_tokens(brand, True, accent_flag)
+        ice_any = {'ice', '#8fd3ff', str(brand.get('ice_color') or '#8FD3FF').strip().lower()}
+        uses_ice = any(str(s['color']).lower() in ice_any for s in s2)
         if uses_ice or accent_flag == 'ice':
             reason_blob = ' '.join(str(x or '') for x in (spec.get('accent_reason'), spec.get('scene_note'), full_hook))
             if accent_flag != 'ice' or not ICE_TOPIC_PAT.search(reason_blob):
-                Er.append('v2.0: màu nhấn xanh băng (accent=ice) thuộc danh sách đóng, chỉ dùng cho chủ đề băng/nước đá/cryo '
-                          'có khai báo accent: "ice" + accent_reason; mọi chủ đề khác bắt buộc dùng vàng rực #FFD400')
-        elif not any(str(s['color']).lower() in yellow_cols for s in s2):
-            Er.append('v2.0: dòng 2 mặc định bắt buộc dùng vàng rực #FFD400 (trừ ngoại lệ đóng accent=ice cho chủ đề băng/cryo)')
+                Er.append(f'v2.1: màu nhấn xanh băng (accent=ice) thuộc danh sách đóng, chỉ dùng cho chủ đề băng/nước đá/cryo '
+                          f'có khai báo accent: "ice" + accent_reason; mặc định của kênh là {brand.get("accent_color", "#FFD400")}')
+        elif not any(str(s['color']).lower() in brand_acc_ok for s in s2):
+            Er.append(f'v2.1: dòng 2 mặc định bắt buộc dùng màu nhấn kênh ("accent" / {brand.get("accent_color", "#FFD400")}) '
+                      '(trừ ngoại lệ đóng accent=ice cho chủ đề băng/cryo)')
 
-        # Thứ bậc cỡ chữ: Hook L2 > Hook L1 > Số liệu > Nhãn sứ mệnh (≤ 60% chiều cao Hook L1)
-        l1_sz, l2_sz = int(lines[0].get('size', 0)), int(lines[1].get('size', 0))
+        # Thứ bậc cỡ chữ (trừ T4 đã kiểm riêng stat > hook_l2 > hook_l1): Hook L2 > Hook L1 > Số liệu > Nhãn sứ mệnh (≤ 60% L1)
+        l1_sz, l2_sz = int(hook_lines[0].get('size', 0)), int(hook_lines[1].get('size', 0))
         max_ratio = float(v2.get('mission_label_ratio_max', 0.60))
         for l in layers:
             if l.get('role') != 'graphic':
@@ -347,33 +632,26 @@ def lint_v2(spec: dict, base: Path, ep: Path | None) -> tuple[list[str], list[st
             m_sz = int(l.get('metric_size') or lsz.get('metric') or 0)
             ms_sz = int(l.get('mission_label_size') or lsz.get('mission') or 0)
             if m_sz and l1_sz and m_sz >= l1_sz:
-                Er.append(f'{l.get("id", "graphic")}: v2.0 thứ bậc chữ: cỡ số liệu ({m_sz}) phải nhỏ hơn Hook dòng 1 ({l1_sz})')
+                Er.append(f'{l.get("id", "graphic")}: v2.1 thứ bậc chữ: cỡ số liệu ({m_sz}) phải nhỏ hơn Hook dòng 1 ({l1_sz})')
             if ms_sz and l1_sz and ms_sz > round(l1_sz * max_ratio):
-                Er.append(f'{l.get("id", "graphic")}: v2.0 thứ bậc chữ: nhãn sứ mệnh ({ms_sz}) > {int(max_ratio * 100)}% chiều cao Hook dòng 1 ({l1_sz})')
+                Er.append(f'{l.get("id", "graphic")}: v2.1 thứ bậc chữ: nhãn sứ mệnh ({ms_sz}) > {int(max_ratio * 100)}% chiều cao Hook dòng 1 ({l1_sz})')
             if m_sz and ms_sz and ms_sz > m_sz:
-                Er.append(f'{l.get("id", "graphic")}: v2.0 thứ bậc chữ: nhãn sứ mệnh ({ms_sz}) phải ≤ cỡ số liệu ({m_sz})')
+                Er.append(f'{l.get("id", "graphic")}: v2.1 thứ bậc chữ: nhãn sứ mệnh ({ms_sz}) phải ≤ cỡ số liệu ({m_sz})')
 
     # Zero Spoiler tự động (đa ngôn ngữ DE · EN · ES · JA)
     m_sp = SPOILER_PAT_V2.search(full_hook)
     if m_sp:
-        Er.append(f'v2.0 Zero Spoiler: Hook tiết lộ đáp án ("{m_sp.group(0)}"); bắt buộc mở Curiosity Gap (câu hỏi / nghịch lý chưa giải đáp)')
+        Er.append(f'v2.1 Zero Spoiler: Hook tiết lộ đáp án ("{m_sp.group(0)}"); bắt buộc mở Curiosity Gap (câu hỏi / nghịch lý chưa giải đáp)')
     # Cấm câu lệnh / mã kỹ thuật khô đứng trơ thiếu Curiosity Gap
     if DRY_CMD_PAT_V2.search(full_hook) and '?' not in full_hook:
-        Er.append(f'v2.0 Curiosity Gap: Hook là câu lệnh kỹ thuật khô đứng trơ ("{full_hook}"), thiếu câu hỏi/nghịch lý cho khán giả phổ thông')
+        Er.append(f'v2.1 Curiosity Gap: Hook là câu lệnh kỹ thuật khô đứng trơ ("{full_hook}"), thiếu câu hỏi/nghịch lý cho khán giả phổ thông')
     import sigs  # noqa: PLC0415
     for bc in sigs.bare_codes(full_hook):
-        Er.append(f'v2.0 Curiosity Gap: mã/số kỹ thuật "{bc}" đứng trơ trên Hook, phải kèm ngữ cảnh/câu hỏi')
+        Er.append(f'v2.1 Curiosity Gap: mã/số kỹ thuật "{bc}" đứng trơ trên Hook, phải kèm ngữ cảnh/câu hỏi')
 
-    # Kiểm không trùng danh từ/động từ chính của tiêu đề (bỏ qua mạo từ/stopword)
+    # Kiểm không lặp câu tiêu đề (v2.1: cho phép giữ từ khóa neo chủ đề topic_anchor_allowed)
     title = _spec_title(spec, ep)
-    if title and full_hook:
-        anchor_words = _content_words(str(spec.get('anchor') or ''))
-        hw, tw = _content_words(full_hook), _content_words(title)
-        shared_all = hw & tw
-        shared_non_anchor = shared_all - anchor_words
-        if shared_non_anchor or len(shared_all) >= 2:
-            Er.append(f'v2.0: Hook trùng danh từ/động từ chính của tiêu đề {sorted(shared_non_anchor or shared_all)}; '
-                      'Hook phải bổ trợ mở Curiosity Gap, không lặp chữ tiêu đề')
+    Er += _title_overlap_problems(full_hook, title, spec, v2)
 
     # Chuẩn đa ngôn ngữ (DE · EN · ES · JA)
     max_cpl = int(loc.get('max_chars_per_line', 14))
@@ -381,49 +659,53 @@ def lint_v2(spec: dict, base: Path, ep: Path | None) -> tuple[list[str], list[st
         t_clean = t.strip()
         n_nospace = len(re.sub(r'\s+', '', t_clean))
         if n_nospace > max_cpl:
-            Er.append(f'v2.0 locale {lang_code.upper()}: dòng {i} "{t_clean}" dài {n_nospace} ký tự (tối đa {max_cpl} ký tự/dòng)')
+            Er.append(f'v2.1 locale {lang_code.upper()}: dòng {i} "{t_clean}" dài {n_nospace} ký tự (tối đa {max_cpl} ký tự/dòng)')
         if loc.get('forbid_hyphen_wrap') and t_clean.endswith('-'):
-            Er.append(f'v2.0 locale {lang_code.upper()}: dòng {i} "{t_clean}" ngắt từ dài bằng gạch nối cuối dòng (cấm; đổi từ ngắn hơn)')
+            Er.append(f'v2.1 locale {lang_code.upper()}: dòng {i} "{t_clean}" ngắt từ dài bằng gạch nối cuối dòng (cấm; đổi từ ngắn hơn)')
     max_w = int(loc.get('max_words', 6))
     if max_w > 0:
         nw = sum(len(t.split()) for t in full_texts)
         if nw < int(loc.get('min_words', 2)):
-            Er.append(f'v2.0 locale {lang_code.upper()}: Hook có {nw} từ, tối thiểu {loc.get("min_words", 2)} từ')
+            Er.append(f'v2.1 locale {lang_code.upper()}: Hook có {nw} từ, tối thiểu {loc.get("min_words", 2)} từ')
         if nw > max_w:
-            Er.append(f'v2.0 locale {lang_code.upper()}: Hook có {nw} từ, tối đa {max_w} từ')
+            Er.append(f'v2.1 locale {lang_code.upper()}: Hook có {nw} từ, tối đa {max_w} từ')
     if loc.get('keep_inverted_punct'):
         if '?' in full_hook and '¿' not in full_hook:
-            Er.append('v2.0 locale ES: câu hỏi tiếng Tây Ban Nha phải giữ đủ dấu mở ngược "¿"')
+            Er.append('v2.1 locale ES: câu hỏi tiếng Tây Ban Nha phải giữ đủ dấu mở ngược "¿"')
         if '!' in full_hook and '¡' not in full_hook:
-            Er.append('v2.0 locale ES: câu cảm thán tiếng Tây Ban Nha phải giữ đủ dấu mở ngược "¡"')
+            Er.append('v2.1 locale ES: câu cảm thán tiếng Tây Ban Nha phải giữ đủ dấu mở ngược "¡"')
 
-    # Locale dấu ngăn hàng nghìn (22.500 cho DE/ES vs 22,500 cho EN/JA) trên cả Hook và labels đồ họa
+    # Locale dấu ngăn hàng nghìn (22.500 cho DE/ES vs 22,500 cho EN/JA) trên cả Hook, stat T4 và labels đồ họa
     graphics = [l for l in layers if l.get('role') == 'graphic']
-    all_labels = full_texts + [str(x) for l in graphics for x in (l.get('labels') or [])]
+    all_labels = list(full_texts) + ([line_text(stat_line)] if stat_line else [])
+    all_labels += [str(x) for l in graphics for x in (l.get('labels') or [])]
     all_labels += [str(l.get(k)) for l in graphics for k in ('mission_label', 'metric_label') if l.get(k)]
     tsep = str(loc.get('thousands_sep') or '.')
     for txt_item in all_labels:
-        if tsep == '.' and re.search(r'\b\d{1,3},\d{3}(?!\d)', txt_item):
-            Er.append(f'v2.0 locale {lang_code.upper()}: số "{txt_item}" dùng dấu phẩy hàng nghìn; {lang_code.upper()} bắt buộc dùng dấu chấm (vd 22.500)')
-        elif tsep == ',' and re.search(r'\b\d{1,3}\.\d{3}(?!\d)', txt_item):
-            Er.append(f'v2.0 locale {lang_code.upper()}: số "{txt_item}" dùng dấu chấm hàng nghìn; {lang_code.upper()} bắt buộc dùng dấu phẩy (vd 22,500)')
+        if tsep == '.' and re.search(r'\b[1-9]\d{0,2},\d{3}(?!\d)', txt_item):
+            Er.append(f'v2.1 locale {lang_code.upper()}: số "{txt_item}" dùng dấu phẩy hàng nghìn; {lang_code.upper()} bắt buộc dùng dấu chấm (vd 22.500)')
+        elif tsep == ',' and re.search(r'\b[1-9]\d{0,2}\.\d{3}(?!\d)', txt_item):
+            Er.append(f'v2.1 locale {lang_code.upper()}: số "{txt_item}" dùng dấu chấm hàng nghìn; {lang_code.upper()} bắt buộc dùng dấu phẩy (vd 22,500)')
 
     # Quy tắc 1 trong 2 & Trần tối đa 4 khối chữ/hình trên toàn ảnh
     hook_low = full_hook.lower()
     hook_nums = set(re.findall(r'\d+(?:[.,]\d+)?', full_hook))
-    n_blocks = (1 if lines else 0) + (1 if spec.get('subject_group') else sum(1 for l in layers if l.get('role') == 'subject'))
+    subj_blocks = 1 if (spec.get('subject_group') or (layout == 'T3' and plates)) else (len(subjects) + (1 if plates and not subjects else 0))
+    n_blocks = (1 if hook_lines else 0) + (1 if stat_line else 0) + subj_blocks
     for l in graphics:
         lid = l.get('id', 'graphic')
         ml = str(l.get('mission_label') or '').strip()
         if ml and ml.lower() in hook_low:
-            Er.append(f'{lid}: v2.0 luật 1 trong 2: Hook đã có tên sứ mệnh "{ml}", phải bỏ khối nhãn sứ mệnh ở vùng trên-trái')
+            Er.append(f'{lid}: v2.1 luật 1 trong 2: Hook đã có tên sứ mệnh "{ml}", phải bỏ khối nhãn sứ mệnh ở vùng trên-trái')
         mtl = str(l.get('metric_label') or '').strip()
         if mtl:
             mnums = set(re.findall(r'\d+(?:[.,]\d+)?', mtl))
             if mnums and (mnums & hook_nums):
-                Er.append(f'{lid}: v2.0 luật 1 trong 2: Hook đã có số liệu {sorted(mnums & hook_nums)}, phải bỏ khối số liệu ở vùng trên-trái')
+                Er.append(f'{lid}: v2.1 luật 1 trong 2: Hook đã có số liệu {sorted(mnums & hook_nums)}, phải bỏ khối số liệu ở vùng trên-trái')
         if l.get('origin') == 'kit':
             continue  # mũi tên khóa là đường dẫn nối, không tính thêm khối nội dung riêng
+        if _acc_kind(l) in VALID_ACCESSORIES:
+            continue  # phụ kiện không tính thêm khối nội dung
         if isinstance(l.get('blocks'), list):
             n_blocks += len(l['blocks'])
         else:
@@ -433,15 +715,35 @@ def lint_v2(spec: dict, base: Path, ep: Path | None) -> tuple[list[str], list[st
             n_blocks += max(1, n_g)
     max_blk = int(v2.get('max_blocks', 4))
     if n_blocks > max_blk:
-        Er.append(f'v2.0: tổng {n_blocks} khối chữ/hình vượt trần tối đa {max_blk} khối (chống ngộp ở cỡ nhỏ 168 px)')
+        Er.append(f'v2.1: tổng {n_blocks} khối chữ/hình vượt trần tối đa {max_blk} khối (chống ngộp ở cỡ nhỏ 168 px)')
+
+    # 5. Kiểm xoay khuôn ngay trên spec nếu khai báo `pa` / `prev_pa1_layout` / `pair_layout` / lịch sử kênh
+    win = int(v2.get('rotation_window', 5))
+    max_win = int(v2.get('rotation_max_in_window', 2))
+    out_name = str(spec.get('out') or '')
+    is_pa1 = (spec.get('pa') == 1) or bool(re.match(r'^PA1\b', out_name, re.I))
+    hist = spec.get('recent_pa1_layouts')
+    if hist is None and spec.get('prev_pa1_layout'):
+        hist = [spec['prev_pa1_layout']]
+    if hist is None and is_pa1 and ep is not None:
+        hist = recent_channel_pa1_layouts(ep)
+    if is_pa1 or spec.get('pair_layout') or spec.get('prev_pa1_layout') or spec.get('recent_pa1_layouts'):
+        Er += check_layout_rotation(
+            pa1_layout=layout if (is_pa1 or spec.get('prev_pa1_layout') or spec.get('recent_pa1_layouts') or spec.get('pair_layout')) else '',
+            pa2_layout=str(spec.get('pair_layout') or ''),
+            same_layout_reason=str(spec.get('same_layout_reason') or ''),
+            recent_pa1=hist if (is_pa1 or spec.get('prev_pa1_layout') or spec.get('recent_pa1_layouts')) else None,
+            window=win,
+            max_in_window=max_win,
+        )
 
     return Er, Wn
 
 
-def segments(line: dict) -> list[dict]:
-    """Một dòng chữ thành các đoạn {text, color}: "segments" (phối vàng + trắng) hoặc text + color như cũ."""
-    segs = line.get('segments') or [{'text': line.get('text', ''), 'color': line.get('color', 'white')}]
-    return [{'text': str(s.get('text', '')), 'color': s.get('color', 'white')} for s in segs]
+def segments(line: dict, default_color: str = 'white') -> list[dict]:
+    """Một dòng chữ thành các đoạn {text, color}: "segments" (phối màu nhấn + trắng) hoặc text + color như cũ."""
+    segs = line.get('segments') or [{'text': line.get('text', ''), 'color': line.get('color', default_color)}]
+    return [{'text': str(s.get('text', '')), 'color': s.get('color', default_color)} for s in segs]
 
 
 def line_text(line: dict) -> str:
@@ -449,13 +751,15 @@ def line_text(line: dict) -> str:
 
 
 def lint_e008(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
-    """Luật mục 3.8 kiểm được bằng máy trên spec (chưa dựng)."""
+    """Luật mục 3.8 kiểm được bằng máy trên spec (chưa dựng). Tự động tương thích với Standard v2.1 (T1–T5 & thumb_brand)."""
     Er, Wn = [], []
     layers = spec.get('layers') or []
-    lines = spec.get('lines') or []
     is_v2 = v2_on(ep, spec)
+    stat_line, lines = _split_t4_lines(spec) if is_v2 else (None, list(spec.get('lines') or []))
+    layout = spec_layout(spec) if is_v2 else ''
     lang_code = str(spec.get('lang') or rz.lang() or 'de').strip().lower()
     loc = rz.thumb_locale(lang_code)
+    brand = _brand_for(spec) if is_v2 else {}
     if spec.get('quote'):
         Er.append('E008: hook là chữ IN HOA, không dùng kiểu câu nói nghiêng (quote) từ E009 (mục 3.8)')
     if len(lines) != 2:
@@ -466,22 +770,27 @@ def lint_e008(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
             low = [t for t in upper if any(c.islower() and c != 'ß' for c in t)]
             if low:
                 Er.append(f'E008: hook phải IN HOA: {low}')
-        s1, s2 = segments(lines[0]), segments(lines[1])
-        if any(s['color'] != 'white' for s in s1):
+        s1 = segments(lines[0], 'white')
+        s2 = segments(lines[1], 'accent' if is_v2 else 'white')
+        if any(str(s['color']).lower() not in ('white', '#ffffff', '#e9eef5') for s in s1):
             Er.append('E008: dòng 1 màu trắng ("white")')
-        yellow = {'yellow', 'amber', '#ffd400', '#ffc800'}
-        ice_ok = {'ice', '#8fd3ff'} if (is_v2 and str(spec.get('accent', '')).lower() == 'ice') else set()
+        if is_v2:
+            accent_flag = str(spec.get('accent') or brand.get('accent_name') or 'yellow').strip().lower()
+            yellow, ice_ok = _brand_accent_tokens(brand, True, accent_flag)
+        else:
+            yellow = {'yellow', 'amber', '#ffd400', '#ffc800'}
+            ice_ok = set()
         if not any(str(s['color']).lower() in (yellow | ice_ok) for s in s2):
-            Er.append('E008: dòng 2 phải có màu vàng rực ("yellow" #FFD400 hoặc "amber" #FFC800; được phối với trắng)')
-        if any(str(s['color']).lower() not in (yellow | ice_ok | {'white'}) for s in s2):
-            Er.append('E008: dòng 2 chỉ vàng hoặc vàng + trắng')
+            Er.append('E008: dòng 2 phải có màu vàng rực ("yellow" #FFD400 hoặc màu nhấn kênh; được phối với trắng)')
+        if any(str(s['color']).lower() not in (yellow | ice_ok | {'white', '#ffffff'}) for s in s2):
+            Er.append('E008: dòng 2 chỉ màu nhấn kênh hoặc màu nhấn + trắng')
         if int(lines[1].get('size', 0)) <= int(lines[0].get('size', 0)):
             Er.append('E008: dòng 2 phải to hơn dòng 1 (điểm nhấn)')
     graphics = [l for l in layers if l.get('role') == 'graphic']
-    if not graphics and not (is_v2 and (spec.get('no_arrow') is True or spec.get('layout') == 'clean_1in2')):
+    if not graphics and not is_v2:
         Er.append('E008: thiếu layer "graphic" (đồ họa chuyển đổi + mũi tên trắng dày bên trái-trên)')
     for l in graphics:
-        if l.get('origin') == 'kit':
+        if l.get('origin') == 'kit' or _acc_kind(l) in VALID_ACCESSORIES:
             continue
         if l.get('file') and spec_path(base, l['file']).exists():
             im = Image.open(spec_path(base, l['file']))
@@ -489,7 +798,7 @@ def lint_e008(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
                 Er.append(f'{l.get("id")}: layer graphic phải là PNG nền trong')
     for l in layers:
         if l.get('role') == 'subject':
-            if float((l.get('center') or [0.72, 0.5])[0]) < 0.55:
+            if not is_v2 and float((l.get('center') or [0.72, 0.5])[0]) < 0.55:
                 Er.append(f'{l.get("id")}: E008: chủ thể đặt bên PHẢI (center x ≥ 0.55)')
             if l.get('origin') == 'ai':
                 Wn.append(f'{l.get("id")}: E008: chuẩn là ảnh thật NASA/ESA tách nền; chủ thể AI chỉ khi đủ điều kiện mục 3.6 điểm 5.1')
@@ -502,7 +811,7 @@ def lint_e008(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
         if miss:
             Er.append(f'E008: số trên đồ họa không có trong facts.md: {", ".join(miss)}')
         Wn.append(f'E008: số trên đồ họa {nums}: phải đúng và xuất hiện trong 60 giây đầu video (không thì dùng nhãn sự vật)')
-    if graphics and not labels and not all(l.get('origin') == 'kit' for l in graphics):
+    if graphics and not labels and not all(l.get('origin') == 'kit' or _acc_kind(l) in VALID_ACCESSORIES for l in graphics):
         Wn.append('E008: layer graphic chưa khai "labels" (mốc năm / nhãn có trên đồ họa), máy không kiểm được số trên đồ họa')
     return Er, Wn
 
@@ -555,7 +864,7 @@ COLORS = {'white': (233, 238, 245), 'ice': (143, 211, 255), 'red': (255, 90, 79)
 E = rz.CFG.get('thumb_e008') or {}
 COLORS_E008 = {'white': (255, 255, 255)}  # chuẩn E008 (mục 3.8): dòng 1 trắng thuần; tập cũ giữ trắng bộ áo
 FONTS = {'eb': 'BarlowCondensed-ExtraBold.ttf', 'ebi': 'BarlowCondensed-ExtraBoldItalic.ttf'}
-ROLES = ('bg', 'ghost', 'subject', 'atmo', 'graphic')
+ROLES = ('bg', 'plate', 'ghost', 'subject', 'atmo', 'graphic', 'accessory')
 
 
 # ---------- tiện ích ----------
@@ -706,6 +1015,21 @@ def plan_problems(ep: Path, path: Path | None = None) -> list[str]:
         got = len(rival_files(ep, d))
         if got < need_r:
             out.append(f'thumb-plan.yaml: doi_thu có {got} file thumbnail đối thủ Đức, cần {need_r} (R11: tờ kiểm 168 px đặt cạnh đối thủ)')
+    if v2_on(ep) and isinstance(d.get('layouts'), dict):
+        lays = d['layouts']
+        l1 = str(lays.get('PA1') or '').strip().upper()
+        l2 = str(lays.get('PA2') or '').strip().upper()
+        for k, lv in (('PA1', l1), ('PA2', l2)):
+            if lv and lv not in VALID_LAYOUTS:
+                out.append(f'thumb-plan.yaml: layouts.{k} = {lv} không hợp lệ (chỉ {", ".join(VALID_LAYOUTS)})')
+        v2 = rz.CFG.get('thumb_v2') or {}
+        out += check_layout_rotation(
+            l1, l2,
+            same_layout_reason=str(d.get('same_layout_reason') or ''),
+            recent_pa1=recent_channel_pa1_layouts(ep),
+            window=int(v2.get('rotation_window', 5)),
+            max_in_window=int(v2.get('rotation_max_in_window', 2)),
+        )
     return out
 
 
@@ -714,14 +1038,25 @@ def lint(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
     E, Wn = [], []
     layers = spec.get('layers') or []
     roles = [l.get('role') for l in layers]
+    is_v2 = v2_on(ep, spec)
+    layout = spec_layout(spec) if is_v2 else ''
     for r in roles:
         if r not in ROLES:
             E.append(f'vai lạ "{r}" (chỉ {", ".join(ROLES)})')
-    if roles.count('bg') != 1:
-        E.append(f'cần đúng 1 layer nền (bg), có {roles.count("bg")}')
-    if not roles.count('subject'):
-        E.append('cần ít nhất 1 layer chủ thể (subject)')
-    if e008_on(ep) or v2_on(ep, spec):  # mục 3.8 & v2.0: hình mờ không bắt buộc
+    n_bg, n_plate, n_subj = roles.count('bg'), roles.count('plate'), roles.count('subject')
+    if is_v2 and n_plate > 0:
+        if n_bg > 0:
+            E.append('v2.1: đã dùng vai plate toàn khung thì không khai thêm layer bg')
+        if n_plate > 2:
+            E.append(f'v2.1: tối đa 2 layer plate (chỉ T3 Đối chiếu), đang có {n_plate}')
+        elif n_plate == 2 and layout != 'T3':
+            E.append(f'v2.1: 2 layer plate chỉ dùng cho khuôn T3 Đối chiếu (đang là {layout or "?"})')
+    else:
+        if n_bg != 1:
+            E.append(f'cần đúng 1 layer nền (bg), có {n_bg}')
+        if not n_subj:
+            E.append('cần ít nhất 1 layer chủ thể (subject)')
+    if e008_on(ep) or is_v2:  # mục 3.8 & v2.1: hình mờ không bắt buộc
         if roles.count('ghost') > 1:
             E.append(f'tối đa 1 hình mờ (ghost), có {roles.count("ghost")}')
     elif roles.count('ghost') != 1:
@@ -729,10 +1064,9 @@ def lint(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
     if not str(spec.get('scene_note', '')).strip():
         E.append('thiếu scene_note: ghi vì sao cảnh ghép không vẽ điều chưa từng xảy ra (điều kiện 3)')
     facts = (ep / 'facts.md').read_text(encoding='utf-8') if ep and (ep / 'facts.md').exists() else ''
-    is_v2 = v2_on(ep, spec)
-    origins = set(K.get('origins') or ['real', 'real_cutout', 'nasa3d', 'ai', 'code'])
+    origins = set(K.get('origins') or ['real', 'real_cutout', 'nasa3d', 'ai', 'ai_bg', 'code'])
     if is_v2:
-        origins.add('kit')
+        origins.update({'kit', 'ai_bg'})
     people_all = set(K.get('people') or [])
     people_ai = set(K.get('people_ai_ok') or ['none', 'silhouette', 'back', 'visor', 'crowd_far'])
     for l in layers:
@@ -740,7 +1074,8 @@ def lint(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
         if org not in origins:
             E.append(f'{lid}: origin "{org}" không hợp lệ ({", ".join(sorted(origins))})')
             continue
-        if org == 'kit':
+        is_code_acc = (org == 'code' and (role == 'accessory' or _acc_kind(l) in VALID_ACCESSORIES))
+        if org == 'kit' or is_code_acc:
             pass  # kiểm ở check_arrow_v2
         elif (org != 'code' or role == 'graphic') and not l.get('file'):
             E.append(f'{lid}: thiếu file')
@@ -752,13 +1087,15 @@ def lint(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
         if org in ('real', 'real_cutout', 'nasa3d'):
             if not (str(l.get('source', '')).strip() and str(l.get('license', '')).strip()):
                 E.append(f'{lid}: ảnh thật thiếu source/license (luật cứng 2)')
-        if org == 'ai':
+        if org == 'ai_bg' and role != 'bg':
+            E.append(f'{lid}: origin "ai_bg" chỉ được dùng cho layer nền (role: "bg"), không dùng cho role="{role}"')
+        if org in ('ai', 'ai_bg'):
             if not (str(l.get('prompt', '')).strip() and str(l.get('model', '')).strip()):
                 E.append(f'{lid}: layer AI thiếu prompt/model (gen ghi tự động; khai origin cho layer AI)')
             if ppl not in people_ai:
                 E.append(f'{lid}: layer AI có người dạng "{ppl}": cấm mặt người thật do AI vẽ (điều kiện 2); chỉ dáng người, bóng '
                          'lưng, kính mũ phản chiếu; mặt người lấy ảnh thật')
-            dep = l.get('depicts')
+            dep = l.get('depicts') or ('generic' if org == 'ai_bg' else None)
             if dep not in ('generic', 'event'):
                 E.append(f'{lid}: layer AI cần depicts generic (nền chung: trời sao, biển, Trái Đất) hoặc event (kèm facts)')
             if dep == 'event':
@@ -791,15 +1128,15 @@ def lint(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
                 E.append(f'{lid}: hình mờ nhoè {l.get("blur", 0)} px < {K.get("ghost_blur_min", 14)} (nhoè mạnh, không tranh với chữ)')
             if not lo <= float(l.get('opacity', 0)) <= hi:
                 E.append(f'{lid}: độ đậm hình mờ {l.get("opacity")} ngoài [{lo}, {hi}]')
-        if org == 'code' and role != 'graphic' and not any(k in l for k in ('glow', 'grain', 'tint')):
+        if org == 'code' and role not in ('graphic', 'accessory') and _acc_kind(l) not in VALID_ACCESSORIES and not any(k in l for k in ('glow', 'grain', 'tint')):
             E.append(f'{lid}: layer code cần glow, grain hoặc tint')
     sc = spec.get('scrim') or {}
     if float(sc.get('fade', 0.30)) < float(K.get('fade_min', 0.25)):
         E.append(f'gradient tối trái chuyển {sc.get("fade")} < {K.get("fade_min", 0.25)} chiều ngang (chuyển mượt, không chia cứng 2 nửa)')
-    lines = spec.get('lines') or []
-    if not lines:
+    stat_line, hook_lines = _split_t4_lines(spec) if is_v2 else (None, list(spec.get('lines') or []))
+    if not hook_lines:
         E.append('thiếu chữ (lines)')
-    nw = sum(len(line_text(l).split()) for l in lines)
+    nw = sum(len(line_text(l).split()) for l in hook_lines)
     if nw > 6:
         E.append(f'chữ {nw} từ, tối đa 6 (luật v5.2 mục 3.1 điểm 3)')
     if spec.get('label') or spec.get('corner'):
@@ -813,16 +1150,16 @@ def lint(spec: dict, base: Path, ep: Path | None) -> tuple[list, list]:
         for l in layers:
             if l.get('people') == 'face' and not str(l.get('face_note', '')).strip():
                 E.append(f'{l.get("id")}: R4 mặt người cần face_note (mặt người là chính câu chuyện, ảnh thật, nét mặt khớp lời hứa)')
-        txt = ' '.join(line_text(l) for l in lines)
-        nums = re.findall(r'\d+(?:[.,]\d+)?', txt)
+        txt_all = ' '.join(([line_text(stat_line)] if stat_line else []) + [line_text(l) for l in hook_lines])
+        nums = re.findall(r'\d+(?:[.,]\d+)?', txt_all)
         if len(nums) > int(P58.get('thumb_numbers_max', 1)):
             E.append(f'R5: {len(nums)} con số trên thumbnail {nums}; tối đa 1')
         elif nums and not str(spec.get('number_note', '')).strip():
             Wn.append('R5: có con số trên thumbnail: khai number_note vì sao con số là điều lạ')
         tone_list = (rz.CFG.get('pack_v58') or {}).get('thumb_tone_warn', P58.get('thumb_tone_warn', []))
-        tone = [w for w in re.findall(r'[a-zäöüß]+', txt.lower()) if w in tone_list or w.startswith(('tödlich', 'schock'))]
-        if is_v2 and HARDWARE_DEAD_PAT.search(txt):
-            # v2.0: chấp nhận cách diễn đạt tự nhiên mạnh cho sự cố thiết bị thật (vd "FUEL CELLS DEAD"), không phải chết chóc con người
+        tone = [w for w in re.findall(r'[a-zäöüß]+', txt_all.lower()) if w in tone_list or w.startswith(('tödlich', 'schock'))]
+        if is_v2 and HARDWARE_DEAD_PAT.search(txt_all):
+            # v2.1: chấp nhận cách diễn đạt tự nhiên mạnh cho sự cố thiết bị thật (vd "FUEL CELLS DEAD"), không phải chết chóc con người
             tone = [w for w in tone if w != 'dead']
         if tone:
             Wn.append(f'R2a: tông sốc/chết chóc {sorted(set(tone))}: ưu tiên điều lạ có thật; GPT soi tông')
@@ -860,11 +1197,132 @@ def devices_sheet(img: Image.Image, rivals: list[Path], out: Path) -> Path:
 
 
 # ---------- ghép ----------
-def scrim_mask(sc: dict) -> Image.Image:
+def scrim_mask(sc: dict, text_zone: str = 'bl') -> Image.Image:
+    """Lớp tối bảo vệ chữ đi theo text_zone (bl | tl | bc; mặc định left/bl tương thích ngược)."""
     solid, fade, alpha = float(sc.get('solid', 0.30)), float(sc.get('fade', 0.32)), int(sc.get('alpha', 235))
+    mode = str(sc.get('mode') or ('left' if text_zone == 'bl' else text_zone)).strip().lower()
+    if mode == 'tl':
+        yy, xx = np.mgrid[0:H, 0:W]
+        fx = 1.0 - smooth((xx / W - solid) / max(0.05, fade))
+        fy = 1.0 - smooth((yy / H - 0.36) / 0.36)
+        m = np.clip(fx * (0.45 + 0.55 * fy), 0.0, 1.0) * alpha
+        return Image.fromarray(m.astype(np.uint8), 'L')
+    if mode == 'bc':
+        yy = np.arange(H, dtype=np.float64) / H
+        fy = smooth((yy - (1.0 - solid - fade)) / max(0.05, fade)) * alpha
+        return Image.fromarray(np.tile(fy[:, None].astype(np.uint8), (1, W)), 'L')
+    if mode == 'bl':
+        yy, xx = np.mgrid[0:H, 0:W]
+        fx = 1.0 - smooth((xx / W - solid) / max(0.05, fade))
+        fy = smooth((yy / H - 0.25) / 0.45)
+        m = np.clip(fx * (0.45 + 0.55 * fy), 0.0, 1.0) * alpha
+        return Image.fromarray(m.astype(np.uint8), 'L')
     x = np.arange(W, dtype=np.float64)
     col = alpha * (1 - smooth((x - W * solid) / max(1.0, W * fade)))
     return Image.fromarray(np.tile(col.astype(np.uint8), (H, 1)), 'L')
+
+
+def load_plate(l: dict, base: Path) -> Image.Image:
+    """Nạp ảnh thật toàn khung (vai `plate`, hỗ trợ crop [x0,y0,x1,y1] theo phân số hoặc px, chỉ dùng LANCZOS)."""
+    im = Image.open(spec_path(base, l['file'])).convert('RGB')
+    cb = l.get('crop')
+    if cb and len(cb) == 4:
+        x0, y0, x1, y1 = [float(v) for v in cb]
+        if max(abs(x0), abs(y0), abs(x1), abs(y1)) <= 1.01:
+            box = (int(round(x0 * im.width)), int(round(y0 * im.height)), int(round(x1 * im.width)), int(round(y1 * im.height)))
+        else:
+            box = (int(round(x0)), int(round(y0)), int(round(x1)), int(round(y1)))
+        im = im.crop((max(0, box[0]), max(0, box[1]), min(im.width, box[2]), min(im.height, box[3])))
+    return grade(cover(im, (W, H), l.get('focus', [0.5, 0.5])), l.get('grade'))
+
+
+def blend_t3_plates(left_im: Image.Image, right_im: Image.Image, split_x: float = 0.50, band: float = 0.20) -> Image.Image:
+    """v2.1 T3 Đối chiếu: ghép mượt 2 ảnh thật qua dải chuyển 15-25% chiều ngang (không tạo vạch cắt cứng 1 px)."""
+    x = np.arange(W, dtype=np.float64) / W
+    t = smooth((x - (split_x - band / 2.0)) / max(0.05, band))
+    a = np.asarray(left_im.convert('RGB'), dtype=np.float64)
+    b = np.asarray(right_im.convert('RGB'), dtype=np.float64)
+    out = a * (1.0 - t[None, :, None]) + b * t[None, :, None]
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8), 'RGB')
+
+
+def apply_spot(canvas: Image.Image, l: dict) -> Image.Image:
+    """v2.1 phụ kiện `spot`: giảm sáng có hướng (light falloff) quanh điểm chú ý [cx, cy]."""
+    cx, cy = l.get('center', [0.68, 0.45])
+    r = float(l.get('radius', 0.34))
+    strength = float(l.get('strength', 0.55))
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.sqrt(((xx / W - cx) / max(0.05, r)) ** 2 + ((yy / H - cy) / max(0.05, r * (W / H))) ** 2)
+    dark = smooth(np.clip(d - 0.55, 0.0, 1.5) / 1.1) * strength
+    arr = np.asarray(canvas.convert('RGB'), dtype=np.float64) * (1.0 - dark[..., None])
+    return Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGB')
+
+
+def apply_isolate(canvas: Image.Image, l: dict) -> Image.Image:
+    """v2.1 phụ kiện `isolate`: cô lập màu — giảm bão hòa vùng xung quanh, giữ nguyên màu thật tại điểm lạ [cx, cy]."""
+    cx, cy = l.get('center', [0.68, 0.45])
+    r = float(l.get('radius', 0.24))
+    desat = float(l.get('desaturate', 0.80))
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.sqrt(((xx - cx * W) / max(1.0, r * W)) ** 2 + ((yy - cy * H) / max(1.0, r * W)) ** 2)
+    keep = 1.0 - smooth(np.clip(d - 0.5, 0.0, 1.0))
+    arr = np.asarray(canvas.convert('RGB'), dtype=np.float64)
+    gray = (arr[..., 0] * 0.299 + arr[..., 1] * 0.587 + arr[..., 2] * 0.114)[..., None]
+    w_gray = (1.0 - keep)[..., None] * desat
+    out = arr * (1.0 - w_gray) + gray * w_gray
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8), 'RGB')
+
+
+def draw_focus_bracket(canvas: Image.Image, l: dict, brand: dict) -> Image.Image:
+    """v2.1 phụ kiện `focus-bracket` (T2 Bằng chứng): khung 4 góc kỹ thuật kiểu NASA + nhãn đo xa tùy chọn (0 mũi tên)."""
+    cx_f, cy_f = l.get('center', [0.72, 0.34])
+    cx = int(round(cx_f * W)) if cx_f <= 1.01 else int(round(cx_f))
+    cy = int(round(cy_f * H)) if cy_f <= 1.01 else int(round(cy_f))
+    sz = l.get('size', [160, 160])
+    bw = int(round(sz[0] * W)) if float(sz[0]) <= 1.01 else int(round(float(sz[0])))
+    bh = int(round(sz[1] * H)) if float(sz[1]) <= 1.01 else int(round(float(sz[1])))
+    arm = int(l.get('arm', max(18, min(36, min(bw, bh) // 5))))
+    thick = int(l.get('thickness', 5))
+    col_raw = l.get('color') or brand.get('accessory_color') or brand.get('accent_color') or '#FFD400'
+    col = hexrgb(col_raw)
+    x0, y0 = max(12, cx - bw // 2), max(12, cy - bh // 2)
+    x1, y1 = min(W - 12, cx + bw // 2), min(H - 12, cy + bh // 2)
+
+    def _corners(draw, rgba_c, w_px, dx=0, dy=0):
+        draw.line([(x0 + dx, y0 + arm + dy), (x0 + dx, y0 + dy), (x0 + arm + dx, y0 + dy)], fill=rgba_c, width=w_px, joint='miter')
+        draw.line([(x1 - arm + dx, y0 + dy), (x1 + dx, y0 + dy), (x1 + dx, y0 + arm + dy)], fill=rgba_c, width=w_px, joint='miter')
+        draw.line([(x0 + dx, y1 - arm + dy), (x0 + dx, y1 + dy), (x0 + arm + dx, y1 + dy)], fill=rgba_c, width=w_px, joint='miter')
+        draw.line([(x1 - arm + dx, y1 + dy), (x1 + dx, y1 + dy), (x1 + dx, y1 - arm + dy)], fill=rgba_c, width=w_px, joint='miter')
+
+    out = canvas.convert('RGBA')
+    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    _corners(ImageDraw.Draw(sh), (0, 0, 0, 230), thick + 4, 0, 2)
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4.0)))
+    fg = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    df = ImageDraw.Draw(fg)
+    _corners(df, (*col, 255), thick)
+    tick = 8
+    df.line([(cx, max(4, y0 - 6)), (cx, max(2, y0 - 6 - tick))], fill=(255, 255, 255, 220), width=2)
+    df.line([(cx, min(H - 4, y1 + 6)), (cx, min(H - 2, y1 + 6 + tick))], fill=(255, 255, 255, 220), width=2)
+    df.line([(max(4, x0 - 6), cy), (max(2, x0 - 6 - tick), cy)], fill=(255, 255, 255, 220), width=2)
+    df.line([(min(W - 4, x1 + 6), cy), (min(W - 2, x1 + 6 + tick), cy)], fill=(255, 255, 255, 220), width=2)
+    tag = str(l.get('tag') or l.get('left_tag') or '').strip()
+    if tag:
+        f_tag = font('eb', 26)
+        tbb = df.textbbox((0, 0), tag, font=f_tag)
+        tw, th = tbb[2] - tbb[0], tbb[3] - tbb[1]
+        px, py = 12, 6
+        bx1 = max(tw + px * 2 + 12, x0 - 16)
+        bx0 = bx1 - tw - px * 2
+        by0 = max(12, y0 + 2)
+        by1 = by0 + th + py * 2
+        df.rounded_rectangle([bx0, by0, bx1, by1], radius=4, fill=(6, 11, 20, 215), outline=(*col, 235), width=2)
+        df.text((bx0 + px - tbb[0], by0 + py - tbb[1]), tag, font=f_tag, fill=(255, 255, 255, 255))
+        mid_y = (by0 + by1) // 2
+        if bx1 + 2 < x0 - 2:
+            df.line([(bx1 + 2, mid_y), (x0 - 3, mid_y)], fill=(*col, 210), width=2)
+    out.alpha_composite(fg)
+    return out.convert('RGB')
 
 
 def glow_layer(g: dict) -> tuple[Image.Image, Image.Image]:
@@ -948,49 +1406,94 @@ def place_ghost(canvas: Image.Image, l: dict, base: Path) -> Image.Image:
     return out
 
 
-def draw_text(img: Image.Image, spec: dict, e008=False) -> tuple[Image.Image, list]:
+def draw_text(img: Image.Image, spec: dict, e008=False, brand: dict | None = None, text_zone: str = 'bl') -> tuple[Image.Image, list]:
     o = img.convert('RGBA')
-    outline = bool(spec.get('stroke', e008)) or e008   # chuẩn E008: viền đen + bóng đổ chắc, đọc được ở 168 px
-    pal = COLORS_E008 if e008 else {}
-    fill = lambda c: pal.get(c) or hexrgb(c)  # noqa: E731
+    outline = bool(spec.get('stroke', e008)) or e008   # chuẩn E008/v2.1: viền đen + bóng đổ chắc, đọc được ở 168 px
+    b = brand or {}
+    pal = dict(COLORS_E008 if e008 else {})
+    if b:
+        pal['white'] = hexrgb(b.get('line1_color', '#FFFFFF'))
+        pal['accent'] = hexrgb(b.get('accent_color', '#FFD400'))
+        pal['ice'] = hexrgb(b.get('ice_color', '#8FD3FF'))
+    fill = lambda c: pal.get(str(c).lower()) or pal.get(c) or hexrgb(c)  # noqa: E731
     fkey = 'ebi' if spec.get('quote') else 'eb'
     lang_code = str(spec.get('lang') or rz.lang() or 'de').strip().lower()
-    lines = spec['lines']
-    total = sum(int(l['size']) for l in lines)
-    y = int(spec.get('text_y', max(90, (H - total) // 2 - 20)))
-    placed, boxes = [], []
+    is_v2_spec = bool(b)
+    stat_line, hook_lines = _split_t4_lines(spec) if is_v2_spec else (None, list(spec['lines']))
+    render_items = []
+    if stat_line:
+        render_items.append((stat_line, True, 'white'))
+    for idx, l in enumerate(hook_lines):
+        render_items.append((l, False, 'accent' if (is_v2_spec and idx == 1) else 'white'))
+
+    stroke_ratio = float(spec.get('stroke_ratio') or b.get('stroke_ratio') or E.get('stroke', 0.06))
     d = ImageDraw.Draw(o, 'RGBA')
-    for l in lines:
+    measured = []
+    for l, is_stat, def_col in render_items:
         size = int(l['size'])
         f = font(fkey, size, lang_code=lang_code)
-        x = int(spec.get('text_x', 56))
-        sw = max(3, round(size * float(E.get('stroke', 0.06)))) if outline else 0
-        full = line_text(l)
+        sw = int(l['stroke']) if l.get('stroke') else (max(3, round(size * stroke_ratio)) if outline else 0)
+        segs = segments(l, def_col)
+        full = ''.join(s['text'] for s in segs)
+        bb0 = d.textbbox((0, 0), full, font=f, stroke_width=sw)
+        adv_h = d.textbbox((0, 0), full, font=f)[3]
+        gap = int(l.get('gap_after', 22 if is_stat else spec.get('line_gap', 0)))
+        measured.append((l, is_stat, f, sw, segs, full, bb0, adv_h, gap))
+
+    total_h = sum(m[7] for m in measured) + sum(m[8] for m in measured[:-1])
+    if 'text_y' in spec:
+        y = int(spec['text_y'])
+    elif text_zone == 'tl':
+        y = 44
+    elif text_zone in ('bl', 'bc') and is_v2_spec:
+        y = max(36, H - 46 - total_h)
+    else:
+        y = max(90, (H - sum(int(m[0]['size']) for m in measured)) // 2 - 20)
+
+    cw, _ch = K.get('corner') or [220, 90]
+    placed, boxes = [], []
+    for l, is_stat, f, sw, segs, full, bb0, adv_h, gap in measured:
+        lw = bb0[2] - bb0[0]
+        if 'x' in l:
+            x = int(l['x'])
+        elif 'text_x' in spec:
+            x = int(spec['text_x'])
+        elif text_zone == 'bc':
+            x = max(40, min(W - cw - lw - 12, (W - lw) // 2))
+        else:
+            x = 52
         bb = d.textbbox((x, y), full, font=f, stroke_width=sw)
-        placed.append((x, y, f, sw, segments(l)))
-        segs = segments(l)
-        color = next((s['color'] for s in segs if s['color'] != 'white'), segs[0]['color'])
-        boxes.append({'text': full, 'color': color, 'rgbs': [fill(s['color']) for s in segs], 'box': [int(v) for v in bb]})
-        y += d.textbbox((0, 0), full, font=f)[3] + int(spec.get('line_gap', 0))
+        placed.append((x, y, f, sw, segs, l.get('glow')))
+        color = next((s['color'] for s in segs if str(s['color']).lower() != 'white'), segs[0]['color'])
+        boxes.append({'text': full, 'color': color, 'rgbs': [fill(s['color']) for s in segs],
+                      'box': [int(v) for v in bb], 'is_stat': is_stat})
+        y += adv_h + gap
     if outline:  # bóng đổ mềm dưới cả khối chữ
         sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         ds = ImageDraw.Draw(sh)
-        for x, ly, f, sw, segs in placed:
+        for x, ly, f, sw, segs, _gl in placed:
             ds.text((x + 4, ly + 6), ''.join(s['text'] for s in segs), font=f, fill=(0, 0, 0, 200), stroke_width=sw,
                     stroke_fill=(0, 0, 0, 200))
         o.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)))
+        for x, ly, f, sw, segs, gl in placed:
+            if gl:
+                gc = hexrgb(gl)
+                gl_im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+                ImageDraw.Draw(gl_im).text((x, ly), ''.join(s['text'] for s in segs), font=f, fill=(*gc, 105))
+                o.alpha_composite(gl_im.filter(ImageFilter.GaussianBlur(14)))
         d = ImageDraw.Draw(o, 'RGBA')
-    for x, ly, f, sw, segs in placed:
+    stroke_col = hexrgb(b.get('stroke_color', '#000000')) if b else (0, 0, 0)
+    for x, ly, f, sw, segs, _gl in placed:
         done = ''
         for s in segs:
             d.text((x + d.textlength(done, font=f), ly), s['text'], font=f, fill=fill(s['color']), stroke_width=sw,
-                   stroke_fill=(0, 0, 0))
+                   stroke_fill=stroke_col)
             done += s['text']
     return o.convert('RGB'), boxes
 
 
-def checks(pre: Image.Image, stage: Image.Image, boxes: list, spec: dict) -> tuple[dict, list]:
-    """Kiểm tương phản vùng chữ, độ êm/tối nền dưới chữ, bước nhảy gradient, góc dưới phải."""
+def checks(pre: Image.Image, stage: Image.Image, boxes: list, spec: dict, is_v2: bool = False) -> tuple[dict, list]:
+    """Kiểm tương phản vùng chữ (đi theo hộp chữ ở bl/tl/bc), độ êm/tối nền dưới chữ, bước nhảy gradient (nới dải chuyển cho T3), góc dưới phải."""
     arr = np.asarray(pre)
     Y = luma(arr)
     E, rows = [], []
@@ -1013,13 +1516,23 @@ def checks(pre: Image.Image, stage: Image.Image, boxes: list, spec: dict) -> tup
             E.append(f'"{b["text"]}": nền dưới chữ chưa đủ tối ({row["bg_mean"]} > {K.get("left_luma_max", 0.22)})')
     col = luma(np.asarray(stage)).mean(axis=0)
     jump = float(np.abs(col[8:] - col[:-8]).max())
-    if jump > float(K.get('seam_max', 0.05)):
+    jump_1px = float(np.abs(col[1:] - col[:-1]).max())
+    layout = spec_layout(spec) if is_v2 else ''
+    v2 = rz.CFG.get('thumb_v2') or {}
+    if layout == 'T3':
+        smax_t3 = float(v2.get('seam_max_t3', 0.14))
+        hard1 = float(v2.get('hard_seam_1px_max', 0.12))
+        if jump_1px > hard1:
+            E.append(f'v2.1 T3: vạch cắt cứng 1 px (chênh cột kề {jump_1px:.3f} > {hard1}); phải chuyển mượt trong dải 15-25%')
+        elif jump > smax_t3:
+            E.append(f'v2.1 T3: dải chuyển có bước nhảy độ sáng {jump:.3f} > {smax_t3} (chưa đủ mượt)')
+    elif jump > float(K.get('seam_max', 0.05)):
         E.append(f'gradient có bước nhảy độ sáng {jump:.3f} > {K.get("seam_max", 0.05)} (thấy ranh, chia 2 nửa)')
     cw, ch = K.get('corner') or [220, 90]
     hit = [b['text'] for b in boxes if b['box'][2] > W - cw and b['box'][3] > H - ch]
     if hit:
         E.append(f'chữ lấn góc dưới phải {cw}×{ch} (nhãn thời lượng): {", ".join(hit)}')
-    return {'text': rows, 'seam_jump': round(jump, 3)}, E
+    return {'text': rows, 'seam_jump': round(jump, 3), 'seam_jump_1px': round(jump_1px, 3)}, E
 
 
 def render(spec_file: Path, lint_only=False) -> dict:
@@ -1027,19 +1540,34 @@ def render(spec_file: Path, lint_only=False) -> dict:
     base = spec_file.parent
     ep = ep_of(spec)
     E, Wn = lint(spec, base, ep)
+    is_v2 = v2_on(ep, spec)
+    layout = spec_layout(spec) if is_v2 else ''
+    brand = _brand_for(spec) if is_v2 else None
+    text_zone = str(spec.get('text_zone') or (brand or {}).get('text_zone_default') or 'bl').strip().lower()
     rep = {'spec': spec_file.name, 'episode': spec.get('episode'), 'ts': rz.now(), 'errors': E, 'warnings': Wn}
-    if lint_only or any(e.startswith(('cần đúng 1 layer nền', 'cần ít nhất 1 layer chủ thể')) or 'không có file' in e for e in E):
+    if is_v2:
+        rep['layout'] = layout
+        rep['text_zone'] = text_zone
+        rep['brand'] = {k: brand[k] for k in ('channel_id', 'accent_color', 'accent_name', 'ice_color', 'accessory_color', 'text_zone_default') if k in brand}
+    if lint_only or any(e.startswith(('cần đúng 1 layer nền', 'cần ít nhất 1 layer chủ thể')) or 'không có file' in e or 'thiếu file' in e for e in E):
         rep['ok'] = False if E else None
         return rep
     L = {r: [l for l in spec['layers'] if l.get('role') == r] for r in ROLES}
-    is_v2 = v2_on(ep, spec)
-    bgl = L['bg'][0]
-    canvas = grade(cover(Image.open(spec_path(base, bgl['file'])).convert('RGB'), (W, H), bgl.get('focus', [0.5, 0.5])), bgl.get('grade'))
+    if L['plate']:
+        if layout == 'T3' and len(L['plate']) >= 2:
+            left_p = load_plate(L['plate'][0], base)
+            right_p = load_plate(L['plate'][1], base)
+            canvas = blend_t3_plates(left_p, right_p, float(spec.get('split_x', 0.50)), float(spec.get('transition_band', 0.20)))
+        else:
+            canvas = load_plate(L['plate'][0], base)
+    else:
+        bgl = L['bg'][0]
+        canvas = grade(cover(Image.open(spec_path(base, bgl['file'])).convert('RGB'), (W, H), bgl.get('focus', [0.5, 0.5])), bgl.get('grade'))
     bg_metrics, E_bg = check_bg_texture_v2(canvas) if is_v2 else ({}, [])
     for l in L['atmo']:
         if l.get('under'):
             canvas = apply_atmo(canvas, l, base)
-    canvas = Image.composite(Image.new('RGB', (W, H), BG), canvas, scrim_mask(spec.get('scrim') or {}))
+    canvas = Image.composite(Image.new('RGB', (W, H), BG), canvas, scrim_mask(spec.get('scrim') or {}, text_zone if is_v2 else 'bl'))
     for l in L['ghost']:
         canvas = place_ghost(canvas, l, base)
     stage = canvas.copy()  # nền + gradient + hình mờ: đo bước nhảy (chia 2 nửa)
@@ -1047,8 +1575,22 @@ def render(spec_file: Path, lint_only=False) -> dict:
         canvas = place_subject(canvas, l, base)
     for l in L['atmo']:
         if not l.get('under'):
-            canvas = apply_atmo(canvas, l, base)
-    for l in L['graphic']:  # đồ họa chuyển đổi + mũi tên (PNG nền trong), trên cùng, dưới chữ
+            ak = _acc_kind(l)
+            if ak == 'spot':
+                canvas = apply_spot(canvas, l)
+            elif ak == 'isolate':
+                canvas = apply_isolate(canvas, l)
+            else:
+                canvas = apply_atmo(canvas, l, base)
+    for l in L['accessory']:
+        ak = _acc_kind(l)
+        if ak == 'spot':
+            canvas = apply_spot(canvas, l)
+        elif ak == 'isolate':
+            canvas = apply_isolate(canvas, l)
+        elif ak == 'focus-bracket':
+            canvas = draw_focus_bracket(canvas, l, brand or _brand_for(spec))
+    for l in L['graphic']:  # đồ họa chuyển đổi + mũi tên khóa thumb-kit (PNG nền trong), trên cùng, dưới chữ
         if l.get('origin') == 'kit':
             ok_k, _, kfp = verify_kit_arrow(str(l.get('kit_id') or l.get('arrow_kit') or ''))
             if ok_k and kfp:
@@ -1063,14 +1605,32 @@ def render(spec_file: Path, lint_only=False) -> dict:
                 layer_k.paste(ar, (int(cx * W - w / 2), int(cy * H - h / 2)), ar)
                 canvas = Image.alpha_composite(canvas.convert('RGBA'), layer_k).convert('RGB')
             continue
+        ak = _acc_kind(l)
+        if ak == 'focus-bracket':
+            canvas = draw_focus_bracket(canvas, l, brand or _brand_for(spec))
+            continue
         g = cover(Image.open(spec_path(base, l['file'])).convert('RGBA'), (W, H), l.get('focus', [0.5, 0.5]))
         canvas = Image.alpha_composite(canvas.convert('RGBA'), g).convert('RGB')
     pre = canvas
-    img, boxes = draw_text(pre, spec, e008_on(ep) or is_v2)
-    m, E2 = checks(pre, stage, boxes, spec)
+    img, boxes = draw_text(pre, spec, e008_on(ep) or is_v2, brand=brand, text_zone=text_zone if is_v2 else 'bl')
+    m, E2 = checks(pre, stage, boxes, spec, is_v2=is_v2)
     m.update(bg_metrics)
     E2 = E_bg + E2
-    if e008_on(ep) or is_v2:
+    if is_v2:
+        if layout == 'T4':
+            for l in L['subject']:
+                Wn += subject_geometry(l, base)
+        hook_boxes = [b for b in boxes if not b.get('is_stat')]
+        if text_zone == 'bl':
+            if any(b['box'][0] > W * 0.12 or b['box'][1] < H * 0.35 for b in hook_boxes):
+                E2.append('v2.1: text_zone "bl" yêu cầu hook ở góc DƯỚI-TRÁI (mép trái ≤ 12% chiều ngang, bắt đầu dưới 35% chiều cao)')
+        elif text_zone == 'tl':
+            if any(b['box'][0] > W * 0.12 or b['box'][3] > H * 0.65 for b in hook_boxes):
+                E2.append('v2.1: text_zone "tl" yêu cầu hook ở góc TRÊN-TRÁI (mép trái ≤ 12% chiều ngang, kết thúc trên 65% chiều cao)')
+        elif text_zone == 'bc':
+            if any(b['box'][1] < H * 0.40 for b in hook_boxes):
+                E2.append('v2.1: text_zone "bc" yêu cầu hook ở dải DƯỚI-GIỮA (bắt đầu dưới 40% chiều cao)')
+    elif e008_on(ep):
         for l in L['subject']:
             Wn += subject_geometry(l, base)
         if any(b['box'][0] > W * 0.10 or b['box'][1] < H * 0.45 for b in boxes):
@@ -1092,12 +1652,17 @@ def render(spec_file: Path, lint_only=False) -> dict:
         if len(rv) < int(P58.get('devices_rivals', 5)):
             E2.append(f'R11: tờ đa thiết bị chỉ có {len(rv)} thumbnail đối thủ Đức, cần {P58.get("devices_rivals", 5)} (thumb-plan.yaml doi_thu)')
     rep['errors'] = E + E2
+    stat_line_out, hook_lines_out = _split_t4_lines(spec) if is_v2 else (None, list(spec['lines']))
     rep.update(out=out.name, sha=sha(out), metrics=m, ok=not (E + E2),
                layers=[{k: v for k, v in l.items() if k in ('id', 'role', 'origin', 'file', 'source', 'license', 'model', 'tool', 'prompt',
                                                              'refs', 'depicts', 'facts', 'people', 'review_ok', 'real_search', 'runner', 'labels',
-                                                             'arrow_kit', 'kit_id', 'portrait_approved')}
+                                                             'arrow_kit', 'kit_id', 'arrow_reason', 'kind', 'upscale', 'crop', 'portrait_approved')}
                        | ({'sha': sha(spec_path(base, l['file']))} if l.get('file') else {}) for l in spec['layers']],
-               scene_note=spec.get('scene_note'), lines=[line_text(l) for l in spec['lines']])
+               scene_note=spec.get('scene_note'), lines=[line_text(l) for l in hook_lines_out])
+    if stat_line_out:
+        rep['stat'] = line_text(stat_line_out)
+    if spec.get('same_layout_reason'):
+        rep['same_layout_reason'] = spec['same_layout_reason']
     out.with_name(out.stem + '-layers.json').write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding='utf-8')
     return rep
 
@@ -1116,14 +1681,31 @@ def report_for(ep: Path, img: Path) -> dict | None:
 
 
 def offer_problems(ep: Path, imgs: list) -> list[str]:
-    """Điều kiện thumb-offer của luật ghép layer (v5.7 mục 3.6): phiếu plan đạt; mỗi phương án có báo cáo ghép layer ĐẠT đúng bản."""
+    """Điều kiện thumb-offer của luật ghép layer (v5.7 mục 3.6 + v2.1 xoay khuôn): phiếu plan đạt; mỗi phương án có báo cáo ĐẠT;
+    v2.1: kiểm PA1 != PA2 về khuôn (trừ same_layout_reason) và PA1 không lặp tập liền trước cùng kênh."""
     out = [f'plan: {x}' for x in plan_problems(ep)]
+    reps = []
     for i, p in enumerate(imgs, 1):
         r = report_for(ep, p)
+        reps.append(r)
         if not r:
             out.append(f'P{i} {p.name}: không có báo cáo ghép layer khớp mã băm (dựng bằng thumb_layers.py render)')
         elif not r.get('ok'):
             out.append(f'P{i} {p.name}: báo cáo ghép layer còn lỗi: ' + '; '.join(r.get('errors') or []))
+    if v2_on(ep) and len(reps) >= 2 and reps[0] and reps[1]:
+        l1 = str(reps[0].get('layout') or '').strip().upper()
+        l2 = str(reps[1].get('layout') or '').strip().upper()
+        plan_p = ep / 'goi-dang' / 'thumb-plan.yaml'
+        plan_d = (rz.load_yaml(plan_p) or {}) if plan_p.exists() else {}
+        reason = str(reps[0].get('same_layout_reason') or reps[1].get('same_layout_reason') or plan_d.get('same_layout_reason') or '')
+        v2 = rz.CFG.get('thumb_v2') or {}
+        out += check_layout_rotation(
+            l1, l2,
+            same_layout_reason=reason,
+            recent_pa1=recent_channel_pa1_layouts(ep),
+            window=int(v2.get('rotation_window', 5)),
+            max_in_window=int(v2.get('rotation_max_in_window', 2)),
+        )
     return out
 
 
@@ -1150,8 +1732,8 @@ def gen(spec_file: Path, lid: str, runner: str, no_log=False) -> dict:
     l = next((x for x in spec['layers'] if x.get('id') == lid), None)
     if not l:
         raise SystemExit(f'không có layer {lid}')
-    if l.get('origin') != 'ai' or not l.get('prompt'):
-        raise SystemExit(f'{lid}: chỉ tạo layer origin ai có prompt (ảnh thật cắt nền dùng lệnh cutout)')
+    if l.get('origin') not in ('ai', 'ai_bg') or not l.get('prompt'):
+        raise SystemExit(f'{lid}: chỉ tạo layer origin ai / ai_bg có prompt (ảnh thật cắt nền dùng lệnh cutout)')
     if l.get('people', 'none') not in set(K.get('people_ai_ok') or []):
         raise SystemExit(f'{lid}: layer AI không được có mặt người (điều kiện 2)')
     if l.get('role') == 'subject' and not l.get('refs'):

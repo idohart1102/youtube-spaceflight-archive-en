@@ -1,7 +1,8 @@
-# Thư viện tài sản khóa cho Thumbnail — Space Studio Thumbnail Standard v2.0
+# Thư viện tài sản khóa cho Thumbnail — Space Studio Thumbnail Standard v2.1
 # Đồng bộ tự động sang <channel>/core/assets/thumb-kit/ qua core_sync.py.
-# Máy kiểm tự động (thumb_layers.py) đối chiếu SHA256 của mũi tên và thông số preset trong file này.
-version: "2.0"
+# Máy kiểm tự động (thumb_layers.py) đối chiếu SHA256 của mũi tên và thông số phụ kiện/preset trong file này.
+# Từ v2.1: mũi tên cong hạ xuống PHỤ KIỆN TÙY CHỌN (mặc định KHÔNG mũi tên, tổng phụ kiện <= 1).
+version: "2.1"
 
 arrows:
   arrow-arc-right-down:
@@ -11,7 +12,7 @@ arrows:
     height: 167
     direction: right-down
     curved: true
-    use_for: "Vòng cung mượt chuẩn E009 PA1 / E001 EN PA1: quét từ vật phụ bên trái-trên sang chủ thể lớn bên phải"
+    use_for: "Phụ kiện tùy chọn (cần arrow_reason): vòng cung mượt quét từ vật phụ bên trái-trên sang chủ thể lớn bên phải"
   arrow-arc-up-right:
     file: arrows/arrow-arc-up-right.png
     sha256: b11c6822971612280bc902699705f92347c127a97478f6ce9c368b5a13c7d80d
@@ -19,7 +20,7 @@ arrows:
     height: 170
     direction: up-right
     curved: true
-    use_for: "Vòng cung gọn chuẩn E009 PA2: đi từ sơ đồ quỹ đạo lên và uốn sang phải vào mốc số liệu"
+    use_for: "Phụ kiện tùy chọn (cần arrow_reason): vòng cung gọn đi từ sơ đồ quỹ đạo lên và uốn sang phải vào mốc số liệu"
   arrow-arc-down-right:
     file: arrows/arrow-arc-down-right.png
     sha256: 02bce5d54f26bfde36f11f830dfe2df727733c4e15328084c2aaf6aa1e388d44
@@ -27,7 +28,7 @@ arrows:
     height: 149
     direction: down-right
     curved: true
-    use_for: "Vòng cung võng nhẹ từ trên-trái vòng xuống rồi hướng sang phải vào chủ thể"
+    use_for: "Phụ kiện tùy chọn (cần arrow_reason): vòng cung võng nhẹ từ trên-trái vòng xuống rồi hướng sang phải"
   arrow-arc-short-right:
     file: arrows/arrow-arc-short-right.png
     sha256: f38edddd5193313e93509ba6b1a9dceec14a82e369b1aeb3bad890488870a261
@@ -35,7 +36,7 @@ arrows:
     height: 108
     direction: short-right
     curved: true
-    use_for: "Vòng cung ngắn thanh thoát cho khoảng cách hẹp giữa vật phụ và số liệu/chủ thể"
+    use_for: "Phụ kiện tùy chọn (cần arrow_reason): vòng cung ngắn thanh thoát cho khoảng cách hẹp giữa vật phụ và số liệu/chủ thể"
   arrow-arc-wide-sweep:
     file: arrows/arrow-arc-wide-sweep.png
     sha256: fd4b621d0f973d673ecde5021cd06881a2c706f4e06e4ac8deed0c0e5cdc20a2
@@ -43,28 +44,61 @@ arrows:
     height: 159
     direction: wide-sweep
     curved: true
-    use_for: "Vòng cung rộng cho bố cục chủ thể đặt sát mép phải, dẫn mắt mạnh xuyên vùng giữa"
+    use_for: "Phụ kiện tùy chọn (cần arrow_reason): vòng cung rộng dẫn mắt mạnh khi có quan hệ quỹ đạo/va chạm thật"
+
+accessories:
+  max_per_thumbnail: 1
+  default_arrows: 0
+  types:
+    focus-bracket:
+      role: accessory
+      origin: code
+      use_for: "Khung 4 góc kỹ thuật kiểu phim tài liệu NASA (khuôn T2 Bằng chứng), đọc màu từ thumb_brand.accessory_color"
+      allowed_layouts: ["T2"]
+    spot:
+      role: accessory
+      origin: code
+      use_for: "Giảm sáng có hướng (light falloff) dẫn mắt về điểm lạ mà không thêm đồ họa"
+      allowed_layouts: ["T1", "T2"]
+    isolate:
+      role: accessory
+      origin: code
+      use_for: "Cô lập màu (giảm bão hòa xung quanh, giữ nguyên màu thật tại điểm lạ)"
+      allowed_layouts: ["T2"]
+    arrow:
+      role: graphic
+      origin: kit
+      requires: arrow_reason
+      use_for: "Mũi tên cong khóa SHA256 trong arrows; chỉ bật khi có quan hệ quỹ đạo / biến đổi A->B thật trong facts.md"
+      allowed_layouts: ["T1", "T3", "T4"]
 
 backgrounds:
   starfield-milkyway-warm:
-    description: "Nền Dải Ngân Hà / tinh vân ấm nhẹ (kiểu E009 PA1: NASA/JPL Spitzer/Hubble starfield + tối nhẹ góc trái-dưới)"
+    description: "Nền Dải Ngân Hà / tinh vân ấm nhẹ (NASA/JPL Spitzer/Hubble starfield + tối nhẹ vùng chữ)"
     min_left_std: 0.015
     min_full_std: 0.020
     recommended_sources: ["NASA/JPL Spitzer Milky Way (PIA03239)", "NASA/ESA Hubble Starfield (Public Domain)"]
   starfield-deep-blue:
-    description: "Nền sao sâu xanh đêm (kiểu E009 PA2 / E001 EN PA1: starfield dày, vầng sáng rim-light sau chủ thể, tối êm góc dưới-trái)"
+    description: "Nền sao sâu xanh đêm (starfield dày, vầng sáng rim-light sau chủ thể, tối êm vùng chữ)"
     min_left_std: 0.015
     min_full_std: 0.020
     recommended_sources: ["ESA/Hubble Deep Field", "NASA/GSFC Starfield Archive"]
+  contextual-ai-bg:
+    description: "Nền giàu chiều sâu hợp bối cảnh tập tạo qua 9router (origin: ai_bg, vd bão mây phóng Apollo 12, không gian liên sao Voyager, quỹ đạo Trái Đất Hubble), đồng bộ ánh sáng chủ thể; không mặt người AI, không bịa cảnh lịch sử"
+    origin: ai_bg
+    min_left_std: 0.015
+    min_full_std: 0.020
+    min_local_hp_std: 0.006
   starfield-cryo-rim:
-    description: "Nền sao sâu + vầng sáng xanh băng rất dịu sau chủ thể (CHỈ dùng cho chủ đề băng/nước đá/cryo kèm cờ accent=ice kiểu E010)"
+    description: "Nền sao sâu + vầng sáng xanh băng rất dịu sau chủ thể (CHỈ dùng cho chủ đề băng/nước đá/cryo kèm cờ accent=ice)"
     min_left_std: 0.015
     min_full_std: 0.020
     requires_accent: ice
   forbidden:
     - "Nền đen trơn phẳng lỳ PowerPoint (left_std < 0.015 hoặc full_std < 0.020)"
-    - "Khung ảnh chữ nhật còn nền trời/nền phòng dán trực tiếp lên nền đen"
-    - "Chia đôi cứng 2 nửa (seam_jump > 0.05)"
+    - "Nền gradient đen->xám trơn thiếu kết cấu cục bộ (high-pass 7x7 < 0.006)"
+    - "Khung ảnh chữ nhật còn nền trời/nền phòng dán trực tiếp lên nền đen (trừ vai plate toàn khung)"
+    - "Vạch cắt cứng 1 px chia đôi 2 nửa"
 
 text_presets:
   stroke_ratio: 0.06
@@ -77,11 +111,17 @@ text_presets:
   colors:
     line1: "#FFFFFF"
     line2_default: "#FFD400"
+    line2_en_default: "#FF9F1C"
     line2_ice_allowlist: "#8FD3FF"
+    line2_ice_en_allowlist: "#7DD3FC"
   hierarchy:
-    rule: "hook_l2 > hook_l1 > metric > mission_label"
+    rule: "T1/T2/T3/T5: hook_l2 > hook_l1 > metric > mission_label; T4: stat > hook_l2 > hook_l1"
     mission_label_max_ratio_of_l1: 0.60
     max_blocks: 4
+    t4_hook_max_words: 4
+  text_zones:
+    allowed: ["bl", "tl", "bc"]
+    forbidden: ["br"]
   locales:
     de:
       font: BarlowCondensed-ExtraBold.ttf

@@ -183,13 +183,25 @@ thumb_e008:
   subject_edge: 0.05           # "tràn sát mép trên-dưới": cách mép tối đa 5% chiều cao (cảnh báo)
   stroke: 0.06                 # viền đen = tỉ lệ cỡ chữ
 
-# Bộ luật Thumbnail chuẩn toàn hệ thống v2.0 (Space Studio Thumbnail Standard v2.0, Sếp duyệt 2026-12-14):
-# Thay thế hoàn toàn các quy định rời rạc trước đây của E008/E009/E010; khóa bằng kho thumb-kit + ảnh mẫu chuẩn thumb-golden-refs.
+# Bộ luật Thumbnail chuẩn toàn hệ thống v2.1 (Space Studio Thumbnail Standard v2.1, Sếp duyệt 2026-12-16; core v1.3.0):
+# DNA 6 điểm + Bộ 5 khuôn linh hoạt T1-T5 + nền thật/AI hợp bối cảnh + Hook giữ từ khóa neo chủ đề + thumb_brand riêng từng kênh +
+# mũi tên hạ xuống phụ kiện tùy chọn (mặc định 0 mũi tên, tổng phụ kiện <= 1) + xoay khuôn.
 # DE áp từ E011+ (E009-E010 giữ nguyên kiểm định cũ); kênh mới (EN/JA/ES) đặt from: 1 trong profile/config.yaml.
 thumb_v2:
+  version: "2.1"
   from: 11
   kit_dir: assets/thumb-kit
   golden_refs_dir: assets/thumb-golden-refs
+  layouts: [T1, T2, T3, T4, T5]
+  plate_min_short_px: 640      # sàn độ phân giải cạnh ngắn của ảnh gốc / vùng cắt cho vai plate & cận cảnh T2 (cấm upscale tạo sinh)
+  t3_transition_band: [0.15, 0.25]   # T3 Đối chiếu: dải chuyển mượt chiếm 15-25% chiều ngang
+  seam_max_t3: 0.14            # T3: nới ngưỡng bước nhảy cột trong dải chuyển mượt
+  hard_seam_1px_max: 0.12      # T3: vẫn chặn vạch cắt cứng 1 px (chênh độ sáng 2 cột kề nhau)
+  t4_hook_max_words: 4         # T4 Con số: hook 2 dòng dưới con số khổng lồ tối đa 4 từ
+  max_accessories: 1           # tổng phụ kiện tối đa mỗi thumbnail (arrow | focus-bracket | spot | isolate)
+  topic_anchor_allowed: true   # v2.1: cho phép giữ từ khóa neo chủ đề (tên tàu/hành tinh/sứ mệnh) trong Hook để hiểu ngay 1 giây
+  rotation_window: 5           # trong 5 tập gần nhất cùng kênh, 1 khuôn làm PA1 tối đa 2 lần
+  rotation_max_in_window: 2
   bg_left_std_min: 0.015       # độ lệch chuẩn độ sáng tối thiểu vùng nền nửa trái (0-55%): chặn nền phẳng PowerPoint
   bg_full_std_min: 0.020       # độ lệch chuẩn độ sáng tối thiểu toàn khung nền
   bg_local_hp_std_min: 0.006   # độ lệch chuẩn kết cấu cục bộ high-pass 7x7 tối thiểu: chặn cả nền gradient đen->xám trơn PowerPoint
@@ -197,7 +209,19 @@ thumb_v2:
   subject_border_opaque_max: 0.70  # chặn dán khung ảnh chữ nhật còn nền trời/phòng
   max_blocks: 4                # tối đa 4 khối chữ/hình trên toàn ảnh
   mission_label_ratio_max: 0.60    # nhãn sứ mệnh ≤ 60% chiều cao Hook dòng 1
-  default_accent: yellow       # mặc định #FFD400; xanh băng (accent=ice) chỉ dùng cho chủ đề băng/nước đá/cryo
+  default_accent: yellow       # mặc định theo thumb_brand.accent_color (DE #FFD400, EN #FF9F1C); ice chỉ dùng cho băng/nước đá/cryo
+  brand_default:
+    accent_color: '#FFD400'
+    accent_name: yellow
+    ice_color: '#8FD3FF'
+    line1_color: '#FFFFFF'
+    accessory_color: '#FFD400'
+    text_zone_default: bl
+    allowed_text_zones: [bl, tl, bc]
+    font: BarlowCondensed-ExtraBold.ttf
+    stroke_ratio: 0.06
+    stroke_color: '#000000'
+    layout_weights: {T1: 1.0, T2: 1.0, T3: 0.9, T4: 1.0, T5: 0.8}
   vidiq_good: 80               # ≥ 80: Tốt
   vidiq_pass: 70               # 70-79: Đạt
   vidiq_approved_min: 65       # 65-69: chỉ ĐẠT khi là Hook Sếp chốt VÀ đã tối ưu tương phản/bố cục ≥ 1 vòng; < 65: Trượt
@@ -227,7 +251,7 @@ thumb_layers:
   plan_min_samples: 3        # phiếu plan: ≥ 3 video mẫu vidIQ cùng ngách, tiếng Đức, video dài, ≥ plan_min_views
   plan_min_views: 100000
   plan_lang: de
-  origins: [real, real_cutout, nasa3d, ai, code]
+  origins: [real, real_cutout, nasa3d, ai, ai_bg, code]
   people: [none, real_photo, silhouette, back, visor, crowd_far, face]
   people_ai_ok: [none, silhouette, back, visor, crowd_far]   # layer AI không được có mặt người (face); mặt người chỉ ảnh thật
 

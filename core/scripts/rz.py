@@ -140,7 +140,7 @@ THUMB_LOCALE_DEFAULTS: dict[str, dict] = {
 
 
 def thumb_locale(lang_code: str | None = None) -> dict:
-    """Thông số đa ngôn ngữ thumbnail v2.0 (DE · EN · ES · JA): đọc từ studio-profile.yaml thumbnail_locale / thumb_v2.locales."""
+    """Thông số đa ngôn ngữ thumbnail v2.1 (DE · EN · ES · JA): đọc từ studio-profile.yaml thumbnail_locale / thumb_v2.locales."""
     lc = str(lang_code or lang() or 'de').strip().lower()
     base = dict(THUMB_LOCALE_DEFAULTS.get(lc) or THUMB_LOCALE_DEFAULTS['de'])
     cfg_loc = ((CFG.get('thumb_v2') or {}).get('locales') or {}).get(lc)
@@ -153,8 +153,46 @@ def thumb_locale(lang_code: str | None = None) -> dict:
     return base
 
 
+THUMB_BRAND_DEFAULTS: dict[str, object] = {
+    'accent_color': '#FFD400',
+    'accent_name': 'yellow',
+    'ice_color': '#8FD3FF',
+    'line1_color': '#FFFFFF',
+    'accessory_color': '#FFD400',
+    'text_zone_default': 'bl',
+    'allowed_text_zones': ['bl', 'tl', 'bc'],
+    'font': 'BarlowCondensed-ExtraBold.ttf',
+    'stroke_ratio': 0.06,
+    'stroke_color': '#000000',
+    'layout_weights': {'T1': 1.0, 'T2': 1.0, 'T3': 0.9, 'T4': 1.0, 'T5': 0.8},
+    'style_tone': 'documentary_cinematic',
+}
+
+
+def thumb_brand(brand_override: dict | None = None) -> dict:
+    """Biến thể nhận diện thumbnail riêng từng kênh (Standard v2.1): đọc từ studio-profile.yaml `thumb_brand`,
+    fallback mặc định từ config.defaults.yaml `thumb_v2.brand_default` và THUMB_BRAND_DEFAULTS. Luôn cấm `br`."""
+    base = dict(THUMB_BRAND_DEFAULTS)
+    base['layout_weights'] = dict(THUMB_BRAND_DEFAULTS['layout_weights'])  # type: ignore[arg-type]
+    base['allowed_text_zones'] = list(THUMB_BRAND_DEFAULTS['allowed_text_zones'])  # type: ignore[arg-type]
+    cfg_b = (CFG.get('thumb_v2') or {}).get('brand_default')
+    if isinstance(cfg_b, dict):
+        base = _deep_merge(base, cfg_b)
+    prof_b = PROFILE.get('thumb_brand')
+    if isinstance(prof_b, dict):
+        base = _deep_merge(base, prof_b)
+    if isinstance(brand_override, dict):
+        base = _deep_merge(base, brand_override)
+    zones = [z for z in (base.get('allowed_text_zones') or ['bl', 'tl', 'bc']) if str(z).lower() in ('bl', 'tl', 'bc')]
+    base['allowed_text_zones'] = zones or ['bl', 'tl', 'bc']
+    dz = str(base.get('text_zone_default') or 'bl').strip().lower()
+    base['text_zone_default'] = dz if dz in ('bl', 'tl', 'bc') else 'bl'
+    base['channel_id'] = str(PROFILE.get('channel_id') or default_channel())
+    return base
+
+
 def thumb_v2_on(ep) -> bool:
-    """True nếu tập áp Bộ luật Thumbnail chuẩn toàn hệ thống v2.0 (config thumb_v2.from: DE E011+, kênh mới EN/JA/ES: 1)."""
+    """True nếu tập áp Bộ luật Thumbnail chuẩn toàn hệ thống v2.1 (config thumb_v2.from: DE E011+, kênh mới EN/JA/ES: 1)."""
     if ep is None:
         return False
     frm = int((CFG.get('thumb_v2') or {}).get('from', 11))
