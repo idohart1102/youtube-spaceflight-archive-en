@@ -24,12 +24,12 @@
 | Hồi | % | Giờ (15:00) | Từ | Ch | O-TON | TB từ/câu | Bắt buộc |
 |---|---|---|---|---|---|---|---|
 | Cold Open | 0–5% | 0:00–0:45 | ~95 | ch00 | 1 | 6–10 | Mốc giờ điểm vỡ + nghịch lý; `hook_cut` 5,0–6,5 s; HeroCard ≤ 7,0 s; số tiêu đề |
-| Hồi 1 | 5–20% | 0:45–3:00 | ~300 | ch01 | 1 | 10–13 | **Sa bàn 3D ≤ 1:45** (`depth_dur 6–15 s`); câu hỏi lớn + thang câu hỏi; cài P1 |
+| Hồi 1 | 5–20% | 0:45–3:00 | ~300 | ch01 | 1 | 10–13 | **Sa bàn 3D ≤ 1:45** (`depth_dur 6–15 s`); thang câu hỏi; cài P1; **CTA 1** (1:30–3:30) |
 | Hồi 2 | 20–48% | 3:00–7:15 | ~580 | ch02–03 | 2 | 11–14 | 3–5 lát pho mát; re-hook mỗi 2–3p; cài P2; 0 thung lũng tiểu sử |
 | Hồi 3 | 48–64% | 7:15–9:45 | ~300 | ch04 | 2 | **5–12** | Mốc giờ/MET có F-id; cắt chéo tàu ↔ Houston; `[PAUSE]` có chủ đích; 0 băng tử nạn |
 | Hồi 4a | 64–74% | 9:45–11:06 | ~200 | ch05 | 0 (3D) | 10–14 | **Trả hứa tiêu đề ≤ 72% (≤ 10:48)**; trả P2; lặng 1–1,5 s sau cú lật |
-| Hồi 4b | 74–94% | 11:06–14:06 | ~400 | ch06 | 1 | 10–13 | **Trình tự cố định:** hệ quả (~60–90 từ) → **CTA 1 (8–13 từ, 74–82%)** → di sản ≥ 20 s (~50–100 từ, trả P1) → mất mát 30–60 s (~80–155 từ) khép hình dịu |
-| Kết | 94–100% | 14:06–15:00 | ~75 | ch07 | 0 | 9–12 | **CTA 2** câu hỏi tranh luận (`## Pinned Comment`); **CTA 3** cầu nối 8–10 s (21–26 từ); endscreen 18 s |
+| Hồi 4b | 74–94% | 11:06–14:06 | ~400 | ch06 | 1 | 10–13 | **Trình tự cố định:** hệ quả (~60–90 từ) → **CTA 2 (8–13 từ, 74–82%)** → di sản ≥ 20 s (~50–100 từ, trả P1) → mất mát 30–60 s (~80–155 từ) khép hình dịu |
+| Kết | 94–100% | 14:06–15:00 | ~75 | ch07 | 0 | 9–12 | **CTA 3** câu hỏi tranh luận (`## Pinned Comment`); **CTA 4** cầu nối 8–10 s (21–26 từ); endscreen 18 s |
 
 ### 1.4 Khung mở rộng `18–26` phút (bản 24:00 nhóm `22-26` ≈ 3.150 từ, 10 chương, 9 O-TON ~13 s, ~26 s PAUSE → ước ≈ 22,7p)
 *(19:00 nhóm `15-20` ≈ 2.490 từ, 8 chương, 7 O-TON; 26:00 ≈ 3.400 từ, 10 O-TON. Thang câu hỏi 6–8 bậc; re-hook 9–11 lần.)*
@@ -37,24 +37,25 @@
 | Hồi | % | Giờ (24:00) | Từ | Ch | O-TON | TB từ/câu | Bắt buộc |
 |---|---|---|---|---|---|---|---|
 | Cold Open | 0–3% | 0:00–0:45 | ~95 | ch00 | 1 | 6–10 | Như 1.3 |
-| Hồi 1 | 3–19% | 0:45–4:30 | ~520 | ch01–02 | 2 | 10–13 | Sa bàn ≤ 1:45; 1–3 nhân vật (≤ 1 chi tiết đời thường/người) |
+| Hồi 1 | 3–19% | 0:45–4:30 | ~520 | ch01–02 | 2 | 10–13 | Sa bàn ≤ 1:45; 1–3 nhân vật (≤ 1 chi tiết/người); **CTA 1** (1:30–3:30) |
 | Hồi 2 | 19–48% | 4:30–11:30 | ~930 | ch03–05 | 3 | 11–14 | 4–6 lát pho mát; ≤ 1 kết thúc giả |
 | Hồi 3 | 48–64% | 11:30–15:20 | ~440 | ch06 | 2 | **5–12** | Như 1.3; có thể chia 2 nhịp (tàu → Houston → lặng) |
 | Hồi 4a | 64–73% | 15:20–17:30 | ~300 | ch07 | 0 | 10–14 | **Trả hứa ≤ 72% (≤ 17:17)** |
-| Hồi 4b | 73–96,5% | 17:30–23:10 | ~790 | ch08–09 | 1 | 10–13 | **Trình tự cố định:** hệ quả + điều tra ngắn (≤ ~230 từ) → **CTA 1 (8–13 từ, 73–80%, ≤ 19:12)** → di sản + người còn sống ≥ 20 s → mất mát 30–60 s khép hình dịu |
-| Kết | 96,5–100% | 23:10–24:00 | ~75 | ch10 | 0 | 9–12 | CTA 2 + CTA 3 + endscreen 18 s |
+| Hồi 4b | 73–96,5% | 17:30–23:10 | ~790 | ch08–09 | 1 | 10–13 | **Trình tự cố định:** hệ quả + điều tra ngắn (≤ ~230 từ) → **CTA 2 (8–13 từ, 73–80%, ≤ 19:12)** → di sản + người còn sống ≥ 20 s → mất mát 30–60 s khép hình dịu |
+| Kết | 96,5–100% | 23:10–24:00 | ~75 | ch10 | 0 | 9–12 | CTA 3 + CTA 4 + endscreen 18 s |
 
-### 1.5 Luật từng hồi & 3 CTA v5.8
-- **Cold Open (0:00–0:45):** Mở bằng mốc giờ điểm vỡ hoặc `[O-TON]` (0 chào, 0 tiểu sử, 0 xin đăng ký). 4 nhịp: mốc giờ + vị trí + khoảng cách an toàn → thông số mất kiểm soát → `[O-TON]` điềm tĩnh → nghịch lý + câu hỏi lớn. v5.9: câu đầu 8–12 từ đọc (~3,1–4,6 s) xong trước 5,0 s; `hook_cut` 5,0–6,5 s; HeroCard ≤ 28 ký tự bắt đầu ≥ cut + 0,3 s và ≤ 7,0 s, lặp đúng mốc giờ lời vừa đọc.
+### 1.5 Luật từng hồi & 4 CTA kênh EN
+- **Cold Open (0:00–0:45):** Mở bằng mốc giờ điểm vỡ hoặc `[O-TON]` (0 chào, 0 tiểu sử, 0 xin đăng ký). 4 nhịp: mốc giờ + vị trí + khoảng cách an toàn → thông số mất kiểm soát → `[O-TON]` điềm tĩnh → nghịch lý + câu hỏi lớn. v5.9: câu đầu 8–12 từ (~3,1–4,6 s) xong trước 5,0 s; `hook_cut` 5,0–6,5 s; HeroCard ≤ 28 ký tự bắt đầu ≥ cut + 0,3 s và ≤ 7,0 s, lặp đúng mốc giờ lời đọc.
 - **Hồi 1–2:** Mỗi lát cảnh báo có F-id, tên + vai người quyết định, và vì sao quyết định hợp lý lúc đó. Dramatic irony ≤ 1 câu/chương. Re-hook đóng–mở mỗi 2–3 phút (ưu tiên câu khẳng định); cuối chương 1 câu móc. 1–2 cặp setup–payoff (P2 trả ở 4a). Sa bàn 3D ≤ 1:45 (0% SVG). Không > 2 số/câu; tiểu sử ≤ 1 chi tiết/người.
-- **Hồi 3:** ≥ 80% câu 5–12 từ, ≤ 1 câu > 16 từ/phút, thì hiện tại. Mốc giờ/MET có F-id mỗi 20–40 s. Cắt chéo tàu ↔ Houston (1–3 câu/khối; vị trí + tên lần đầu). 1–2 `[O-TON]` điềm tĩnh; `[PAUSE 0.8s]` giữa khối cắt chéo, `[PAUSE 1.2s]` trước mất tín hiệu, `[PAUSE 1.5s]` sau câu chốt (≤ 6 `[PAUSE]`). Dừng lời tại mốc mất tín hiệu/dữ liệu.
-- **Hồi 4a:** Trả hứa tiêu đề bằng 1 câu cụ thể ≤ 72%. Nêu đủ 4 thông số 3D: vật thể & vị trí, hướng lực/dòng chảy, nhiệt độ/vận tốc/thời gian có F-id, vết hỏng. Kèm chú thích `<!-- 3D: F12, F14 — ... -->` (parser gỡ trước TTS, `bang-phu` đọc được).
-- **Hồi 4b (trình tự cố định 4 bước):** (1) Giải tỏa & hệ quả kỹ thuật (~60–90 từ bản 15p / ≤ ~230 từ bản 24p) → (2) **CTA 1** đúng 1 câu mời đăng ký 8–13 từ (3–5 s), đoạn riêng, ngoài 2 phút đầu → (3) **Đoạn đệm di sản kỹ thuật / bài học hệ thống ≥ 20 s (~50 từ)** → (4) **Đoạn mất mát 30–60 s (~80–155 từ)** toàn dữ kiện, gọi tên từng người, không nhạc bi, khép bằng hình dịu. Nhờ (3), CTA 1 luôn cách đoạn tưởng niệm ≥ 20 s.
-- **Kết:** **CTA 2** = 1 câu hỏi tranh luận ở chương cuối (trùng `## Pinned Comment`); **CTA 3** = 8–10 s cuối (21–26 từ) cầu nối video sau, 0 lời tạm biệt trong 25 từ cuối.
+- **CTA 1 (Đầu video — cao trào retention cao, ~1:30–3:30):** Đặt ngay sau đỉnh mở màn / chuyển Hồi 1–2 (**KHÔNG trong 45 s Cold Open**). 1 câu **8–13 từ** (3–5 s), đoạn riêng, Native American English gắn mạch kể (*vd: "Subscribe for real mission audio and forensic spaceflight investigations."*), không cắt mạch kịch tính, không xin sub thô (`smash`, `hit the bell`), không sát chi tiết tử nạn.
+- **Hồi 3:** ≥ 80% câu 5–12 từ, ≤ 1 câu > 16 từ/phút, hiện tại. Mốc giờ/MET có F-id mỗi 20–40 s. Cắt chéo tàu ↔ Houston (1–3 câu/khối; vị trí + tên lần đầu). 1–2 `[O-TON]` điềm tĩnh; `[PAUSE 0.8s]` giữa khối, `[PAUSE 1.2s]` trước mất tín hiệu, `[PAUSE 1.5s]` sau câu chốt (≤ 6 `[PAUSE]`). Dừng lời tại mốc mất tín hiệu/dữ liệu.
+- **Hồi 4a:** Trả hứa tiêu đề bằng 1 câu cụ thể ≤ 72%. Đủ 4 thông số 3D: vật thể & vị trí, hướng lực/dòng chảy, nhiệt độ/vận tốc/thời gian có F-id, vết hỏng. Kèm `<!-- 3D: F12, F14 — ... -->` (parser gỡ trước TTS, `bang-phu` đọc được).
+- **Hồi 4b (trình tự 4 bước):** (1) Giải tỏa & hệ quả kỹ thuật (~60–90 từ bản 15p / ≤ ~230 từ bản 24p) → (2) **CTA 2** 1 câu mời theo dõi/đăng ký 8–13 từ (3–5 s), đoạn riêng → (3) **Đệm di sản kỹ thuật ≥ 20 s (~50 từ)** → (4) **Mất mát 30–60 s (~80–155 từ)** toàn dữ kiện, gọi tên từng người, không nhạc bi, khép hình dịu. **Khớp `script_check.py`:** máy chặn lỗi khi > 1 câu `subscribe` hoặc `subscribe` ở `t < 120 s` ước tính → cặp CTA 1–2 đúng 1 câu dùng `subscribe` (≥ 2:00, ≤ 13 từ; mặc định CTA 1 ở 2:05–3:30); câu còn lại mời tự nhiên không lặp `subscribe` (*follow / join the archive*; nếu CTA 1 ở 1:30–1:59 thì đảo lại).
+- **Kết:** **CTA 3** = 1 câu hỏi tranh luận ở chương cuối (`## Pinned Comment`); **CTA 4** = 8–10 s cuối (21–26 từ) cầu nối video sau, 0 lời chào trong 25 từ cuối.
 
 ### 1.6 Hai chế độ sản xuất & Khuôn `EN-D1/D2/D3`
 - **Độc lập EN:** chạy `pack.py` kèm `--add docs/script-blueprint-en.md`; không cần `[BEAT_XX]`.
-- **Nhân bản DE → EN:** giữ nguyên văn `transcript_orig` NASA. **Luật "viết lại mù" (chống calque):** mỗi beat DE chỉ rút dữ kiện (F-id), mục đích kịch tính, `[O-TON]` rồi viết tiếng Anh **từ đầu**, không nhìn câu Đức. **Luật neo `[BEAT_XX]` (`edl_auto_remap.py`):** (1) mỗi đoạn lời đúng 1 `[BEAT_XX]` ở đầu dòng đầu; (2) không lặp 1 neo ở 2 đoạn (đoạn sau ghi đè); (3) không đặt `[PAUSE]` bên trong 1 beat (tách seg làm mất cảnh DE — đặt `[PAUSE]` giữa hai beat); (4) chạy `edl_auto_remap.py E0XX --dry-run` trước khi đưa Neon chấm.
+- **Nhân bản DE → EN:** giữ nguyên văn `transcript_orig` NASA. **Luật "viết lại mù" (chống calque):** mỗi beat DE chỉ rút dữ kiện (F-id), mục đích kịch tính, `[O-TON]` rồi viết tiếng Anh **từ đầu**, không nhìn câu Đức. **Neo `[BEAT_XX]` (`edl_auto_remap.py`):** (1) 1 `[BEAT_XX]` đầu dòng mỗi đoạn; (2) không lặp neo ở 2 đoạn; (3) không đặt `[PAUSE]` trong 1 beat (đặt giữa 2 beat); (4) chạy `edl_auto_remap.py E0XX --dry-run` trước khi đưa Neon.
 - **Khuôn `EN-D` (không 2 tập liền nhau cùng mã; ghi đầu kịch bản):**
   - **EN-D1 (Thảm họa điều tra đếm ngược):** điểm vỡ → cảnh báo → đếm ngược (48–64%) → giải mã → di sản (Columbia, Challenger).
   - **EN-D2 (Suýt tử nạn / Giải cứu):** sự cố → 3–4 vấn đề nối tiếp → chuỗi giải quyết → cú lật là lời giải/nguyên nhân phát hiện muộn → hôm nay (Apollo 13, Gemini 8, Apollo 12, Skylab, STS-27).
@@ -140,13 +141,13 @@ Luật chung: cấm phát audio lúc tổ bay tử nạn và cấm trích chữ 
 ## 4. Tối ưu kịch bản cho giọng Brian (`eleven_multilingual_v2`, 155 WPM, `min_match 0.95`)
 
 ### 4.1 Dấu câu & Độ dài đoạn (1 đoạn = 1 lượt TTS, không SSML)
-- **Em-dash `—`:** luôn có khoảng trắng hai bên (`edge — and`), ≤ 1 cặp/câu. **Cấm `...` / `…` và `( )`** — dùng dấu chấm hoặc `[PAUSE 0.8s/1.2s/1.5s]` dòng riêng.
+- **Em-dash `—`:** luôn cách hai bên (`edge — and`), ≤ 1 cặp/câu. **Cấm `...` / `…` và `( )`** — dùng dấu chấm hoặc `[PAUSE 0.8s/1.2s/1.5s]` dòng riêng.
 - **Gạch nối từ ghép:** hạn chế (`left wing`, `real time`). **`[O-TON id]`:** dòng riêng, `id` là token đầu (`[O-TON o01]`).
-- **Độ dài đoạn:** kể thường 2–4 câu (35–65 từ); Hồi 3: 1–2 câu (10–28 từ); **sàn tuyệt đối ≥ 10 từ/đoạn** (tránh tụt < 85% khiến máy TTS lại).
+- **Độ dài đoạn:** thường 2–4 câu (35–65 từ); Hồi 3: 1–2 câu (10–28 từ); **sàn ≥ 10 từ/đoạn** (tránh tụt < 85%).
 
 ### 4.2 Viết số, mốc giờ, đơn vị, viết tắt & Khớp giọng Mỹ
 - **Giờ/Ngày:** `8:59 a.m.`, `8:59 and 32 seconds`, `Eastern time` lần đầu rồi bỏ (cấm `08:59 EST`, `08:59:32`); `February 1st, 2003` (cấm `2/1/2003`, `1st of February`).
 - **Số & Đơn vị:** `Mach 18.3`, `1.67 pounds`, `200,700 feet`, `40 percent`; viết đủ chữ đơn vị Mỹ (`pounds`, `feet`, `miles per hour`, `degrees Fahrenheit`), cấm `lb/ft/mph/°F`.
-- **Mã sứ mệnh (`STS-107`):** đưa vào `qa/lexicon-test/terms.txt`. *Cảnh báo:* Whisper có thể tách `STS-107` thành 2 token (`sts` + `107`); nếu kéo đoạn gần 85%, giảm tần suất mã trong lời (dùng *"Columbia"*, *"the shuttle"*).
+- **Mã sứ mệnh (`STS-107`):** đưa vào `qa/lexicon-test/terms.txt`. Whisper có thể tách `STS-107` thành 2 token (`sts` + `107`); nếu tụt gần 85%, giảm tần suất mã (dùng *"Columbia"*, *"the shuttle"*).
 - **Viết tắt (`RCC`, `TPS`, `MMT`, `CAIB`):** lần đầu kèm tên đầy đủ; **không thêm trước** vào `profile/lexicon-en.yaml` (chỉ thêm khi đọc sai ở `--audition`).
-- **Khớp giọng Brian:** từ khóa đứng cuối câu (end-weight); nhấn bằng câu cụt & vị trí từ (không IN HOA/in nghiêng); câu hỏi ≤ 18 từ một mệnh đề; chính tả Mỹ để khớp Whisper `en`.
+- **Khớp giọng Brian:** end-weight (từ khóa cuối câu); nhấn bằng câu cụt & vị trí từ (0 IN HOA/in nghiêng); câu hỏi ≤ 18 từ một mệnh đề; chính tả Mỹ khớp Whisper `en`.
