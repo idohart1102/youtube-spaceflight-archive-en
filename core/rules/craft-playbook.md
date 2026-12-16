@@ -1,5 +1,5 @@
 # Sổ tay tay nghề Raumzeugen
-Bản 1.27, 2026-12-08. Đây là **tầng 2** dưới hiến pháp (`docs/channel-dna.md` Điều 5).
+Bản 1.28, 2026-12-16. Đây là **tầng 2** dưới hiến pháp (`docs/channel-dna.md` Điều 5).
 
 Cách dùng:
 - Mọi điều ở đây là **mặc định**. Làm khác thì theo **Điều 6 của hiến pháp**: có bằng chứng, hoặc khai báo thí nghiệm.
@@ -26,7 +26,7 @@ Ký hiệu độ tin: **[D]** nhiều kênh, **[S]** tín hiệu mỏng, **[T]**
 ## A. Kịch bản
 
 ### A.1 Điều cần đạt trước khi chạy TTS
-1. Không xin đăng ký, like, bấm chuông trong lời đọc ở 2 phút đầu. **[S]** Bản chép thua 3k xin đăng ký ở 1:21.
+1. Không xin đăng ký, like, bấm chuông trong 0–30 giây đầu và cấm xin sub thô (`CTA Standard v6.0`, xem A.12; với tập cũ trước `cta_v6.from` giữ mốc cấm 2 phút đầu). **[S]** Bản chép thua 3k xin đăng ký ở 1:21 kiểu sáo rỗng.
 2. Xưng hô:
    - Mặc định kể ngôi thứ ba.
    - Gọi thẳng người xem bằng "ihr" (các bạn) 1-3 lần mỗi tập.
@@ -210,14 +210,19 @@ Phần chi tiết của hiến pháp Điều 3 mục 5 và 6:
 - File kịch bản chia theo chương, mỗi câu một dòng, đoạn văn cách nhau một dòng trống (mỗi đoạn là một lượt TTS). Có các dòng `[O-TON …]`, `[PAUSE 1.5s]`, `[KAPITEL: Tên]`, `[RẼ]`.
 - Từ điển phát âm cho viết tắt: ESA đọc "E-S-A", NSDAP đọc từng chữ. Cắt lượt TTS theo đoạn văn (dòng trống).
 
-### A.12 Mở, giọng thật, mời đăng ký, kết nối (luật v5.8, Sếp duyệt 2026-12-08; áp từ E008)
-Căn cứ: `research/thumb-title-rules-2026-12-08/report.md` và số giữ chân của kênh. E006, E007 kịch bản đã ĐẠT giữ nguyên (luật cứng 17). Máy: `script_check.py` (mốc `core/config.yaml pack_v58.script_from`).
+### A.12 Mở, giọng thật, và Bộ luật CTA 3 Nhịp Chuẩn Mới (`CTA Standard v6.0`, Sếp duyệt 2026-12-16)
+Căn cứ: quyết định Sếp duyệt 2026-12-16 (`space-studio-core v1.4.0`, thay bộ 3 CTA v5.8 và bộ 4 CTA cũ). Áp từ tập mở sau theo luật cứng 17 (`core/config.yaml cta_v6.from`: DE từ **E013+**, EN từ **E001+**; các tập E008–E012 đang chạy/đã mở giữ v5.8 cũ). Máy: `script_check.py`.
 1. **30 giây đầu**: khi đã có số giữ chân 30 giây của E001 (Analytics), lấy E001 làm chuẩn: brief ghi 30 giây đầu tập mới so với E001 ở điểm nào (hình mở, câu hỏi lớn, nhịp cắt), và vì sao giữ chân sẽ không kém. Chưa có số thì ghi "chưa có số E001".
-2. **Lượt nghe mù "độ thật" giọng AI** (cổng giọng, skill `giong`; tờ luật `review-brief.md` mục Giọng): nghe như người Đức không biết đây là giọng tổng hợp; soi phát âm từ ghép và thuật ngữ (nhấn đúng âm tiết), câu sáo kiểu dịch máy. Đoạn nghe "máy" mà có băng radio gốc thì **ưu tiên băng radio gốc có phụ đề** (`[O-TON]`) thay vì đọc lại.
-3. **Đúng 1 câu mời đăng ký, 3-5 giây**, đặt ngay **sau một điểm giải tỏa** (một nút thắt vừa gỡ, người xem đang thở ra); không giữa cao trào, không trong 60 giây đầu (A.1 mục 1 vẫn cấm trong 2 phút đầu). Máy: hơn 1 câu là LỖI, thiếu hoặc dài là cảnh báo.
-4. **Câu hỏi gợi tranh luận gần cuối** (chương cuối): một câu hỏi thật mà người xem có thể trả lời bằng ý kiến ("Hättet ihr den Funk abgeschaltet?" – các bạn có tắt radio không?). Cùng câu đó (hoặc bản gọn) vào **bình luận ghim** trong gói sau đăng (C.5).
-5. **8-10 giây cuối là cầu nối** sang video kế tiếp (end screen hiện lúc này): một câu nối mạch sang video gợi ý ở C.5, **không lời chào** (tschüss, bis zum nächsten Mal, danke fürs Zuschauen…). Máy: lời chào trong khoảng 10 giây cuối là LỖI.
-6. **Từ E010** (Sếp duyệt 2026-12-11): đủ 3 CTA (mục 3, 4, 5) là điều kiện Đạt/Trượt của cổng kịch bản; thiếu một cái là lỗi nặng (`docs/qc-checklist.md` mục "Kịch bản").
+2. **Lượt nghe mù "độ thật" giọng AI** (cổng giọng, skill `giong`; tờ luật `review-brief.md` mục Giọng): nghe như người bản ngữ không biết đây là giọng tổng hợp; soi phát âm từ ghép và thuật ngữ (nhấn đúng âm tiết), câu sáo kiểu dịch máy. Đoạn nghe "máy" mà có băng radio gốc thì **ưu tiên băng radio gốc có phụ đề** (`[O-TON]`) thay vì đọc lại.
+- **Nguyên tắc cốt lõi `100% Native Spoken Documentary` (Sếp chốt 2026-12-16, `space-studio-core v1.4.0`, áp cho TOÀN BỘ kịch bản & cả 3 nhịp CTA mới):**
+  - **DE (`Raumzeugen`):** chuẩn văn nói phim tài liệu DACH cao cấp (*ARTE / Terra X / Simplicissimus*), sắc gọn, gần gũi nhưng nghiêm túc; **cấm tuyệt đối giọng hành chính khô cứng (`Amtsdeutsch`, kiểu *"Wer ..., kann ... abonnieren"*)**, cấm dấu vết dịch từ tiếng Anh/Việt, cấm cấu trúc bị động rườm rà; dùng ngôi `du` tự nhiên ở các nhịp CTA.
+  - **EN (`Spaceflight Archive`):** 100% Native American English (14đ Native + 6đ TTS, câu ngắn, động từ mạnh, rút gọn nói tự nhiên, cấm giọng học thuật/hành chính khô cứng & cấm dấu dịch-từ-Đức). Cấu hình chi tiết từng kênh nằm tại `studio-profile.yaml` (`native_voice` & `cta_brand`).
+3. **Nhịp 1 — Cuối Hook (~0:35–0:60, dài 1–2 câu ≤ 10 giây):** Kêu gọi **đăng ký kênh** tự nhiên, dẫn chuyện liền mạch từ đỉnh căng thẳng mở màn kéo thẳng vào Chương 1. **Duy nhất 1 lần nhắc đăng ký trong toàn video**; **cấm đặt ở 0–30 giây đầu**; cấm xin sub thô; cấm nhắc sub lần 2 ở giữa hoặc cuối video. Máy: nhắc trong 0–30 s đầu, nhắc > 1 lần, hoặc xin sub thô là **LỖI chặn**; thiếu hoặc dài > 10 s là cảnh báo.
+4. **Nhịp 2 — Nút thắt suy ngẫm (~70–85% video):** Đúng 1 câu hỏi suy ngẫm trực diện lồng tự nhiên ngay tại nút thắt quyết định nhân văn/kỹ thuật của câu chuyện (**KHÔNG nhắc từ "comment/bình luận"** ở nhịp này để không cắt mạch).
+5. **Nhịp 3 — Chữ ký nhớ kênh + Like & Comment (10–15 giây cuối):** 1–2 câu kết mang dấu ấn thương hiệu giúp người xem **nhớ đến tên kênh** (đọc từ `studio-profile.yaml` mục `cta_brand`) + mời bấm **Thích & Bình luận** nối lại câu hỏi Nhịp 2 (kèm Pinned Comment trong gói sau đăng C.5). **Bỏ hẳn yêu cầu lời đọc cầu nối End Screen 8–10 s cũ** (thẻ End Screen tự hiện trên nền nhạc nhẹ cuối phim); **cấm tuyệt đối câu chào tạm biệt sáo rỗng** (*"Danke fürs Zuschauen"*, *"Bis zum nächsten Mal"*, *"Thanks for watching"*, *"See you next time"*, *"Tschüss"*…). Máy: câu chào tạm biệt sáo rỗng trong 10–15 s cuối là **LỖI chặn**.
+   - **Mẫu chữ ký DE (`Raumzeugen`, `studio-profile.yaml cta_brand`):** *"Wir waren nicht dabei. Aber die Protokolle waren es. Das ist Raumzeugen."* (linh hoạt biến tấu cùng tinh thần biên bản/nhân chứng, dùng ngôi `du`, câu mời Like + Comment nối lại câu hỏi Nhịp 2).
+   - **Mẫu chữ ký EN (`Spaceflight Archive`, `studio-profile.yaml cta_brand`):** *"Every mission leaves a paper trail. We read it so the people in it aren't forgotten. This is Spaceflight Archive."* (100% Native American English, câu mời Like + Comment dạng bình chọn/góc nhìn như *"SCE to AUX, or abort?"*).
+6. **Cổng kịch bản (điều kiện Đạt/Trượt)**: đủ 3 nhịp CTA chuẩn v6.0 (mục 3, 4, 5) là điều kiện Đạt/Trượt bắt buộc; vi phạm là **LỖI NẶNG** (`docs/qc-checklist.md` mục "Kịch bản").
 
 ---
 
@@ -571,12 +576,12 @@ Chạy script trên bản mô tả và danh sách tag, ghi kết quả vào nh�
 - **Test & Compare** (R13): chỉ bật khi lượt hiển thị 48 giờ đầu ≥ khoảng 3.000.
 - **Tập cũ** (R14): lấy CTR theo nguồn từng tập rồi áp R12. E001 không đụng; E003 không làm lại thumbnail tới khi có số CTR theo nguồn (Sếp chốt 2026-12-08); E002 chỉ xét khi có số theo nguồn; E004 chờ 48 giờ.
 
-### C.5 Gói sau đăng trong kho (luật v5.8, Sếp duyệt 2026-12-08; áp từ E008)
+### C.5 Gói sau đăng trong kho (luật v5.8 / cập nhật CTA v6.0)
 Mỗi tập có `goi-dang/sau-dang.md` (trên kho `<mã>_sau-dang.md`), Opus viết ở `qc-tap` bước 1, `deliver.py` chặn khi thiếu (`pack_v58.kho_from`). Bốn mục:
-1. `## Angepinnter Kommentar`: bình luận ghim tiếng Đức, lấy câu hỏi gợi tranh luận ở A.12 mục 4 (kèm nguồn chính bằng chữ như mục bình luận ghim ở trên khi cần).
+1. `## Angepinnter Kommentar` (EN: `## Pinned Comment`): bình luận ghim, nối lại câu hỏi suy ngẫm Nhịp 2 & lời mời Comment ở Nhịp 3 (A.12 mục 4–5; kèm nguồn chính bằng chữ khi cần).
 2. `## Bình luận ghim (dịch Việt)`: bản dịch tiếng Việt cho Sếp.
-3. `## End screen`: 1-2 video gợi ý **cùng mạch chủ đề** (đã đăng hoặc đang trong kho), lý do một dòng; khớp câu cầu nối 8-10 giây cuối (A.12 mục 5).
-4. `## Playlist`: một trong 3 danh sách phát: **Mondmissionen** (các sứ mệnh Mặt Trăng), **Beinahe-Katastrophen im All** (suýt thảm họa trong vũ trụ), **Kalter Krieg im All** (Chiến tranh Lạnh trong vũ trụ) (`pack_v58.playlists`; thêm danh sách mới thì MrBeast quyết).
+3. `## End screen`: 1-2 video gợi ý **cùng mạch chủ đề** (đã đăng hoặc đang trong kho), lý do một dòng; từ CTA v6.0 thẻ End Screen tự hiện trên nền nhạc nhẹ cuối phim, **bỏ yêu cầu lời đọc cầu nối 8-10 s cũ**.
+4. `## Playlist`: một trong các danh sách phát của kênh (`pack_v58.playlists`; thêm danh sách mới thì MrBeast quyết).
 Người đăng gắn cả 3 lúc đăng (skill `dang-tai`).
 
 ---
@@ -683,6 +688,7 @@ Tầng sổ tay: không thêm luật, không nới hay siết luật nào. Mỗi
 - Đoạn có tiếng gốc: kiểm ở `oton.yaml` rằng câu trích nghe được rõ; mốc vào/ra lệch là việc máy (`research/model-roles-v5.md` 4.4), câu trích không nghe được là việc nội dung (E005 ch07 `o05`, `o07`).
 
 ## Lịch sử sổ tay
+- 1.28 (2026-12-16): Sếp duyệt **Bộ luật CTA 3 Nhịp Chuẩn Mới (`CTA Standard v6.0` / `space-studio-core v1.4.0`)** thay bộ 3 CTA v5.8 và bộ 4 CTA cũ (A.1 mục 1, A.12, C.5): Nhịp 1 đăng ký duy nhất cuối Hook (~0:35–0:60, cấm 0–30 s đầu, cấm lần 2), Nhịp 2 câu hỏi suy ngẫm trực diện ~70–85% không nhắc "comment", Nhịp 3 (10–15 s cuối) chữ ký nhớ tên kênh (`studio-profile.yaml cta_brand`) + mời Like & Comment nối Nhịp 2, bỏ yêu cầu lời đọc cầu nối End Screen cũ, cấm câu chào tạm biệt sáo rỗng. Áp từ tập mở sau (`cta_v6.from`: DE E013+, EN E001+).
 - 1.27 (2026-12-08): Sếp duyệt hết bộ luật dữ liệu R1-R14 (`research/thumb-title-rules-2026-12-08/report.md`): thêm A.12 (30 giây đầu so E001, nghe mù "độ thật" giọng AI, 1 câu mời đăng ký sau điểm giải tỏa, câu hỏi gợi tranh luận gần cuối, 8-10 giây cuối là cầu nối không lời chào; từ E008), C.4 đổi thumbnail theo CTR từng nguồn + Test & Compare khi ≥ 3.000 lượt 48 giờ + tập cũ (mọi tập đã đăng), C.5 gói sau đăng (bình luận ghim, end screen, danh sách phát; từ E008). Máy: `script_check.py`, `deliver.py`.
 - 1.26 (2026-12-07): luồng v5 (Sếp chốt phân vai 2026-12-07, từ E006): thêm phụ lục H "Sổ tay đạo diễn" ở tầng sổ tay (không thêm luật): cách đọc tờ ứng viên, câu hỏi trước mỗi cảnh trỏ luật, 13 cặp đúng/sai từ phiếu chương E002-E005. Opus viết, Neon Medium đối chiếu luật (ĐẠT 95), MrBeast duyệt 2026-12-07.
 - 1.25 (2026-12-06): Sếp chốt, mọi tập đang làm và về sau (B.1, B.5 mục 8): sàn tư liệu thật cộng cả ảnh chụp / trang tài liệu gốc đúng sự kiện có chuyển động camera; sa bàn, minh họa, ảnh 9router, thẻ chữ, ảnh đứng yên, ảnh đứng thay không cộng; video thuần in riêng.

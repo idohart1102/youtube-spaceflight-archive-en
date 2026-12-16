@@ -258,7 +258,7 @@ thumb_layers:
 pack_v58:                      # luật tiêu đề/thumbnail/kịch bản/kho từ nghiên cứu dữ liệu 2026-12-08 (Sếp duyệt hết R1-R14; title-thumbnail-rules v5.8)
   thumb_from: 7                # R1-R5, R11: tập chưa làm thumbnail (E007 nhận qua status.py upgrade-core; E006 đã ĐẠT thumbnail)
   title_from: 8                # R6-R9: E006, E007 tiêu đề đã duyệt
-  script_from: 8               # sổ tay A.12: E006, E007 kịch bản đã ĐẠT
+  script_from: 8               # sổ tay A.12 (E008-E012 giữ v5.8 cũ; từ cta_v6.from áp CTA Standard v6.0)
   kho_from: 8                  # kho thêm bình luận ghim + gợi ý end screen + danh sách phát (goi-dang/sau-dang.md)
   thumb_words_soft: 4          # R1: khuyên 2-4 từ; 5-6 từ cảnh báo; trần 6 giữ (lỗi)
   thumb_tone_warn: ['tot', 'tote', 'toten', 'tod', 'todes', 'tödlich', 'tödliche', 'tödlichen', 'leiche', 'leichen', 'verbrannt', 'horror', 'schock']
@@ -271,6 +271,30 @@ pack_v58:                      # luật tiêu đề/thumbnail/kịch bản/kho t
     home: {impressions_min: 1000, ctr_below: 4.0}
     suggested: {impressions_min: 3000, ctr_below: 1.0}
   test_compare_min_impr_48h: 3000   # R13
+
+cta_v6:                        # Bộ luật CTA 3 Nhịp Chuẩn Mới (CTA Standard v6.0, Sếp duyệt 2026-12-16; thay bộ 3 CTA v5.8 và bộ 4 CTA cũ)
+  version: "6.0"
+  from: 13                     # DE áp từ tập mở sau E013+ (E008-E012 giữ v5.8 theo luật cứng 17); kênh mới (EN) đặt from: 1
+  nhip1_forbid_before_sec: 30  # cấm nhắc đăng ký trong 0-30 giây đầu
+  nhip1_window_sec: [35, 65]   # vùng khuyến nghị Nhịp 1 cuối Hook (~0:35-0:60)
+  nhip1_max_sec: 10            # dài 1-2 câu ≤ 10 giây
+  nhip1_max_words: 28          # ~10 giây ở 130-155 WPM
+  nhip2_pct: [70, 85]          # Nhịp 2: 1 câu hỏi suy ngẫm trực diện tại nút thắt ~70-85%, KHÔNG nhắc "comment/bình luận"
+  nhip3_tail_sec: 15           # Nhịp 3: 10-15 giây cuối — chữ ký nhớ tên kênh + mời Like & Comment nối Nhịp 2; bỏ lời đọc cầu nối End Screen cũ; cấm chào tạm biệt sáo rỗng
+  brand_default:
+    channel_name: "Raumzeugen"
+    signature: "Wir waren nicht dabei. Aber die Protokolle waren es. Das ist Raumzeugen."
+    pronoun: "du"
+    style_note: "Linh hoạt biến tấu cùng tinh thần biên bản/nhân chứng, dùng ngôi du, câu mời Like + Comment nối lại câu hỏi Nhịp 2."
+  native_voice_default:
+    standard: "100% Native Spoken Documentary"
+    benchmark: "ARTE / Terra X / Simplicissimus (DACH cao cấp)"
+    pronoun: "du"
+    forbid:
+      - "Giọng hành chính khô cứng (Amtsdeutsch, vd: 'Wer ..., kann ... abonnieren')"
+      - "Dấu vết dịch từ tiếng Anh/Việt (calque)"
+      - "Cấu trúc bị động rườm rà, câu văn viết sách giáo khoa"
+    scope: "Toàn bộ kịch bản và cả 3 nhịp CTA v6.0"
 
 timeline:
   lead_in: 0.8           # giây trước câu đầu

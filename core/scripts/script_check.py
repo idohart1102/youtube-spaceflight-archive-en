@@ -5,8 +5,12 @@ Ghi qa/script_check.md và một dòng cổng 'script-machine' vào qa/gates.jso
 LỖI chặn (phải sửa trước khi gửi Neon High): khuôn câu đối thủ, câu sáo cấm, xưng "Sie", đơn vị Mỹ, thiếu câu nói rõ
 câu báo AI (E001: thiếu câu nói rõ giọng tổng hợp/ảnh AI trong 90 giây đầu; từ E002: CÓ câu báo AI trong lời), xin đăng ký trong 2 phút đầu, mở bằng lời chào, [O-TON] chưa khai, độ dài lệch nhóm.
 Số đo (độ dài câu, câu hỏi, từ rẽ) chỉ để soát, không chấm điểm.
-Luật v5.8 (sổ tay A.12, từ config pack_v58.script_from = E008): LỖI khi hơn 1 câu mời đăng ký hoặc 8-10 s cuối có lời chào;
+Luật v5.8 (sổ tay A.12, từ config pack_v58.script_from = E008 tới trước cta_v6.from): LỖI khi hơn 1 câu mời đăng ký hoặc 8-10 s cuối có lời chào;
 cảnh báo khi chưa có câu mời đăng ký, câu mời dài hơn 3-5 s, chương cuối chưa có câu hỏi gợi tranh luận.
+Bộ luật CTA 3 Nhịp Chuẩn Mới — CTA Standard v6.0 (Sếp duyệt 2026-12-16, từ config cta_v6.from: DE E013+, EN E001+):
+- Nhịp 1 (cuối Hook ~0:35-0:60, 1-2 câu ≤ 10 s): duy nhất 1 lần nhắc đăng ký; LỖI nếu nhắc trong 0-30 s đầu, nhắc lần 2, hoặc xin sub thô.
+- Nhịp 2 (nút thắt ~70-85%): 1 câu hỏi suy ngẫm trực diện, KHÔNG nhắc từ "comment/bình luận".
+- Nhịp 3 (10-15 s cuối): chữ ký nhớ tên kênh (`studio-profile.yaml cta_brand`) + mời Like & Comment nối Nhịp 2; bỏ cầu nối End Screen cũ; LỖI nếu có câu chào tạm biệt sáo rỗng.
 Bộ máy bản 5 (từ E003, config script.v5_from): LỖI khi 6 phút đầu không có [O-TON] nào (sổ lỗi 43, cần 1-2 tiếng gốc
 hoặc lời nhân chứng sớm); so độ giống với kịch bản các tập khác trong episodes/ (luật 8, chống "nội dung hàng loạt"):
 LỖI khi trùng nguyên câu dài (≥ 8 chữ) từ 3 câu trở lên hoặc chuỗi 5 chữ trùng trên 6%; cảnh báo từ 3%.
@@ -35,10 +39,15 @@ CLICHE = [  # A.1 mục 8
 US_UNITS = r'\b(Meilen?|Fu[ßs]|Zoll|Fahrenheit|Pfund)\b'
 SIE = r'(?<![.!?„"]\s)(?<!^)\b(Sie|Ihnen|Ihr(e[mnrs]?)?)\b'
 SUBSCRIBE = r'\b(abonnier|Abo\b|Glocke|liked?\b|Daumen hoch|Kanal abonnieren)'
+SUBSCRIBE_ONLY = r'\b(abonnier\w*|Abo\b|Glocke|Kanal abonnieren)'
+LIKE_COMMENT = r'\b(like[nt]?\b|Daumen hoch|gefällt mir|kommentier\w*|Kommentar\w*)'
+COMMENT_WORD = r'\b(kommentier\w*|Kommentar\w*|in die Kommentare|schreib\w* unten)'
+RAW_SUB_BEG = r'\b(smash\s+(that\s+)?(like|subscribe)|hit\s+the\s+bell|notification\s+bell|vergiss\s+nicht\s+zu\s+abonnieren|lasst\s+ein\s+abo\s+da|drück\w*\s+die\s+glocke)'
+AMTSDEUTSCH_CTA = r'\bwer\b[^.!?]{0,60}\bkann\b[^.!?]{0,40}\babonnier\w*'
 GREETING = r'^(hallo|willkommen|herzlich willkommen|hi\b|servus|grüß)'
 DISCLOSE_VOICE = r'(synthetisch|künstlich erzeugt|KI-Stimme|computergeneriert|von einer KI gesprochen)'
 DISCLOSE_AI = r'(KI-Bild|KI-Illustration|mit KI erzeugt|KI-generiert|künstliche Intelligenz|KI erstellt)'
-FAREWELL = r"(tschüss|tschau|bis zum nächsten mal|bis bald|danke fürs (zu)?schauen|danke für(s| das) zuhören|macht'?s gut|wir sehen uns)"
+FAREWELL = r"(tschüss|tschau|bis zum nächsten mal|bis bald|danke fürs (zu)?schauen|danke für(s| das) zuhören|macht'?s gut|wir sehen uns|thanks for watching|see you next time)"
 
 
 def load_rules() -> dict:
@@ -51,6 +60,11 @@ def load_rules() -> dict:
         'formal_address_quote_re': r'„[^“]*\b(Sie|Ihnen)\b[^“]*“',
         'formal_address_label': 'Sie',
         'subscribe': SUBSCRIBE,
+        'subscribe_only': SUBSCRIBE_ONLY,
+        'like_comment': LIKE_COMMENT,
+        'comment_word': COMMENT_WORD,
+        'raw_sub_beg': RAW_SUB_BEG,
+        'amtsdeutsch_cta': AMTSDEUTSCH_CTA,
         'greeting': GREETING,
         'disclose_voice': DISCLOSE_VOICE,
         'disclose_ai': DISCLOSE_AI,
@@ -60,6 +74,7 @@ def load_rules() -> dict:
         'direct_address_label': 'ihr/euch',
         'direct_address_warn_max': 6,
         'subscribe_max_words': 16,
+        'cta_v6_nhip1_max_words': 28,
         'min_minutes': None,
         'max_minutes': None,
     }
@@ -78,6 +93,10 @@ def groups_map() -> dict[str, tuple[int, int]]:
 def v58(ep) -> bool:
     m = re.match(r'E(\d{3})', ep.name)
     return bool(m) and int(m.group(1)) >= int((rz.CFG.get('pack_v58') or {}).get('script_from', 8))
+
+
+def cta_v6(ep) -> bool:
+    return rz.cta_v6_on(ep)
 
 
 TURN = r'\b(doch|aber|allerdings|jedoch|sondern)\b'
@@ -174,7 +193,7 @@ def main():
     # thời gian ước theo số chữ (trước khi có giọng)
     t, first90, first120 = 0.0, [], []
     oton_times = []
-    allsent, chap_words = [], {}
+    allsent, sent_times, chap_words = [], [], {}
     for ch in sc['chapters']:
         for it in ch['items']:
             if it['type'] == 'seg':
@@ -188,8 +207,12 @@ def main():
                         first90.append(s)
                     if t < 120:
                         first120.append(s)
+                    t_line = t
+                    for sent in sentences(s):
+                        sent_times.append((t_line, sent))
+                        allsent.append(sent)
+                        t_line += len(sent.split()) / wpm * 60
                     t += n / wpm * 60
-                    allsent += sentences(s)
                     chap_words[ch['id']] = chap_words.get(ch['id'], 0) + n
             elif it['type'] == 'oton':
                 oton_times.append(t)
@@ -233,27 +256,85 @@ def main():
         for s in allsent:
             if re.search(disc_voice, s, re.I) or re.search(disc_ai, s, re.I):
                 errs.append(f'lời đọc có câu báo AI, chỉ ghi ở mô tả (hiến pháp 4.8 Điều 3 mục 9): "{s[:90]}"')
-    if sub_re and re.search(sub_re, ' '.join(first120), re.I):
-        errs.append('xin đăng ký/like trong 2 phút đầu (A.1 mục 1)')
     if allsent and greet_re and re.search(greet_re, allsent[0], re.I):
         errs.append(f'câu đầu là lời chào (A.1 mục 6): "{allsent[0][:60]}"')
-    if v58(ep):  # sổ tay A.12 (luật v5.8, từ config pack_v58.script_from)
-        subs = [x for x in allsent if sub_re and re.search(sub_re, x, re.I)]
-        sub_max_w = int(rules.get('subscribe_max_words') or 16)
-        if len(subs) > 1:
-            errs.append(f'{len(subs)} câu mời đăng ký; đúng 1 câu 3-5 s sau một điểm giải tỏa (A.12 mục 3): "{subs[1][:70]}"')
-        elif not subs:
-            warns.append('chưa có câu mời đăng ký (A.12 mục 3: 1 câu 3-5 s, sau một điểm giải tỏa, không giữa cao trào, không trong 60 s đầu)')
-        elif len(subs[0].split()) > sub_max_w:
-            warns.append(f'câu mời đăng ký {len(subs[0].split())} chữ, dài hơn 3-5 s (A.12 mục 3)')
-        tail_n = int(wpm / 6)  # khoảng 10 giây cuối
+    if cta_v6(ep):  # Bộ luật CTA 3 Nhịp Chuẩn Mới (CTA Standard v6.0, Sếp duyệt 2026-12-16)
+        cfg_cta = rz.CFG.get('cta_v6') or {}
+        sub_v6_re = rules.get('subscribe_only') or SUBSCRIBE_ONLY
+        lc_re = rules.get('like_comment') or LIKE_COMMENT
+        cmt_re = rules.get('comment_word') or COMMENT_WORD
+        raw_beg_re = rules.get('raw_sub_beg') or RAW_SUB_BEG
+        amts_re = rules.get('amtsdeutsch_cta') or AMTSDEUTSCH_CTA
+        forbid_s = float(cfg_cta.get('nhip1_forbid_before_sec', 30))
+        n1_max_w = int(rules.get('cta_v6_nhip1_max_words') or cfg_cta.get('nhip1_max_words', 28))
+        tail_sec = float(cfg_cta.get('nhip3_tail_sec', 15))
+        # Nhịp 1: duy nhất 1 lần nhắc đăng ký cuối Hook (~0:35-0:60), cấm 0-30 s đầu, cấm lần 2, cấm xin sub thô
+        sub_hits = [(ts, s) for ts, s in sent_times if sub_v6_re and re.search(sub_v6_re, s, re.I)]
+        for ts, s in sub_hits:
+            if ts < forbid_s:
+                errs.append(f'nhắc đăng ký trong 0-{int(forbid_s)} giây đầu (CTA v6.0 Nhịp 1: đặt cuối Hook ~0:35-0:60): "{s[:80]}"')
+        if len(sub_hits) > 1:
+            errs.append(f'{len(sub_hits)} lần nhắc đăng ký; CTA v6.0 chỉ cho phép duy nhất 1 lần ở cuối Hook (~0:35-0:60), cấm nhắc lần 2 ở giữa/cuối: "{sub_hits[1][1][:80]}"')
+        elif not sub_hits:
+            warns.append('chưa có Nhịp 1 mời đăng ký ở cuối Hook (~0:35-0:60, 1-2 câu ≤ 10 s; CTA v6.0)')
+        else:
+            ts0, s0 = sub_hits[0]
+            if ts0 > 120:
+                warns.append(f'Nhịp 1 mời đăng ký ở mốc ~{ts0:.0f} s (CTA v6.0 khuyên đặt cuối Hook ~0:35-0:60 nối thẳng vào Chương 1)')
+            if len(s0.split()) > n1_max_w:
+                warns.append(f'Nhịp 1 mời đăng ký dài {len(s0.split())} chữ (> {n1_max_w} chữ / ~10 s; CTA v6.0)')
+        for _, s in sent_times:
+            if raw_beg_re and re.search(raw_beg_re, s, re.I):
+                errs.append(f'xin đăng ký/like thô bị cấm (CTA v6.0): "{s[:80]}"')
+            if amts_re and re.search(amts_re, s, re.I):
+                errs.append(f'giọng hành chính Amtsdeutsch bị cấm ở CTA (100% Native Spoken Documentary, dùng ngôi "du" tự nhiên): "{s[:80]}"')
+        # Nhịp 2: 1 câu hỏi suy ngẫm trực diện tại nút thắt ~70-85%, KHÔNG nhắc từ "comment/bình luận"
+        total_dur = max(t, 1.0)
+        nhip2_sents = [(ts, s) for ts, s in sent_times if 0.65 * total_dur <= ts <= min(0.92 * total_dur, max(0.0, total_dur - tail_sec))]
+        nhip2_qs = [s for _, s in nhip2_sents if '?' in s]
+        if not nhip2_qs:
+            warns.append('chưa thấy câu hỏi suy ngẫm trực diện Nhịp 2 trong vùng ~70-85% video (CTA v6.0)')
+        nhip2_cmt = [s for _, s in nhip2_sents if cmt_re and re.search(cmt_re, s, re.I)]
+        if nhip2_cmt:
+            warns.append(f'Nhịp 2 (~70-85%) nhắc từ "comment/bình luận" (CTA v6.0 cấm nhắc ở Nhịp 2 để không cắt mạch, chỉ mời Comment ở Nhịp 3): "{nhip2_cmt[0][:80]}"')
+        # Nhịp 3: 10-15 giây cuối — chữ ký nhớ tên kênh + Like & Comment; bỏ cầu nối End Screen cũ; cấm chào tạm biệt sáo rỗng
+        tail_n = max(int(wpm * tail_sec / 60), 25)
         tail = ' '.join(' '.join(allsent).split()[-tail_n:])
         if fare_re and re.search(fare_re, tail, re.I):
-            errs.append(f'8-10 s cuối có lời chào (A.12 mục 5: là cầu nối sang video kế tiếp, không chào): "{tail[-90:]}"')
-        last = [c for c in sc['chapters'] if c['num'] > 0][-1:] or sc['chapters'][-1:]
-        last_txt = ' '.join(rz.spoken(line) for c in last for it in c['items'] if it['type'] == 'seg' for line in it['lines'])
-        if '?' not in last_txt:
-            warns.append('chương cuối chưa có câu hỏi gợi tranh luận (A.12 mục 4; đưa vào bình luận ghim goi-dang/sau-dang.md)')
+            errs.append(f'10-15 s cuối có câu chào tạm biệt sáo rỗng bị cấm (CTA v6.0 Nhịp 3): "{tail[-90:]}"')
+        close_n = max(int(wpm * 25 / 60), 40)
+        close_tail = ' '.join(' '.join(allsent).split()[-close_n:])
+        ch_name = str((rz.cta_brand() or {}).get('channel_name') or '').strip()
+        has_brand = bool(ch_name and re.search(re.escape(ch_name), close_tail, re.I))
+        if ch_name and not has_brand:
+            warns.append(f'10-15 s cuối chưa thấy tên kênh "{ch_name}" trong chữ ký Nhịp 3 (CTA v6.0)')
+        has_lc = bool(lc_re and re.search(lc_re, close_tail, re.I))
+        if not has_lc:
+            warns.append('10-15 s cuối chưa thấy lời mời Like & Comment nối lại câu hỏi Nhịp 2 (CTA v6.0 Nhịp 3)')
+        n1_lbl = f'{len(sub_hits)} lần' + (f' (~{sub_hits[0][0]:.0f}s)' if sub_hits else '')
+        n2_lbl = f'{len(nhip2_qs)} câu hỏi' + (' (CÓ từ comment!)' if nhip2_cmt else '')
+        n3_lbl = f'tên kênh={"có" if has_brand else "thiếu"}, Like/Comment={"có" if has_lc else "thiếu"}'
+        rows.append(f'| CTA v6.0 (3 nhịp) | Nhịp 1 sub: {n1_lbl} · Nhịp 2 (70-85%): {n2_lbl} · Nhịp 3 (cuối): {n3_lbl} |')
+    else:
+        if sub_re and re.search(sub_re, ' '.join(first120), re.I):
+            errs.append('xin đăng ký/like trong 2 phút đầu (A.1 mục 1)')
+        if v58(ep):  # sổ tay A.12 (luật v5.8 cũ, giữ cho tập E008-E012 theo luật cứng 17)
+            subs = [x for x in allsent if sub_re and re.search(sub_re, x, re.I)]
+            sub_max_w = int(rules.get('subscribe_max_words') or 16)
+            if len(subs) > 1:
+                errs.append(f'{len(subs)} câu mời đăng ký; đúng 1 câu 3-5 s sau một điểm giải tỏa (A.12 mục 3): "{subs[1][:70]}"')
+            elif not subs:
+                warns.append('chưa có câu mời đăng ký (A.12 mục 3: 1 câu 3-5 s, sau một điểm giải tỏa, không giữa cao trào, không trong 60 s đầu)')
+            elif len(subs[0].split()) > sub_max_w:
+                warns.append(f'câu mời đăng ký {len(subs[0].split())} chữ, dài hơn 3-5 s (A.12 mục 3)')
+            tail_n = int(wpm / 6)  # khoảng 10 giây cuối
+            tail = ' '.join(' '.join(allsent).split()[-tail_n:])
+            if fare_re and re.search(fare_re, tail, re.I):
+                errs.append(f'8-10 s cuối có lời chào (A.12 mục 5: là cầu nối sang video kế tiếp, không chào): "{tail[-90:]}"')
+            last = [c for c in sc['chapters'] if c['num'] > 0][-1:] or sc['chapters'][-1:]
+            last_txt = ' '.join(rz.spoken(line) for c in last for it in c['items'] if it['type'] == 'seg' for line in it['lines'])
+            if '?' not in last_txt:
+                warns.append('chương cuối chưa có câu hỏi gợi tranh luận (A.12 mục 4; đưa vào bình luận ghim goi-dang/sau-dang.md)')
     da_re = rules.get('direct_address')
     da_lab = rules.get('direct_address_label') or 'ihr/euch'
     da_max = int(rules.get('direct_address_warn_max') or 6)

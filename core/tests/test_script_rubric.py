@@ -30,7 +30,7 @@ new = gemini_run.inline(None, gemini_run.script_specs(Path('E010_x'), spec))
 old = gemini_run.inline(None, gemini_run.script_specs(Path('E009_x'), spec))
 pts = lambda t: [int(x) for x in re.findall(r'^\|[^|\n]+\|\s*(\d+)\s*\|', t, re.M)]  # noqa: E731
 assert pts(new) == [15, 15, 15, 25, 20, 10] and sum(pts(new)) == 100, pts(new)
-assert 'LỖI NẶNG' in new and '3 CTA' in new and 'khai báo AI' in new and 'Bảng cũ' not in new
+assert 'LỖI NẶNG' in new and '3 CTA' in new and 'CTA Standard v6.0' in new and '100% Native Spoken Documentary' in new and 'khai báo AI' in new and 'Bảng cũ' not in new
 assert pts(old) == [20, 15, 20, 10, 20, 10, 5] and 'Hook 30 giây' not in old, pts(old)
 ok('người chấm nhận đúng bảng: E010 6 mục = 100, E009 bảng cũ 7 mục = 100')
 

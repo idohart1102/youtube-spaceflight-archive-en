@@ -199,6 +199,36 @@ def thumb_v2_on(ep) -> bool:
     return ep_num(ep) >= frm
 
 
+def cta_v6_on(ep) -> bool:
+    """True nếu tập áp Bộ luật CTA 3 Nhịp Chuẩn Mới v6.0 (config cta_v6.from: DE E013+, kênh mới EN: 1)."""
+    if ep is None:
+        return False
+    frm = int((CFG.get('cta_v6') or {}).get('from', 13))
+    return ep_num(ep) >= frm
+
+
+def cta_brand() -> dict:
+    """Chữ ký thương hiệu CTA Nhịp 3 riêng từng kênh: đọc từ studio-profile.yaml `cta_brand`,
+    fallback `config.defaults.yaml cta_v6.brand_default`."""
+    base = dict((CFG.get('cta_v6') or {}).get('brand_default') or {})
+    prof_b = PROFILE.get('cta_brand')
+    if isinstance(prof_b, dict):
+        base = _deep_merge(base, prof_b)
+    if not base.get('channel_name'):
+        base['channel_name'] = str(PROFILE.get('channel_name') or default_channel())
+    return base
+
+
+def native_voice() -> dict:
+    """Chuẩn 100% Native Spoken Documentary riêng từng kênh: đọc từ studio-profile.yaml `native_voice`,
+    fallback `config.defaults.yaml cta_v6.native_voice_default`."""
+    base = dict((CFG.get('cta_v6') or {}).get('native_voice_default') or {})
+    prof_v = PROFILE.get('native_voice')
+    if isinstance(prof_v, dict):
+        base = _deep_merge(base, prof_v)
+    return base
+
+
 def whisper_lang() -> str:
     return str(PROFILE.get('whisper_lang') or (CFG.get('voice') or {}).get('whisper_lang') or lang()).strip().lower()
 

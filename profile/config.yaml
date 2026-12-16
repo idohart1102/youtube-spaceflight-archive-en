@@ -76,6 +76,9 @@ pack_v58:
     - "Deep Space Probes"
     - "Spaceflight Accident Investigations"
 
+cta_v6:
+  from: 1
+
 brand:
   logo: true
   logo_from: 1

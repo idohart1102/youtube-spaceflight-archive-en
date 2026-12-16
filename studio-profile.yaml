@@ -1,4 +1,4 @@
-# Hồ sơ Kênh (Profile Contract — Space Studio Core v1.3.0)
+# Hồ sơ Kênh (Profile Contract — Space Studio Core v1.4.0)
 channel_id: spaceflight_archive
 channel_name: Spaceflight Archive
 language: en
@@ -46,6 +46,22 @@ thumb_brand:
     T4: 1.0
     T5: 0.9
   style_tone: "Spaceflight Archive EN — hổ phách ấm #FF9F1C, khung 4 góc xanh băng #38BDF8, tinh thần phim tài liệu NASA"
+
+cta_brand:
+  channel_name: "Spaceflight Archive"
+  signature: "Every mission leaves a paper trail. We read it so the people in it aren't forgotten. This is Spaceflight Archive."
+  pronoun: "you"
+  style_note: "100% Native American English, câu mời Like + Comment dạng bình chọn/góc nhìn như 'SCE to AUX, or abort?' nối lại câu hỏi Nhịp 2."
+
+native_voice:
+  standard: "100% Native American English (14 Native + 6 TTS)"
+  benchmark: "NOVA / PBS / Frontline / Mayday (US documentary narration)"
+  pronoun: "you"
+  forbid:
+    - "Giọng học thuật/hành chính khô cứng (textbook stiffness)"
+    - "Dấu vết dịch từ tiếng Đức (German-calque)"
+    - "Xin sub thô (smash that like, hit the bell)"
+  scope: "Toàn bộ kịch bản và cả 3 nhịp CTA v6.0"
 
 validators:
   script_rules: profile/validators/script_rules.yaml

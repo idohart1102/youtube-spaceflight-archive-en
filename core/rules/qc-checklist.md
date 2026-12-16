@@ -15,13 +15,13 @@ Thang trừ chung, áp ở mọi bảng dưới:
 | 2. Giữ chân (retention, open loops, chống tụt nhịp) | 15 | Mỗi 2-3 phút có đóng vòng cũ và mở vòng tò mò mới (re-hook) không? Bắt thẳng các "thung lũng chán" (tiểu sử khô, đọc số liệu dài) dễ làm người xem tua hoặc tắt ở phút 5-15. |
 | 3. Sức hút cốt truyện (căng thẳng, cao trào, giải tỏa) | 15 | Có xung đột hoặc đánh cược rõ (stakes), điểm lắng cảm xúc, cú lật đáng giá; tránh văn phong đọc bài Wikipedia. |
 | 4. Dữ kiện khớp `facts.md` và trả lời hứa của tiêu đề | 25 | Dữ kiện đúng `facts.md`, không câu nào thiếu căn cứ (15đ); lời hứa của tiêu đề trả trước mốc 75% và con số hoặc móc của tiêu đề rõ trong 60 giây đầu (10đ). |
-| 5. Tiếng Đức tự nhiên, nhịp nói cuốn | 20 | Văn nói phim tài liệu gọn, sắc, giàu hình ảnh, đọc thành tiếng trôi chảy, có nhịp. |
+| 5. 100% Native Spoken Documentary, nhịp nói cuốn | 20 | Thuần văn nói phim tài liệu bản ngữ cho TOÀN BỘ kịch bản & cả 3 nhịp CTA (cấu hình theo kênh tại `studio-profile.yaml native_voice`): DE chuẩn DACH cao cấp (*ARTE / Terra X / Simplicissimus*), sắc gọn, gần gũi mà nghiêm túc, **cấm tuyệt đối `Amtsdeutsch`** (kiểu *"Wer ..., kann ... abonnieren"*), cấm dấu vết dịch Anh/Việt, cấm bị động rườm rà, dùng ngôi `du` tự nhiên; EN giữ chuẩn **100% Native American English** (14đ Native + 6đ TTS). |
 | 6. Điều mới và góc nhìn riêng | 10 | Khác biệt rõ so với các video tiếng Đức cùng chủ đề. |
 
 **Điều kiện bắt buộc Đạt/Trượt** (0 điểm; vi phạm một điều là **LỖI NẶNG**, trượt cổng ngay):
 1. **Tuyệt đối không khai báo AI trong kịch bản, lời đọc** (không nhắc giọng tổng hợp, ảnh AI hay bất kỳ câu báo AI nào; khai báo AI chỉ đặt ở mô tả video).
 2. **Đạo đức**: tôn trọng người chết; phê phán rõ khi dính Quốc xã.
-3. **Đủ 3 CTA luật v5.8** (sổ tay A.12): đúng 1 câu mời đăng ký sau điểm giải tỏa; câu hỏi tranh luận gần cuối; 8-10 giây cuối là cầu nối sang video kế tiếp, không lời chào.
+3. **Đủ 3 CTA chuẩn v6.0 (CTA Standard v6.0 — 3 nhịp, sổ tay A.12; áp từ `cta_v6.from`: DE E013+, EN E001+; E010–E012 giữ v5.8 cũ)**: (1) Nhịp 1 cuối Hook (~0:35–0:60, 1–2 câu ≤ 10 s): duy nhất 1 lần nhắc đăng ký tự nhiên, cấm 0–30 s đầu, cấm xin sub thô, cấm nhắc sub lần 2; (2) Nhịp 2 (~70–85%): đúng 1 câu hỏi suy ngẫm trực diện tại nút thắt, KHÔNG nhắc từ "comment/bình luận"; (3) Nhịp 3 (10–15 s cuối): chữ ký nhớ tên kênh (`studio-profile.yaml cta_brand`) + mời Like & Comment nối Nhịp 2, bỏ lời đọc cầu nối End Screen 8–10 s cũ, cấm tuyệt đối câu chào tạm biệt sáo rỗng.
 
 Báo cáo bắt buộc có mục **Bản đồ rủi ro tụt retention theo phút** (`docs/review-brief.md` mục "Kịch bản").
 
