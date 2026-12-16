@@ -15,6 +15,30 @@ cliche:
   - "the answer will shock you"
   - "stay until the very end"
   - "stick around until the end"
+  # Nhãn báo của máy là 'câu sáo cấm (A.1 mục 8)'; đây là danh sách Ad-Safety 3.4
+  - "\\bburned alive\\b"
+  - "\\bburnt alive\\b"
+  - "\\bcorpses?\\b"
+  - "\\bgruesome\\b"
+  - "\\bgory\\b"
+  - "\\bhorrific death\\b"
+  - "\\bblown (to|into) (pieces|bits)\\b"
+  - "\\bcharred\\b"
+  - "\\bbody parts\\b"
+  - "\\bscream(s|ed|ing)?\\b"
+  - "\\bagony\\b"
+  - "\\bdeath trap\\b"
+  - "\\bflying coffin\\b"
+  - "\\bsuicide\\b"
+  - "\\b(last|final) words\\b"
+  # A5b: mẫu German-calque / sáo rỗng chắc chắn không có cách dùng hợp lệ
+  - "\\bin the year \\d{4}\\b"
+  - "\\balready in \\d{4}\\b"
+  - "\\bit is to be noted\\b"
+  - "(?<!\\bno )\\bone can see\\b"
+  - "\\bma(ke|kes|de|king) (a |the )?photos?\\b"
+  - "\\bwhilst\\b"
+  - "\\blittle did they know\\b"
 
 us_units: ""
 formal_address: ""
@@ -30,6 +54,6 @@ turn: "\\b(but|however|yet|instead|still|suddenly)\\b"
 direct_address: ""
 direct_address_label: "you"
 direct_address_warn_max: 999
-subscribe_max_words: 20
+subscribe_max_words: 13
 min_minutes: 12
 max_minutes: 30

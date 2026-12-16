@@ -67,13 +67,14 @@ pack_v58:
   script_from: 1
   kho_from: 1
   pinned_heading: "## Pinned Comment"
-  thumb_tone_warn: ["dead", "death", "killed", "corpse", "corpses", "burned", "horror", "shocking", "gruesome"]
-  title_label_warn: ["catastrophe", "disaster", "tragedy", "deadly", "fatal", "drama"]
+  thumb_tone_warn: ["dead", "death", "killed", "corpse", "corpses", "burned", "horror", "shocking", "gruesome", "died", "dying", "bodies", "remains", "exploded", "explosion", "fireball", "inferno", "burning", "doomed", "screams", "victims"]
+  title_label_warn: ["catastrophe", "disaster", "tragedy", "deadly", "fatal", "drama", "doomed", "horrific", "terrifying", "nightmare", "haunting", "chilling"]
   playlists:
     - "Apollo & Moon Missions"
     - "Near-Disasters in Orbit"
     - "Cold War Space Race"
     - "Deep Space Probes"
+    - "Spaceflight Accident Investigations"
 
 brand:
   logo: true

@@ -8,8 +8,15 @@ banned:
   - "\\bINSANE\\b"
   - "shocked the world"
   - "the answer shocked"
-  - "\\bcorpses\\b"
+  - "\\bcorpses?\\b"
   - "\\bHorror\\b"
+  - "\\bshocking\\b"
+  - "\\bgruesome\\b"
+  - "\\bhorrific\\b"
+  - "\\bburned alive\\b"
+  - "\\bdeath trap\\b"
+  - "\\b(last|final) words\\b"
+  - "\\bscreams?\\b"
   - "real footage"
   - "made no sense"
   - "here is the catch"
@@ -61,6 +68,19 @@ abbr:
   - IV
   - V
   - VI
+  - CAIB
+  - RCC
+  - TPS
+  - MMT
+  - MCC
+  - SRB
+  - MET
+  - UTC
+  - EST
+  - EDT
+  - CST
+  - CDT
+  - DOD
 
 desc_heading: Description
 required_sections:
