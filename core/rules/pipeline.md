@@ -411,3 +411,9 @@ Căn cứ: quyết định Sếp 2026-12-13 (`core/config.yaml v54`, `rz.v54(ep)
   3. Chạy lại `script_check.py <mã>` **LẦN CUỐI, BẮT BUỘC** để chốt `in_sha` mới ở `gate_log 'script-machine'` với `0 errs` (nếu lượt tự sửa sinh `errs` mới thì hoàn nguyên đúng câu đó theo `git diff` rồi chạy lại).
   4. Neon High `qc-script` (≤ 3 vòng). Vòng sửa sau phiếu Neon (`sua-kich-ban`) kết thúc bằng 1 lần chạy `script_check.py <mã>`, không thêm lượt tự sửa máy.
 - **Rollback tức thì:** đặt `storytelling_v15.enabled: false` trong `core/config.yaml` (hoặc `profile/config.yaml`) → `script_check.py` quay về hành vi v1.4.0 nguyên trạng.
+
+## 21. Hook Standard v1.7 — H1–H6 (`space-studio-core v1.7.0`, Sếp duyệt 2026-12-17; Neon High QC 3 vòng 94/100)
+- **Phạm vi áp dụng (Luật cứng 16/17):** `config.defaults.yaml hook_v17.from` — **DE từ E013+**, **EN từ E003+**; tập cũ không bị chấm. Thí nghiệm 3 tập (nhãn [S] EN / [T] DE): đo giữ chân 30 s / 60 s khi có số liệu, giữ hoặc bỏ sau 3 tập (`hook_v17.experiment`).
+- **Luật:** `docs/craft-playbook.md` A.4 "Hook v1.7: H1–H6" (thay "Hook: hai cách mặc định"; bỏ hook dài 95–140 s). EN thêm `docs/script-blueprint-en.md` Cold Open.
+- **Không thêm cổng, không thêm vòng, 0 `errs` mới:** T1 Opus viết theo H1–H6 (câu khẳng định treo dùng cho H2 thì đặt `<!-- H2 -->` ngay sau câu); T2 `script_check.py` gọi `hook_v17.py` → mục `## Hook v1.7` + cảnh báo `Hook v1.7 [H1/H2/H3]` và `info` `[H1/H3/H6]` trong `qa/script_check.md`; T3 Neon High `qc-script` chấm Mục 1 (H1 4 · H2 5 · H3 3 · H4 3) và `H5` ở Mục 2 (trong trần −6 v1.5), Mục 4 giữ nguyên.
+- **Rollback tức thì:** `hook_v17.enabled: false` trong `core/config.yaml` (hoặc `profile/config.yaml`) → `script_check.py` bỏ mục Hook v1.7, hành vi v1.6.1 nguyên trạng.

@@ -1,5 +1,5 @@
 # Sổ tay tay nghề Raumzeugen
-Bản 1.29, 2026-12-17. Đây là **tầng 2** dưới hiến pháp (`docs/channel-dna.md` Điều 5).
+Bản 1.30, 2026-12-17. Đây là **tầng 2** dưới hiến pháp (`docs/channel-dna.md` Điều 5).
 
 Cách dùng:
 - Mọi điều ở đây là **mặc định**. Làm khác thì theo **Điều 6 của hiến pháp**: có bằng chứng, hoặc khai báo thí nghiệm.
@@ -113,7 +113,7 @@ Viết thang câu hỏi trước khi viết lời, ghi ở đầu kịch bản.
 | Mốc | % (phút ở bản 27) | Việc phải có | Căn cứ |
 |---|---|---|---|
 | Mở giữa cảnh | 0-3% (0:00-0:50) | Präsens. Một con số hoặc khoảnh khắc gây sốc. Nơi chốn, người hoặc vật trung tâm. **Cài chi tiết #1** | Challenger: "73 giây", cài ngày của bản ghi nhớ (2%). Nhện: 47 giây |
-| Đảo khung, câu hỏi lớn | 3-8% (0:50-2:10) | Chuyển sang người và lý do đứng sau. Nêu câu hỏi lớn, hoặc 3 câu hỏi tập sẽ trả lời. **Không** có câu nói rõ giọng tổng hợp (từ E002, Sếp chốt 2026-12-05) | Nhện ở khoảng 13%. Apollo đưa ra 5 câu hỏi trong 2 phút đầu |
+| Đảo khung, câu hỏi lớn | 3-8% (0:50-2:10) | Chuyển sang người và lý do đứng sau. Nêu câu hỏi lớn, hoặc 3 câu hỏi tập sẽ trả lời. **Từ Hook v1.7 (DE E013+, EN E003+):** câu hỏi trung tâm đã nêu trong hook (H2, ≤ 35 s lời đọc); ở đây mở bậc kế tiếp bằng câu khẳng định, không thêm chuỗi câu hỏi (trần L4). **Không** có câu nói rõ giọng tổng hợp (từ E002, Sếp chốt 2026-12-05) | Nhện ở khoảng 13%. Apollo đưa ra 5 câu hỏi trong 2 phút đầu |
 | Con người và bối cảnh | 8-22% (2:10-6:00) | 1-3 nhân vật, mỗi người một chi tiết đời thường. **Cài chi tiết #2** | Challenger: tổ bay, mỗi người một chi tiết, cài "ô cửa sổ" (14%) |
 | Đơn vị 1: biến cố hoặc diễn biến chính | 22-37% (6:00-10:00) | Kể theo từng giây, từng bước. Cơ chế (so sánh đời thường) chen vào nơi cần. Kết bằng **kết thúc giả** hoặc một câu hỏi mới | Challenger: vụ nổ ở 31%; vòng chữ O "phồng như quả bóng" |
 | Đơn vị 2: điều tra, hồi tưởng | 37-63% (10:00-17:00) | Lần theo những cảnh báo và quyết định. Chương DACH chỉ khi đẩy chuyện (L7); cấm trong ~60 s sau cao trào (tập DACH-core: khai `dach_core: true`). **Trả cài #1**. Kết bằng một kết thúc giả mở sang đỉnh | Challenger trả ngày của bản ghi nhớ ở 54%; Spacelab D1, Oberpfaffenhofen |
@@ -123,9 +123,31 @@ Viết thang câu hỏi trước khi viết lời, ghi ở đầu kịch bản.
 | Hậu chuyện | 94-96% (25:20-25:55) | Đến hôm nay | Challenger: Barbara Morgan bay năm 2007 |
 | Kết | 96-100% (25:55-27:00) | Lời kết dưới 30 giây, chậm lại, quay về hình ảnh mở đầu. Tiếp theo là màn hình kết (từ E003 bỏ màn hình ghi nguồn) (khoảng 20-30 giây), đã tính trong phần 2-2,5 phút không lời khi tính số chữ | Challenger kết bằng tờ ghi nhớ "đã viết, đã đọc, rồi cất vào hồ sơ" |
 
-**Hook: hai cách mặc định.**
-- **Ngắn** (30-60 giây): mở giữa cảnh, kết bằng một nhận định hoặc lời hứa. Hợp với đề một sự kiện. Challenger 37 giây, Nhện 47 giây.
-- **Dài** (95-140 giây): liệt kê nhiều điều lạ rồi đưa 3-5 câu hỏi. Hợp với đề lớn nhiều tầng như Apollo. **[S]** Video Apollo thắng của Kosmos Archiv có hook 95-135 giây. Khi dùng hook dài, mốc "đảo khung" dời tới khoảng 2:20-3:00.
+**Hook v1.7: H1–H6** (Sếp duyệt 2026-12-17, `space-studio-core v1.7.0`; thay mục cũ "Hook: hai cách mặc định"; áp từ `hook_v17.from`: **DE E013+, EN E003+**, tập cũ không bị chấm; rollback `hook_v17.enabled: false`). Luật giữ nguyên, H1–H6 chỉ bổ sung: mở giữa cảnh Präsens; L0 (không mở câu bằng ngày); L2; L4/AI-07 (câu hỏi treo ≥ 30 s, cấm tự hỏi tự đáp); AI-09; AI-05/AI-15; CTA v6.0 Nhịp 1 ở 0:35–0:60; Ad-Safety 60 s đầu; A.1 mục 5 (từ khóa neo tiêu đề/thumbnail trong 60 s đầu); A.8 (câu dẫn trước O-Ton); v5.9 HeroCard ≤ 7,0 s; cấm tên kênh; cấm khai báo AI; Zero Spoiler; 100% Native.
+
+Nhãn bằng chứng: **[S] cho EN** (tín hiệu mỏng: vidIQ 17/12/2026, 9/9 outlier EN 3–6 tháng ngách tàu vũ trụ của kênh nhỏ 577–121K sub bứt phá 25x–2.781x đều xoay quanh 1 bí ẩn cụ thể; đã đọc 4 transcript, 3 sự kiện, 2 thể loại); **[T] cho DE** (vidIQ không có video bứt phá kênh nhỏ đúng ngách DE trong 6 tháng → ngoại suy từ mẫu EN + dữ liệu DE cũ [D] của sổ tay). Áp dạng **thí nghiệm 3 tập**.
+
+| Video mẫu | Độ dài · view · bứt phá · lời giải ở | Khoảng trống trung tâm | Vật chứng hé trước 1:00 | Con người | Mời đăng ký |
+|---|---|---|---|---|---|
+| Rocketyard — Challenger crew cabin | 11:39 · 1,8M · 665x · 78% | 0:12 câu hỏi thẳng | bộ đồ phồng khí trong xác tàu | "7 gia đình" 0:08, có tên 0:31 | chỉ cuối |
+| Rewynd3D — Challenger cabin | 25:03 · 569K · 25x · 72% | 0:30 lật niềm tin, 0:55 câu hỏi | 3 bình khí bật bằng tay | "tổ bay" 0:45, có tên 1:39 | chỉ cuối |
+| Beyond Measure — Columbia cabin | 11:16 · 505K · 940x · 95% | 0:36 câu khẳng định treo | nhật ký, cuộn phim, "thứ vẫn còn sống" | "người dân Hemphill" 0:00, có tên 0:55 | không có |
+| Charlotte M. Quin — Apollo 17 LM (dạng liệt kê) | 15:35 · 119K · 33x · — | 0:00 "không ai sống ở đó nữa" | — | có tên 0:08 | giữa + cuối |
+
+Điểm chung 4/4: giây 0–10 là cảnh hoặc dữ kiện cụ thể; khoảng trống trung tâm có trước giây ~55. 3/3 video kể chuyện hé 1–3 vật chứng cụ thể nhưng chưa giải, neo lại câu hỏi trung tâm nhiều lần trong thân bài, lời giải ở 72–95%. 0/4 đặt lời mời đăng ký trong hook. Mốc H3 (30 s / 90 s) lấy từ đa số mẫu 11–15 phút; mẫu 25 phút đưa người muộn hơn (0:45 / 1:39) → đo lại riêng cho nhóm 22–26 phút trong 3 tập thí nghiệm.
+
+- **H1 — Giây 0–7:** cảnh cụ thể nhìn/nghe được (nơi chốn + người/vật + 1 con số) hoặc O-Ton tự rõ nghĩa (O-Ton mở bằng đại từ mơ hồ thì đặt 1 câu dẫn trước theo A.8). Không mở bằng bối cảnh lịch sử, câu triết lý, ngày tháng.
+- **H2 — Khoảng trống trung tâm trước giây 35 của lời đọc (≈ 76 chữ DE / 90 từ EN, không tính thời lượng O-Ton) và trước Nhịp 1:** 1 câu hỏi trực tiếp **hoặc** 1 câu khẳng định treo (đánh dấu `<!-- H2 -->` ngay sau câu để máy nhận). Cùng kiểu câu hỏi với tiêu đề (tiêu đề hỏi „Warum“/"Why" thì hỏi „Warum“/"Why"). Vẫn giữ L4/AI-07: không trả lời trong ≥ 30 s. Mở bằng O-Ton ≥ 12 s thì rút H2 xuống ≤ 20–25 s lời đọc để hook + H4 + Nhịp 1 gọn trong 0:60. Giữ từ khóa neo tiêu đề theo A.1 mục 5, nhưng không đọc nguyên văn khẩu hiệu 2 dòng trên thumbnail.
+- **H3 — Con người trong 30 s đầu** (theo lời đọc, không gồm O-Ton; ≈ 65 chữ DE / 78 từ EN; mốc 90 s ≈ 195 chữ DE / 232 từ EN): người hoặc nhóm cụ thể và điều họ có thể mất / chưa biết (vd „zwei Menschen an Bord“, "seven families"); người có tên trước giây 90. Đề tàu không người: kỹ sư, nhóm điều khiển, nhà khoa học có tên và thứ họ đặt cược. 60 s đầu vẫn tuân tuyệt đối Ad-Safety (nói cái giá bằng mất kiểm soát, chờ tin, sứ mệnh nhiều năm; cấm từ chết chóc, cháy nổ).
+- **H4 — Trước Nhịp 1:** hé 1–3 vật chứng cụ thể **hoặc** 1 độ vênh "lúc đó nói gì / hồ sơ sau này cho thấy gì": hé vật, không hé kết luận (Zero Spoiler). Cấm khuôn AI-05 (tương phản giả) và dấu ":" kịch tính (AI-15).
+- **H5 — Neo lại khoảng trống trung tâm** ít nhất 1 lần trong mỗi 25–30% thời lượng, mỗi lần kèm 1 bằng chứng mới (không chỉ nhắc lại câu hỏi). Lời giải dùng lại chữ khóa tiêu đề, vẫn trả trước mốc 75% (EN: ≤ 72% theo blueprint); được giữ 1 vật chứng "trả sau" ở 85–95%.
+- **H6 — Bỏ kiểu hook dài 95–140 s** (xung đột CTA v6.0 Nhịp 1 ở 0:35–0:60). Đề lớn nhiều tầng: chuyển phần "liệt kê nhiều điều lạ" sang **mở Chương 1 bằng câu khẳng định mở vòng** (A.5), giữ trần câu hỏi L4 (DE ≤ 2/chương, EN ≤ 1/chương). Muốn nêu lộ trình ("ta sẽ đi từ… tới…") thì **gộp vào chính câu Nhịp 1**, và suất này **dùng hết hạn mức 1 câu meta** (`info`) của L4/AI-09 cho cả tập.
+- **Hook ngắn vẫn là khung chuẩn** (30–60 s, Challenger 37 s, Nhện 47 s): H1 → H3 → H2 → H4 → Nhịp 1 nối thẳng vào Chương 1. Mốc "đảo khung" ở bảng trên không dời nữa.
+- **Chấm:** qc-checklist mục 1 (15đ: H1 4 · H2 5 · H3 3 · H4 3) và mục 2 (H5 −1 mỗi dải 25–30% không neo, nằm trong trần −6 của v1.5). Độ khớp tiêu đề/thumbnail và mốc trả hứa vẫn chấm ở mục 4 (không chấm kép).
+- **Máy** (`hook_v17.py` trong `script_check.py`, chỉ CẢNH BÁO/info, 0 lỗi chặn): H1 câu đầu mở bằng ngày/bối cảnh/câu triết lý; H2 chưa có câu hỏi hoặc `<!-- H2 -->` trước ≈ 76 chữ DE / 90 từ EN (mở bằng O-Ton ≥ 12 s: ≈ 54 / 65), hoặc đứng sau Nhịp 1; H3 chưa có người/nhóm trong ≈ 65 / 78 chữ, chưa có người có tên trong ≈ 195 / 232 chữ; H6 (info) Nhịp 1 sau ~70 s lời đọc. H4, H5 Neon chấm tay.
+- **CTA Nhịp 1 giữ nguyên 0:35–0:60.** Ghi nhận 0/4 mẫu đặt lời mời đăng ký trong hook; chỉ xét dời khi vidIQ nối kênh và có biểu đồ giữ chân phút 0–2 của ≥ 3 tập.
+- **Hiệu lực:** thí nghiệm 3 tập (DE E013, EN E003 trở đi); đo giữ chân 30 s và 60 s khi có số liệu (`hook_v17.experiment`); giữ hoặc bỏ sau 3 tập.
+- **Tập trước mốc** (DE ≤ E012, EN ≤ E002) giữ mục cũ "hai cách mặc định": ngắn 30–60 s; dài 95–140 s liệt kê nhiều điều lạ rồi đưa 3–5 câu hỏi (mốc đảo khung dời tới 2:20–3:00).
 
 **Móc hiện tại.** **[D]** 8/10 video thắng có một trong các móc sau:
 - Mốc kỷ niệm.
@@ -741,6 +763,7 @@ Tầng sổ tay: không thêm luật, không nới hay siết luật nào. Mỗi
 - Đoạn có tiếng gốc: kiểm ở `oton.yaml` rằng câu trích nghe được rõ; mốc vào/ra lệch là việc máy (`research/model-roles-v5.md` 4.4), câu trích không nghe được là việc nội dung (E005 ch07 `o05`, `o07`).
 
 ## Lịch sử sổ tay
+- 1.30 (2026-12-17): Sếp duyệt **Hook Standard v1.7** (`space-studio-core v1.7.0`, Neon High QC 3 vòng 94/100): A.4 thay "Hook: hai cách mặc định" bằng **H1–H6** (giây 0–7 cảnh cụ thể; khoảng trống trung tâm ≤ 35 s lời đọc ≈ 76 chữ DE / 90 từ EN và trước Nhịp 1; con người ≤ 30 s, người có tên ≤ 90 s; hé 1–3 vật chứng trước Nhịp 1; neo lại mỗi 25–30%; **bỏ hook dài 95–140 s**, phần liệt kê dời sang mở Chương 1, lộ trình gộp vào câu Nhịp 1 dùng hết suất meta AI-09). Nhãn [S] EN / [T] DE, bảng 4 video mẫu. Chấm qc-checklist mục 1 (H1 4 · H2 5 · H3 3 · H4 3) và mục 2 (H5). Máy `hook_v17.py` chỉ cảnh báo. Thí nghiệm 3 tập, áp từ `hook_v17.from`: DE E013+, EN E003+.
 - 1.29 (2026-12-17): Sếp chốt (`space-studio-core v1.6.1`, cập nhật A.12 CTA v6.0): **TUYỆT ĐỐI KHÔNG nhắc chính xác tên kênh vào trong lời đọc kịch bản** (cấm *Raumzeugen*, *Raumfahrt Archiv*, *Spaceflight Archive* hoặc bất kỳ alias nào trong `studio-profile.yaml` `forbidden_channel_names`); khi cần nhắc kênh ở Nhịp 1/Nhịp 3/thân bài **chỉ nói chung chung là kênh** (*DE: „diesen Kanal“ / „hier auf dem Kanal“; EN: „this channel“*). `script_check.py` gỡ yêu cầu cũ phải có tên kênh ở 25 s cuối và thêm chốt chặn cứng (`errs`) khi phát hiện tên kênh chính xác; `storytelling_v15.py` nhận diện miễn trừ `brand` ở 25 s cuối bằng tín hiệu CTA kết (Like/Comment/Kanal/channel hoặc `cta_brand.signature` mới không tên kênh).
 - 1.28 (2026-12-16): Sếp duyệt **Bộ luật CTA 3 Nhịp Chuẩn Mới (`CTA Standard v6.0` / `space-studio-core v1.4.0`)** thay bộ 3 CTA v5.8 và bộ 4 CTA cũ (A.1 mục 1, A.12, C.5): Nhịp 1 đăng ký duy nhất cuối Hook (~0:35–0:60, cấm 0–30 s đầu, cấm lần 2), Nhịp 2 câu hỏi suy ngẫm trực diện ~70–85% không nhắc "comment", Nhịp 3 (10–15 s cuối) chữ ký nhớ tên kênh (`studio-profile.yaml cta_brand`) + mời Like & Comment nối Nhịp 2, bỏ yêu cầu lời đọc cầu nối End Screen cũ, cấm câu chào tạm biệt sáo rỗng. Áp từ tập mở sau (`cta_v6.from`: DE E013+, EN E001+).
 - 1.27 (2026-12-08): Sếp duyệt hết bộ luật dữ liệu R1-R14 (`research/thumb-title-rules-2026-12-08/report.md`): thêm A.12 (30 giây đầu so E001, nghe mù "độ thật" giọng AI, 1 câu mời đăng ký sau điểm giải tỏa, câu hỏi gợi tranh luận gần cuối, 8-10 giây cuối là cầu nối không lời chào; từ E008), C.4 đổi thumbnail theo CTR từng nguồn + Test & Compare khi ≥ 3.000 lượt 48 giờ + tập cũ (mọi tập đã đăng), C.5 gói sau đăng (bình luận ghim, end screen, danh sách phát; từ E008). Máy: `script_check.py`, `deliver.py`.

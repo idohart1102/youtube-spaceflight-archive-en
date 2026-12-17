@@ -7,6 +7,9 @@ câu báo AI (E001: thiếu câu nói rõ giọng tổng hợp/ảnh AI trong 90
 Số đo (độ dài câu, câu hỏi, từ rẽ) chỉ để soát, không chấm điểm.
 Luật v5.8 (sổ tay A.12, từ config pack_v58.script_from = E008 tới trước cta_v6.from): LỖI khi hơn 1 câu mời đăng ký hoặc 8-10 s cuối có lời chào;
 cảnh báo khi chưa có câu mời đăng ký, câu mời dài hơn 3-5 s, chương cuối chưa có câu hỏi gợi tranh luận.
+Hook Standard v1.7 (Sếp duyệt 2026-12-17, core v1.7.0; config hook_v17.from: DE E013+, EN E003+; rollback hook_v17.enabled: false):
+- H1 câu đầu không mở bằng ngày/bối cảnh lịch sử; H2 khoảng trống trung tâm trước ≈ 76 chữ DE / 90 từ EN lời đọc và trước Nhịp 1;
+  H3 người/nhóm cụ thể ≤ 30 s, người có tên ≤ 90 s. Chỉ CẢNH BÁO (hook_v17.py), không lỗi chặn.
 Bộ luật CTA 3 Nhịp Chuẩn Mới — CTA Standard v6.0 (Sếp duyệt 2026-12-16, từ config cta_v6.from: DE E013+, EN E001+):
 - Nhịp 1 (cuối Hook ~0:35-0:60, 1-2 câu ≤ 10 s): duy nhất 1 lần nhắc đăng ký; LỖI nếu nhắc trong 0-30 s đầu, nhắc lần 2, hoặc xin sub thô.
 - Nhịp 2 (nút thắt ~70-85%): 1 câu hỏi suy ngẫm trực diện, KHÔNG nhắc từ "comment/bình luận".
@@ -23,6 +26,7 @@ from pathlib import Path
 import rz
 import sigs
 import storytelling_v15 as s15
+import hook_v17 as h17
 
 RIVAL = [  # A.1 mục 7 + title-thumbnail-rules 2.1 mục 9
     r'damit h[äa]tte die geschichte enden k[öo]nnen',
@@ -398,6 +402,20 @@ def main():
                        status=st, minutes=minutes, length_group=grp)
         warns += st15['warns']            # đã gộp theo câu, sắp ưu tiên, cắt trần warn_cap_to_reviewer
 
+    # Hook Standard v1.7 (core v1.7.0, Sếp duyệt 2026-12-17): H1/H2/H3 chỉ CẢNH BÁO + info, KHÔNG thêm errs
+    C17 = rz.CFG.get('hook_v17') or {}
+    lang17 = (R15.get('lang') if R15 else None) or rz.lang()
+    h17r = {}
+    if h17.in_scope(ep, C17, lang17):
+        try:
+            nm17 = s15.extract_names(ep, R15, src) if R15 else []
+        except Exception:  # noqa: BLE001 — tên chỉ để đo, lỗi đọc tệp phụ không chặn kiểm kịch bản
+            nm17 = []
+        h17r = h17.check(src, lang17, C17, names=nm17,
+                         oton_dur={k: (v or {}).get('dur', 0) for k, v in (oton or {}).items() if isinstance(v, dict)},
+                         subscribe_re=rules.get('subscribe_only') or SUBSCRIBE_ONLY, rules=rules)
+        warns += h17r['warns']
+
     lens = [len(s.split()) for s in allsent] or [0]
     q = full.count('?')
     turn_re = rules.get('turn') or TURN
@@ -421,7 +439,7 @@ def main():
                    '## Lỗi chặn\n' + ''.join(f'- {e}\n' for e in errs) +
                    '\n## Cảnh báo\n' + ''.join(f'- {w}\n' for w in warns) +
                    '\n## Số đo (để soát)\n| Mục | Giá trị |\n|---|---|\n' + '\n'.join(rows) + '\n'
-                   + (st15.get('md') or '') +
+                   + (st15.get('md') or '') + (h17r.get('md') or '') +
                    '\nMáy không kiểm: lặp chương, lời hứa trả trước 75%, tôn trọng người chết, phê phán khi dính Quốc xã, '
                    'điều mới so với video cùng đề. Neon High chấm các mục này ở cổng kịch bản.\n', encoding='utf-8')
     rz.gate_log(ep, 'script-machine', 'ĐẠT' if not errs else 'KHÔNG ĐẠT', 'script_check.py', out, note=f'{len(errs)} lỗi',

@@ -308,6 +308,23 @@ storytelling_v15:              # Cinema Storytelling & Anti-AI Fingerprint Stand
   close_sec: 25                # = close_n của script_check (Nhịp 3)
   close_min_words: 40
 
+hook_v17:                      # Hook Standard v1.7 (Sếp duyệt 2026-12-17; sổ tay A.4 H1–H6, qc-checklist mục 1–2). Máy CHỈ cảnh báo/info, 0 lỗi chặn
+  enabled: true                # false = tắt hẳn (rollback): script_check bỏ mục "Hook v1.7", bảng chấm mục 1 Neon quay về mô tả cũ
+  from: {de: E013, en: E003}   # tập cũ không bị chấm (luật cứng 16/17). Kênh mới đặt khóa ngôn ngữ riêng ở core/config.yaml
+  h1_words: {de: 15, en: 18}   # ~7 s đầu lời đọc (DE 130 chữ/phút, EN 155 từ/phút): câu đầu không mở bằng ngày/bối cảnh; info nếu chưa có con số
+  h2_words: {de: 76, en: 90}   # khoảng trống trung tâm (câu hỏi hoặc câu treo đánh dấu <!-- H2 -->) trước ~35 s lời đọc, không tính O-Ton
+  h2_words_oton: {de: 54, en: 65}  # mở bằng O-Ton >= h2_oton_open_sec: rút H2 xuống ~25 s lời đọc
+  h2_oton_open_sec: 12
+  h2_markers: [H2, luecke, lücke, gap, treo]   # <!-- H2 --> đặt ngay sau câu khẳng định treo
+  h3_people_words: {de: 65, en: 78}    # người/nhóm cụ thể trong ~30 s lời đọc
+  h3_name_words: {de: 195, en: 232}    # người có tên trước ~90 s lời đọc
+  nhip1_words: {de: 152, en: 181}      # H6 (info): Nhịp 1 sau ~70 s lời đọc = hook đang dài
+  experiment:                  # thí nghiệm 3 tập: đo giữ chân 30 s / 60 s khi có số liệu, giữ hoặc bỏ sau 3 tập
+    episodes: 3
+    measure: [retention_30s, retention_60s]
+    review_after: 3
+    evidence: {en: S, de: T}   # [S] tín hiệu mỏng (4 transcript vidIQ EN) / [T] ngoại suy cho DE
+
 timeline:
   lead_in: 0.8           # giây trước câu đầu
   seg_gap: 0.45          # giữa hai đoạn giọng trong một chương

@@ -83,6 +83,10 @@ storytelling_v15:
   enabled: true
   from: E002
 
+hook_v17:              # Hook Standard v1.7 (Sếp duyệt 2026-12-17; sổ tay A.4 H1–H6). Máy chỉ cảnh báo; ngưỡng EN (90/65/78/232 từ) ở config.defaults.yaml
+  enabled: true        # false = tắt hẳn (rollback)
+  from: E003           # EN áp từ E003+; E001–E002 không bị chấm (luật cứng 16/17)
+
 brand:
   logo: true
   logo_from: 1

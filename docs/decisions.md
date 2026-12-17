@@ -29,3 +29,10 @@
   - `storytelling_v15.py`: cập nhật miễn trừ `brand` ở 25 s cuối (`close_n`) nhận diện bằng tín hiệu CTA kết (Like/Comment/kênh chung chung hoặc `cta_brand.signature` mới không chứa tên kênh).
   - `studio-profile.yaml`: cập nhật `cta_brand.signature` bỏ hẳn tên kênh (*"Every mission leaves a paper trail. On this channel, we read it so the people in it aren't forgotten."*) và khai rõ `forbidden_channel_names: ["Spaceflight Archive"]`.
 - **Phạm vi áp dụng:** từ `E001+` (`cta_v6.from: 1`); không đụng `episodes/` lịch sử.
+
+### 2026-12-17 — Hook Standard v1.7: H1–H6 (`space-studio-core v1.7.0`)
+- **Người duyệt:** Sếp duyệt (2026-12-17) qua MrBeast; bản luật qua 3 vòng Neon High QC (62 → 91 → 94/100, 0 lỗi nặng). Đồng bộ cả DE & EN.
+- **Bằng chứng [S]:** vidIQ 17/12/2026, 9/9 outlier EN 3–6 tháng ngách tàu vũ trụ (kênh nhỏ 577–121K sub, bứt phá 25x–2.781x) xoay quanh 1 bí ẩn cụ thể; đọc 4 transcript (Rocketyard, Rewynd3D, Beyond Measure, Charlotte M. Quin): giây 0–10 là cảnh/dữ kiện cụ thể, khoảng trống trung tâm trước ~0:55, lời giải ở 72–95%, 0/4 mời đăng ký trong hook.
+- **Nội dung:** sổ tay A.4 **H1–H6** (cảnh cụ thể 0–7 s; khoảng trống trung tâm ≤ 35 s lời đọc ≈ 90 từ và trước Nhịp 1; con người ≤ 30 s / người có tên ≤ 90 s; hé 1–3 vật chứng trước Nhịp 1; neo lại mỗi 25–30%; bỏ hook dài 95–140 s). `qc-checklist.md` Mục 1 = H1 4 · H2 5 · H3 3 · H4 3; Mục 2 thêm `H5` (trong trần −6); Mục 4 giữ nguyên, EN giữ mốc trả hứa ≤ 72%. Máy `hook_v17.py` chỉ cảnh báo, **0 `errs`**; rollback `hook_v17.enabled`. Giữ CTA v6.0, L0–L7, AI-01…AI-15, Ad-Safety, cấm tên kênh.
+- **Phạm vi áp dụng:** EN từ **`E003+`** (`profile/config.yaml hook_v17.from: E003`); E001–E002 không bị chấm; không đụng `episodes/`.
+- **Hiệu lực:** thí nghiệm 3 tập; đo giữ chân 30 s / 60 s khi có số liệu; giữ hoặc bỏ sau 3 tập.
