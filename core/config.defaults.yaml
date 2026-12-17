@@ -296,6 +296,17 @@ cta_v6:                        # Bộ luật CTA 3 Nhịp Chuẩn Mới (CTA Sta
       - "Cấu trúc bị động rườm rà, câu văn viết sách giáo khoa"
     scope: "Toàn bộ kịch bản và cả 3 nhịp CTA v6.0"
 
+storytelling_v15:              # Cinema Storytelling & Anti-AI Fingerprint Standard v1.5 (MrBeast/Sếp duyệt 2026-12-17; L0-L7 + AI-01..AI-15)
+  enabled: true                # false = tắt hẳn (rollback), script_check quay về số đo A.9 cũ
+  from: E013                   # DE áp từ E013+; EN ghi đè "E002" ở profile/config.yaml. Code cũng nhận {de: E013, en: E002}
+  warn_cap_to_reviewer: 60
+  warn_priority_first: [L0, L2, L3, L4, L6, AI-08, AI-11]
+  warn_priority_last: [AI-06s]
+  self_fix_codes: [L0, L2, L3, L4, AI-03, AI-05, AI-06, AI-07, AI-08, AI-09, AI-11, AI-13, AI-14, AI-15]
+  self_fix_max_rounds: 1
+  close_sec: 25                # = close_n của script_check (Nhịp 3)
+  close_min_words: 40
+
 timeline:
   lead_in: 0.8           # giây trước câu đầu
   seg_gap: 0.45          # giữa hai đoạn giọng trong một chương

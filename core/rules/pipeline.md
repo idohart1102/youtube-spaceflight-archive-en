@@ -397,3 +397,17 @@ Căn cứ: quyết định Sếp 2026-12-13 (`core/config.yaml v54`, `rz.v54(ep)
 8. **V8 — Chặn mở tập tụt sau `origin/main` + Smoke-test**: `new_episode.py` kiểm `HEAD` chứa `origin/main` (`--allow-behind`); `core/tests/run_all.py` chạy smoke-test `plan_lint.py --auto-fix --dry-run` & đầy đủ trên fixture thật chống lỗi kiểu `#117`.
 9. **V9 — Tiền kiểm chân dung `P0x` & tự cắt viền đen 4:3 cho `still`**: `coverage.py` cảnh báo (`--init`) / chặn (từ E011+) khi nhân vật thật có tên trong kịch bản thiếu mã `P0x` xác minh trong `footage.yaml`; `prep_assets.py` tự cắt viền đen đều 4:3 (`≤ 30%`, giữ nguyên nền vũ trụ đen) cho ảnh tĩnh `still`.
 10. **V10 — Sửa `time_min` trong `status.py metrics`**: tính `time_min` mỗi bước theo tổng cụm sự kiện liền kề (ngắt khoảng nghỉ > 30 phút), giữ nguyên `wall_clock_phut` tổng.
+
+## 20. Storytelling v1.5 — Cinema Storytelling & Anti-AI Fingerprint Standard (`space-studio-core v1.5.0`, MrBeast/Sếp duyệt 2026-12-17)
+- **Phạm vi áp dụng (Luật cứng 16/17):** đọc `core/config.yaml storytelling_v15.from` — **DE từ E013+**, **EN từ E002+** (tập đang chạy giữ `core_ver` và chuẩn cũ). Không dùng `status.py upgrade-core --kind sep` cho v1.5.
+- **Nguyên tắc 3 tầng (không thêm cổng, không thêm vòng, 0 `errs` mới):**
+  1. **Tầng T1 (Viết — Opus 5.5 Medium):** tuân thủ L0–L7 và danh mục Anti-AI (`docs/craft-playbook.md` A.13 cho DE; `docs/script-blueprint-en.md` §5 cho EN). Không bắt buộc chèn comment HTML (`<!-- cast -->`, `<!-- echtzeit -->`, `<!-- act3 -->`, `<!-- cta2 -->` chỉ là tùy chọn).
+  2. **Tầng T2 (Máy — `script_check.py` + `storytelling_v15.py`):** chạy `< 1 s`, chỉ xuất `rows` + `warns` (trần 60 ưu tiên cho người chấm) + `info` + danh sách `self_fix` vào mục `## Storytelling v1.5` trong `qa/script_check.md`, ẩn 3 dòng số đo A.9 cũ. **Không bao giờ thêm `errs`.**
+  3. **Tầng T3 (Chấm — Neon High `qc-script`, ≤ 3 vòng):** đọc `## Storytelling v1.5`, xác nhận hoặc ghi `bỏ: [mã] ~dòng N — lý do` vào mục `Cảnh báo máy đã bỏ`, bổ sung câu máy sót `(máy sót)`, chấm đúng nguyên tắc "một bệnh, một mục, một mã" (`docs/qc-checklist.md` Hàng 2–5).
+- **Ngoại lệ L0 > 5 mốc ngày lịch (Sếp chốt 2026-12-17):** giữ trần mặc định ≤ 5 mốc/tập (tập ngắn DE 15–20p / EN 12–18p: ≤ 4), nhưng **chấp nhận ngoại lệ > 5 (hoặc > 4) nếu mốc thời gian đó thực sự rất quan trọng và người xem cần biết chính xác**. Máy vẫn cảnh báo mềm `[L0]` từ mốc thứ 6 (thứ 5 với tập ngắn); Neon High đánh dấu `bỏ: [L0] ~dòng N — mốc bản lề đặc biệt quan trọng cần biết chính xác (ngoại lệ L0)` (0 điểm trừ); ngược lại ngày họp/ký biên bản/nộp báo cáo/thử nghiệm phụ vẫn bị trừ −2 ở `L0-ii` kể cả khi dưới trần 5.
+- **Luồng tự sửa 1 lượt và chạy lại bắt buộc:**
+  1. Opus (`viet-kich-ban`, ≤ 35 lượt) viết `script.{de,en}.md` → chạy `script_check.py <mã>` lần 1 (`errs > 0` vào luồng errs v1.4.0).
+  2. Cùng phiên, Opus đọc `### Tự sửa 1 lượt (self_fix)` (≤ 6 lượt trong trần 35; rỗng thì bỏ qua), chỉ sửa đúng các câu liệt kê. **Cấm mở lượt tự sửa thứ 2.**
+  3. Chạy lại `script_check.py <mã>` **LẦN CUỐI, BẮT BUỘC** để chốt `in_sha` mới ở `gate_log 'script-machine'` với `0 errs` (nếu lượt tự sửa sinh `errs` mới thì hoàn nguyên đúng câu đó theo `git diff` rồi chạy lại).
+  4. Neon High `qc-script` (≤ 3 vòng). Vòng sửa sau phiếu Neon (`sua-kich-ban`) kết thúc bằng 1 lần chạy `script_check.py <mã>`, không thêm lượt tự sửa máy.
+- **Rollback tức thì:** đặt `storytelling_v15.enabled: false` trong `core/config.yaml` (hoặc `profile/config.yaml`) → `script_check.py` quay về hành vi v1.4.0 nguyên trạng.

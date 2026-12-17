@@ -79,6 +79,10 @@ pack_v58:
 cta_v6:
   from: 1
 
+storytelling_v15:
+  enabled: true
+  from: E002
+
 brand:
   logo: true
   logo_from: 1

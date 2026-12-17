@@ -1,0 +1,180 @@
+storytelling_v15:
+  lang: de
+
+  # ---------- tách câu ----------
+  split_openers: ['Der', 'Die', 'Das', 'Den', 'Dem', 'Des', 'Ein', 'Eine', 'Einen', 'Einem', 'Einer', 'Er', 'Sie',
+                  'Es', 'Wir', 'Ich', 'Ihr', 'Man', 'Und', 'Doch', 'Aber', 'Dann', 'Also', 'Denn', 'Oder', 'Nun',
+                  'Jetzt', 'Noch', 'Nur', 'Kein', 'Keine', 'Niemand', 'Nichts', 'Im', 'In', 'Am', 'An', 'Auf', 'Um',
+                  'Bei', 'Nach', 'Vor', 'Mit', 'Seit', 'Ab', 'Als', 'Wenn', 'Was', 'Wer', 'Wie', 'Warum', 'Wo',
+                  'Dort', 'Hier', 'Heute', 'Damals', 'So', 'Genau', 'Dieser', 'Diese', 'Dieses', 'Zwei', 'Drei',
+                  'Erst', 'Sofort', 'Danach', 'Trotzdem']
+  split_protect:
+    - '\b(?:Dr|Prof|Nr|Bd|ca|bzw|inkl|exkl|zzgl|vgl|sog|ggf|evtl|bzgl|gem|Abb|Kap|St)\.'              # luôn là viết tắt
+    - '\b(?:u\.\s?a|z\.\s?B|d\.\s?h|o\.\s?ä|v\.\s?a|z\.\s?T|u\.\s?U|i\.\s?d\.\s?R|s\.\s?o|s\.\s?u|m\.\s?E)\.'   # u. a., z. B.
+    - '\b(?:Mio|Mrd|Tsd|Std|Min|Sek|Jh|Jhd|Jan|Febr?|Aug|Sept?|Okt|Nov|Dez|usw|etc)\.(?=\s+(?!(?:{OPEN})\b))'  # 2,5 Mio. Kilometer
+    - '\b\d{1,2}\.(?=\s+(?!(?:{OPEN})\b)\S)'      # Im 20. Jahrhundert, zum 1. Mal, Am 5. September; "Es sind 12. Die Crew" vẫn tách
+
+  # ---------- vùng & nhịp câu (L1, AI-06) ----------
+  cold_words: 100
+  rt_min_clocks: 2              # tự nhận vùng thời gian thực: ≥ 2 mốc giờ/MET trong chương
+  rt_short_share: 0.6           # … và ≥ 60% câu ≤ 12 chữ
+  rt_share_max: 0.15            # DE: vùng thời gian thực ≤ 15% số từ (chỉ in số đo)
+  short_max: 5                  # câu ≤ 5 chữ là câu cụt (số đo)
+  short_share_max: 0.15         # DE: câu cụt ≤ 15% (chỉ in số đo)
+  short:
+    normal:   {max_words: 5, run: 3}
+    cold:     {max_words: 5, run: 4}
+    realtime: {max_words: 5, run: 4}
+  long_max: 22
+  long_per_ch: 1
+  long_max_target: "≤ 1/chương"
+  cv_min: 0.35                  # chỉ in làm tham chiếu, không cảnh báo, không trừ
+  conj_max: 0.12
+  conj_open_re: '^(?:Und|Doch|Aber|Dann|Also|Denn|Oder)\b'
+
+  # ---------- L4 / AI-07 ----------
+  q_per_ch_max: 2
+  answer_re: '^(?:Weil|Denn|Die\s+Antwort|Ganz\s+einfach|Ja[,.!]|Nein[,.!]|Nun,|Der\s+Grund)'
+
+  # ---------- L0 mốc thời gian ----------
+  dates_max: 5
+  dates_max_short: 4
+  short_minutes_max: 20
+  short_groups: []              # tên nhóm ngắn trong length_group nếu có
+  date_calendar_re: '\b\d{1,2}\.\s*(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?:\s+(?:18|19|20)\d{2})?\b|\b(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+(?:18|19|20)\d{2}\b'
+  date_open_re: '^Am\s+\d{1,2}\.\s*(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b'
+  date_open_max: 1              # L0 kỹ thuật (4): từ câu thứ 2 mở bằng ngày lịch → cảnh báo L0
+  clock_re:
+    - '\b(?:[01]?\d|2[0-3])[:.][0-5]\d\s*Uhr\b'                    # 21:07 Uhr, 21.07 Uhr
+    - '\b(?:[01]?\d|2[0-3])\s+Uhr(?:\s+[0-5]?\d)?\b'                # 14 Uhr, 14 Uhr 30
+    - '\b(?:um|gegen|ab|bis|seit)\s+(?:[01]?\d|2[0-3]):[0-5]\d\b'   # "um 21:07" (không khớp tỷ lệ 1:10)
+    - '\b\d{1,3}:[0-5]\d:[0-5]\d\b'                                 # MET 55:54:53
+    - '\bT(?:\s*[-–]\s*(?:minus|plus)?|\s+(?:minus|plus))\s*\d+(?:\s+(?:Sekunden|Minuten|Stunden))?'
+    - '\b(?:Missionszeit|MET)\s+\d+(?::[0-5]\d){0,2}'
+  year_re: '(?<![\d.,])\b(?:18|19|20)\d{2}\b(?![.,]\d)(?!\s*(?:Grad|Meter|Metern|Kilometer|Kilometern|km|Watt|Newton|Kilogramm|kg|Tonnen|Liter|bar|Sekunden|Minuten|Stunden|Mal|Menschen|Euro|Dollar)\b)'
+  ordinal_re: '\b\d{1,2}\.(?=\s+\S)'
+
+  # ---------- L2 con số ----------
+  name_number_re:
+    - '\b(?:Apollo|Gemini|Mercury|Merkur|Saturn|Atlas|Titan|Delta|Ariane|Sojus|Soyuz|Wostok|Woschod|Luna|Lunochod|Mars|Venera|Pioneer|Voyager|Viking|Mariner|Ranger|Surveyor|Skylab|(?-i:Mir)|Saljut|Sputnik|Vanguard|Explorer|Falcon|Starship|Dragon|Crew|Expedition|Artemis|Spacelab|Hubble|Cassini|Galileo|Juno|Proton|Energija|Stufe|Brennstoffzelle|Triebwerk|Tank|Rampe|Startrampe|Pad|Startkomplex|Launch\s+Complex|Bus|Modul|Kanal|Kamera|Segment|Block|Flug|Mission|Umlauf|Antenne|Ventil|Batterie|Kreisel|Leitung)[\s-]?\d+[A-Z]?\b'
+    - '\b(?:AS|SA|SL|V|A|F|J|H|RS|RD|NK|X|B|T|LC|SLC|STS|ISS|N|D|R|LM|CSM|S|Ju)-\d+[A-Z]?\b'   # AS-204, V-2, A-4, F-1, J-2, RS-25, X-15, B-52, LC-39A, T-38
+    - '\b(?:N1|D1|D2|S-IVB|S-IC|S-II)\b'
+  conv_pair_re: '\d[\d.,]*\s*(?:Fuß|Meilen|Pfund|(?:Grad\s+)?Fahrenheit)\s*(?:[—–-]|,|\()\s*(?:rund|etwa|gut|knapp|also)?\s*\d[\d.,]*\s*(?:Meter|Kilometer|Kilogramm|Grad(?:\s+Celsius)?)\b'
+
+  # ---------- AI-10 / hệ quả ----------
+  ai10_re:
+    - '\bheikel\w*|\bdramatisch\w*|\bernsteste\w*\s+Krise|\bnervenaufreibend\w*|\bbeängstigend\w*|\berschreckend\w*|\bverheerend\w*|\bAnspannung\b'
+    - '\bbange\w*\s+(?:Minuten|Stunden|Sekunden)|\bAlbtr(?:aum|äume)\b|\batemlos\w*|\b(?:hält|hielt|halten|hielten)\s+(?:\w+\s+)?den\s+Atem\s+an\b'
+    - '\balles\s+andere\s+als\s+leicht\b|\b(?:fällt|fiel)\s+(?:\w+\s+){1,2}(?:nicht|alles\s+andere\s+als)\s+leicht\b|\bkeine\s+leichte\s+(?:Aufgabe|Entscheidung|Lage|Zeit)\b'
+  consequence_re:                 # KHÔNG có \d trần; chạy trên câu đã lọc tên-số, năm, ngày
+    - '\b(?:wenn|falls|sonst|andernfalls|bevor|ehe|es\s+sei\s+denn|keinen\s+zweiten|kein\s+zweiter|nur\s+noch|spätestens|innerhalb\s+von)\b'
+    - '\b\d+(?:[.,]\d+)?\s*(?:%|(?:Sekunden|Minuten|Stunden|Tage|Prozent|Grad|Liter|Kilogramm|kg|Meter|Kilometer|bar)\b)'
+
+  # ---------- L5 ----------
+  conj_end_re: '^(?:Doch|Aber|Und|Dann)\b'
+  forecast_re: '\b(?:wird|werden|würde|sollte|sollten|bald|gleich|ahnt|ahnen|ahnte|kommt|kommen|steht\s+\w*\s*bevor|erst\s+der\s+Anfang|was\s+dann)\b'   # đã bỏ noch, bis
+
+  # ---------- L6 ----------
+  l6_min_words: 80
+  person_re: '(?-i:\b[A-ZÄÖÜ][a-zäöüß]+(?:\s+[A-Z]\.)?\s+[A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)?\b)'
+  name_stop: [der, die, das, ein, eine, dem, den, des, im, am, mission, control, kontrollzentrum, nasa, esa, dlr, apollo,
+              gemini, sojus, houston, flight, team, crew, raumstation, kapitel, quelle, fakt, fakten, brief, promise,
+              wichtige, erste, zweite, dritte, letzte, neue, hoher, hohe, lange, kurze, große, kleine]
+  name_noun_suffix_re: '(?:ung|heit|keit|schaft|tion|ment|ance|ence|ität|daten|werte|stufe|druck|pause|engine|shield|cell|pad|wing|tank|orbit|mission|control|center|station|module|panel|shuttle|rocket|booster|launch|flight|crew|team)$'
+  role_name_re: '\b(?:Flugdirektor(?:in)?|Kommandant(?:in)?|Pilot(?:in)?|Astronaut(?:in)?|Kosmonaut(?:in)?|(?:Chef)?[Ii]ngenieur(?:in)?|Missionsleiter(?:in)?|Startleiter(?:in)?|Capcom|Dr\.|Professor(?:in)?|Oberst|Major)\s+(?-i:[A-ZÄÖÜ][a-zäöüß]+(?:\s+[A-ZÄÖÜ][a-zäöüß]+)?)'
+  collective_re: '\b(?:das\s+Team|die\s+Ingenieure|die\s+Techniker|die\s+Crew|die\s+Besatzung|die\s+NASA|die\s+Bodenstation|das\s+Kontrollzentrum|man)\b'
+
+  # ---------- L7 ----------
+  after_climax_words: 130
+  dach_core_auto: {min_chapters: 3, share: 0.5}
+  l7:
+    - {re: '\bübrigens\b|\bnebenbei\s+bemerkt\b|\bam\s+Rande\s+bemerkt\b', dach: false}
+    - {re: '\bhat\s+(?:\w+\s+){0,4}nichts\s+(?:damit\s+|mit\s+\w+\s+)?zu\s+tun\b|\bspielt\s+(?:hier\s+|dabei\s+)?keine\s+Rolle\b|\baber\s+das\s+ist\s+eine\s+andere\s+Geschichte\b', dach: false}
+    - {re: '\b(?:Deutschland|deutsche[nmrs]?|Österreich\w*|österreichisch\w*|Schweiz\w*|Darmstadt|Oberpfaffenhofen|Köln|Bremen|München|Wien|Zürich|Bern|ESA|DLR|ESOC|Gerst|Merbold|Reiter|Maurer|Viehböck|Nicollier)\b', dach: true}
+
+  # ---------- AI-02 ----------
+  same_start_ignore: [der, die, das, den, dem, des, ein, eine, einen, er, sie, es, wir, ich, ihr, man]
+  same_start_fold: {'kein\w*': kein, 'ohne': ohne, 'nie(?:mals)?': nie}
+  triple_once: [kein, ohne]
+
+  # ---------- AI-12 chuỗi danh từ hóa ----------
+  nominal_marker_re: '\b\w+(?:ung|heit|keit|tät|ion)\s+(?:der|des)\s+(?:\w+\s+)?\w+(?:ung|heit|keit|tät|ion)\b|\b(?:durch\s+die|zur|zum|bei\s+der|nach\s+der|infolge\s+der)\s+\w+(?:ung|heit|keit|tät|ion)\b'
+  abstract_noun_re: '\b\w+(?:ung|heit|keit|tät|ion|ismus)\b'
+  tech_nouns: [station, position, steuerung, heizung, dichtung, warnung, landung, mission, zündung, kühlung, leitung,
+               isolierung, strahlung, verbindung, kommunikation, explosion, trennung, kopplung, besatzung, ladung,
+               spannung, versorgung, regelung, messung, rotation, konstruktion, beschleunigung, öffnung, halterung]
+
+  # ---------- Danh mục mẫu (3.2) ----------
+  budget_codes: [AI-01, AI-02, AI-04]
+  patterns:
+    AI-01:
+      - {re: '\bnicht\b[^.?!]{1,60},\s*sondern\b', max_words: 14}
+      - {re: '^Es\s+geht\s+(?:hier\s+)?nicht\s+um\b[^.?!]*,\s*sondern\s+um\b'}
+      - {re: '^Zwei\s+\w+,\s+(?:dieselben|die\s+gleichen)\b', max_words: 10}
+      - {re: '^Kein\w*\s+[^,.]{1,30},\s+nur\b', max_words: 10}
+      - {re: '\s[–—]\s+(?:\w+\s+){0,2}aber\s+nicht[.!]?$', max_words: 14}
+      - {re: '^(?:Nicht|Kein\w*)\s+[^|]{1,40}[.!]\s\|\|\s(?:Sondern|Nur)\b', pair: true}
+      - {re: '^Es\s+geht\s+(?:hier\s+)?nicht\s+um\b[^|]*\|\|\s*Es\s+geht\s+(?:hier\s+)?um\b', pair: true}
+      - {re: '\bnicht\s+nur\b[^|]{0,60}[.!]\s\|\|\s(?:Es|Er|Sie|Das)\s+(?:ist|war)\b', pair: true}
+      - {re: '^(?:Es|Das)\s+(?:ist|war)\b[^|]{1,50}[.!]\s\|\|\s(?:Aber|Doch)\s+(?:es|das)\s+(?:ist|war)\b', pair: true}
+      - {re: '^(?P<s>[A-ZÄÖÜ][\w-]*(?:\s+\d+)?)\s+(?:war|ist|hatte|hat|wurde|wird)\s+(?:nicht|kein\w*)\b[^|]{0,40}\|\|\s(?P=s)\s+(?:war|ist|hatte|hat|wurde|wird)\b', pair: true}
+      # M4/LN-2.4: cặp "X tut nicht. Sie tun Y." chỉ khi động từ nhận thức HOẶC chủ ngữ là người;
+      # câu dữ kiện vật lý ("Das Ventil öffnet nicht. Es klemmt.", "Der Druck steigt nicht. Er fällt.") không bị bắt
+      - {re: '^[\w-]+(?:\s+[\w-]+){0,2}\s+(?:rät|raten|rieten|glaubt|glauben|glaubte|glaubten|hofft|hoffen|hoffte|hofften|zögert|zögern|zögerte|zögerten|zweifelt|zweifeln|spekuliert|spekulieren|träumt|träumen|jammert|jammern|klagt|klagen|verzweifelt|verzweifeln|improvisiert|improvisieren|schätzt|schätzen|vermutet|vermuten|redet|reden|diskutiert|diskutieren)\s+nicht[.!]\s\|\|\s(?:Sie|Er)\s+\w+(?:\s+\w+)?[.!]$', pair: true}
+      - {re: '^(?:Die|Der|Das)\s+(?:\w+\s+)?(?:Ingenieur\w*|Techniker\w*|Astronaut\w*|Kosmonaut\w*|Crew|Besatzung|Kommandant\w*|Pilot\w*|Experte\w*|Forscher\w*|Männer|Frauen|Menschen|Flugkontrolleur\w*|Controller\w*|Flugdirektor\w*|Planer\w*)\s+\w+\s+nicht[.!]\s\|\|\s(?:Sie|Er)\s+\w+(?:\s+\w+)?[.!]$', pair: true}
+    AI-02:
+      - {re: '(?:\bkein\w*\b[^.?!]*){3}', ep_once: kein}
+      - {re: '(?:\bohne\b[^.?!]*){3}', ep_once: ohne}
+      # "3 câu liền mở cùng một từ": cài trong code (same_start_*)
+    AI-03:
+      - '\bunscheinbar\w*|\bschicksalhaft\w*|\bunausweichlich\w*|\btiefgreifend\w*|\bfaszinierend\w*|\bbemerkenswert\w*|\beindrucksvoll\w*|\bMeilenstein\w*|\bParadebeispiel\w*|\bletztlich\b|\bletzten\s+Endes\b'
+      - '\bmehr\s+als\s+nur\b|\bnichts\s+weniger\s+als\b|\bGeschichte\s+(?:schreib|schrieb|geschrieben)\w*|\bveränder\w*\s+alles\b|\balles\s+veränder\w*|\bein\s+Zeugnis\s+(?:für|von|dafür)\b'
+      - '\bentpupp\w*\s+sich\s+(?:\w+\s+){0,2}als\b|\bverhängnisvoll\w*|\bfolgenschwer\w*|\bWendepunkt\w*|\bbahnbrechend\w*|\bbeispiellos\w*|\bgnadenlos\w*|\batemberaubend\w*'
+      # LN-2.4: chỉ khung essay đầu câu; "genau das Ventil", "Genau hier sitzt…", "Genau dieser Schalter…" là chỉ định tự nhiên, không bắt
+      - '\bim\s+Kern\b(?!\s+(?:des|der|eines|einer)\b)|^Genau\s+(?:hier|dort|das)\s+(?:liegt|beginnt|zeigt\s+sich)\b'
+    AI-04:
+      - {re: '\b(?:wird|werden|wurde|wurden)\s+zu[rm]?\s+(?:\w+\s+)?(?:Falle|Fluch|Feind|Verhängnis|Grab|Gefängnis|Todesfalle)\b', max_words: 10}
+      - {re: '\b(?:Weltraum|All|Raumfahrt|Technik|Risiko|Zukunft|Physik|Schwerkraft|Natur|Vakuum|Kälte)\s+(?:verzeiht|vergibt|kennt\s+kein\w*|wartet\s+nicht|fragt\s+nicht|verhandelt\s+nicht|(?:allein\s+)?zählt\s*[.!]?$)', max_words: 12}
+      - {re: '^(?:Manchmal|Am\s+Ende|Letztlich|Was\s+bleibt|Vielleicht\s+ist\s+(?:das|es))\b', pos: ch_end, max_words: 12}
+      # đã bỏ "ist|sind|bleibt" chung chung
+    AI-05:
+      - '^Auf\s+den\s+ersten\s+Blick\b|\bIn\s+Wahrheit\b|\bIn\s+Wirklichkeit\b|\bDoch\s+der\s+Schein\s+trügt\b|\bSo\s+einfach\s+ist\s+es\s+(?:aber\s+|jedoch\s+)?nicht\b|\bwirkt\s+harmlos\b[^.]*[–—,]\s*doch\b'
+      - {re: '^Klingt\s+nach\s+[^|]{1,30}[.!]\s\|\|\s(?:Ist\s+es\s+aber\s+nicht|Ist\s+es\s+nicht|Aber\s+das\s+ist\s+es\s+nicht)\b', pair: true}
+      - {re: '\bwirkt\s+(?:zunächst\s+)?(?:harmlos|unscheinbar|banal|unbedeutend)\b[^|]*\|\|\s(?:Doch|Aber)\b', pair: true}
+    AI-07:
+      - '^Was\s+(?:bedeutet|heißt)\s+das(?:\s+\w+)?\?|^Und\s+jetzt\?|^Die\s+Antwort\s*\?|^Warum\s+das\s+wichtig\s+ist\?'
+    AI-08:
+      - {re: '\bmit\s+dem\s+(?:kaum|niemand)\s+\w*\s*gerechnet\s+hat|\bdas\s+war\s+(?:erst|nur)\s+der\s+Anfang\b|\bahn(?:t|en|te|ten)\s+(?:noch\s+)?niemand\b|^Was\s+dann\s+(?:passiert|geschieht|folgt)\b|\bnichts\s+wird\s+(?:mehr\s+)?(?:so\s+sein|wie\s+vorher)\b|\bdas\s+Schlimmste\s+(?:kommt|stand)\s+(?:erst\s+)?(?:noch|bevor)\b', pos: ch_end}
+    AI-09:
+      - {re: '^Merk(?:t)?\s+(?:dir|euch)\b|\bbehalt(?:e|et)\s+[^.]{0,30}\s+im\s+Hinterkopf\b|^Schauen\s+wir\b|^Lass(?:t)?\s+uns\b|^Hier\s+ist\s+der\s+Haken\b|^Wichtig\s+ist\s*:', repeat: true}
+      - '^Doch\s+der\s+Reihe\s+nach\b|^Um\s+zu\s+verstehen,\s+(?:warum|wie|was|weshalb|wieso)\b|^(?:Spulen|Gehen|Springen|Reisen|Blicken)\s+wir\s+(?:\w+\s+){0,3}zurück\b|^Unsere\s+Geschichte\s+beginnt\b|^Das\s+ist\s+die\s+Geschichte\s+(?:von|eines|einer|des|der)\b|^Alles\s+beg(?:innt|ann)\s+mit\b'
+    AI-11:
+      - '^(?:Genau\s+so|Kurz\s+gesagt|Mit\s+anderen\s+Worten|Zusammengefasst|Anders\s+gesagt)\b|^Das\s+heißt\s*:'
+    AI-12:
+      - '^(?:Angesichts|Aufgrund|Vor\s+dem\s+Hintergrund|Im\s+Zuge|Im\s+Hinblick\s+auf|Getrieben\s+von|Geprägt\s+von|Gezeichnet\s+von)\b'
+      - ',\s+was\s+(?:\w+\s+){0,4}(?:unterstreicht|verdeutlicht|markiert|besiegelt)\b'      # đuôi giải thích kiểu calque EN
+    AI-13:
+      - '\bdie\s+Uhr\s+tickt\b|\bWettlauf\s+gegen\s+die\s+Zeit\b|\bdie\s+Welt\s+(?:hält|hielt)\s+den\s+Atem\s+an\b|\bdie\s+Zeit\s+(?:stand|steht|scheint)\s+(?:\w+\s+)?still\b|\bohrenbetäubende\w*\s+Stille\b'
+    AI-15:
+      - '^(?:Das\s+Ergebnis|Das\s+Problem(?:\s+dabei)?|Der\s+Haken(?:\s+dabei)?|Die\s+Folgen?|Was\s+niemand\s+weiß|Was\s+keiner\s+ahnt|Der\s+Grund|Die\s+Ursache)\s*:|[–—]\s*und\s+dann\s*:\s*\w+[.!]?$'
+
+  # ---------- Nhóm gốc từ: mặc định ≤ 1/gốc/tập; dạng {re, max} cho ngân sách riêng ----------
+  lemma_groups:
+    AI-03:
+      entscheidend: '\bentscheidend\w*'
+      still: '\b(?:Stille|still|stille[nmrs]?)\b'
+      unbemerkt: '\bunbemerkt\w*'
+      gewaltig: '\bgewaltig\w*'
+      enorm: '\benorm(?:e[nmrs]?)?\b'
+      unheimlich: '\bunheimlich\w*'
+      beeindruckend: '\bbeeindruckend\w*'
+      genau_moment: {re: '\bgenau\s+in\s+diesem\s+(?:Moment|Augenblick)\b', max: 2}    # LN-2.4: ngân sách 2/tập
+    AI-14:
+      buchstaeblich: '\bbuchstäblich\b'
+      regelrecht: '\bregelrecht\w*'
+      foermlich: '\bförmlich\b'
+      geradezu: '\bgeradezu\b'
+      schlichtweg: '\bschlicht(?:weg|um)\b'
+      absolut: '\babsolut(?:e[nmrs]?)?\b'
+      wirklich: '\bwirklich\b'
+      wahrsten_sinne: '\bim\s+wahrsten\s+Sinne\b'

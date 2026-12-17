@@ -1,0 +1,166 @@
+storytelling_v15:
+  lang: en
+  split_openers: ['The', 'A', 'An', 'He', 'She', 'It', 'They', 'We', 'I', 'But', 'And', 'Then', 'At', 'In', 'On', 'By',
+                  'For', 'Now', 'Still', 'Nobody', 'No', 'This', 'That', 'There', 'So', 'Yet', 'When', 'After', 'Before']
+  split_protect:
+    - '\b(?:Lt|Col|Capt|Maj|Gen|Cmdr|Cdr|Adm|Sgt|Dr|Mr|Mrs|Ms|Prof|St|Mt|Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|vs|approx|Inc|Co|Ft)\.'
+    - '\b(?:Jr|Sr)\.(?=\s+(?!(?:{OPEN})\b))'
+    - '\bU\.S\.(?:S\.R\.|A\.)?(?=\s+(?!(?:{OPEN})\b)|[,;:])'
+    - '\b[ap]\.m\.(?=\s+(?!(?:{OPEN})\b)|[,;:])'
+    - '\b[A-Z]\.(?=\s+(?!(?:{OPEN})\b)[A-Z])'               # John F. Kennedy, Alan B. Shepard
+
+  cold_words: 95
+  rt_min_clocks: 2              # ≥ 2 mốc giờ/MET trong chương
+  rt_short_share: 0.6
+  rt_share_max: 0.15
+  short_max: 5
+  short_share_max: 0.12         # M2: EN câu cụt ≤ 12% (chỉ in số đo)
+  short:
+    normal:   {max_words: 5, run: 3}
+    cold:     {max_words: 4, run: 3}
+    realtime: {max_words: 4, run: 3}
+  long_max: 25
+  long_per_ch: 0
+  long_max_target: "0"
+  cv_min: 0.33
+  conj_max: 0.10
+  conj_open_re: '^(?:And|But|Then|So|Yet|Or)\b'
+  q_per_ch_max: 1
+  answer_re: '^(?:Because|The\s+answer|Simple|Simply\s+put|Yes[,.!]|No[,.!]|Well,|The\s+reason)'
+
+  # ---------- L0 ----------
+  dates_max: 5
+  dates_max_short: 4
+  short_minutes_max: 18
+  short_groups: []
+  date_calendar_re: '(?-i:\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+(?:18|19|20)\d{2}\b)?|\b(?:January|February|March|April|May|June|July|August|September|October|November|December),?\s+(?:18|19|20)\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)\s+of\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:,?\s+(?:18|19|20)\d{2})?\b)'
+  date_open_re: '^On\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?\b'
+  date_open_max: 1
+  clock_re:
+    - '\b(?:at|by|until|around|after|before|from)\s+\d{1,2}:[0-5]\d(?::[0-5]\d)?(?:\s*[ap]\.m\.)?(?:\s+and\s+\d+\s+seconds)?'
+    - '\b\d{1,2}:[0-5]\d(?::[0-5]\d)?\s*[ap]\.m\.(?:\s+and\s+\d+\s+seconds)?'
+    - '\b\d{1,2}:[0-5]\d\s+and\s+\d+\s+seconds\b'                  # 8:59 and 32 seconds
+    - '\b\d{1,3}:[0-5]\d:[0-5]\d\b'
+    - '\bT(?:\s*[-–]\s*(?:minus|plus)?|\s+(?:minus|plus))\s*\d+(?:\s+(?:seconds|minutes|hours))?'   # T-minus 10 seconds
+    - '\b(?:mission\s+elapsed\s+time|MET)\s+(?:of\s+)?\d+(?::[0-5]\d){0,2}'
+  year_re: '(?<![\d.,])\b(?:18|19|20)\d{2}\b(?![.,]\d)(?!\s*(?:degrees|feet|foot|miles|pounds|psi|seconds|minutes|hours|meters|kilometers|km|mph|watts|newtons|tons|gallons|times|people|dollars)\b)'
+  ordinal_re: '\b\d+(?:st|nd|rd|th)\b'
+
+  # ---------- L2 ----------
+  name_number_re:
+    - '\b(?:Apollo|Gemini|Mercury|Saturn|Atlas|Titan|Delta|Ariane|Soyuz|Vostok|Voskhod|Luna|Lunokhod|Mars|Venera|Pioneer|Voyager|Viking|Mariner|Ranger|Surveyor|Skylab|Mir|Salyut|Sputnik|Vanguard|Explorer|Falcon|Starship|Dragon|Crew|Expedition|Artemis|Spacelab|Hubble|Cassini|Galileo|Juno|Proton|Energia|Stage|Fuel\s+Cell|Engine|Tank|Pad|Launch\s+Complex|Complex|Bus|Module|Channel|Camera|Segment|Block|Flight|Mission|STS|Rev|Loop|Valve|Panel|Line|Thruster|Battery|Bay|Window|Antenna|Gyro)[\s-]?\d+[A-Z]?\b'
+    - '\b(?:AS|SA|SL|V|A|F|J|H|RS|RD|NK|X|B|T|LC|SLC|STS|ISS|N|D|R|LM|CSM|S)-\d+[A-Z]?\b'
+    - '\b(?:N1|D1|S-IVB|S-IC|S-II)\b'
+  conv_pair_re: '\d[\d,.]*\s*(?:feet|foot|ft|miles?|mph|pounds?|lbs?|psi|gallons?|inches?|(?:degrees\s+)?Fahrenheit|°F)\s*(?:[—–-]|,|\(|or)\s*(?:roughly|about|around|some|nearly|almost)?\s*\d[\d,.]*\s*(?:meters?|metres?|kilometers?|kilometres?|km(?:/h)?|kilograms?|kg|tonnes?|tons?|(?:degrees\s+)?Celsius|°C|bar|liters?|litres?|centimeters?|cm)\b'
+
+  # ---------- AI-10 / hệ quả ----------
+  ai10_re: '\bnerve[- ]wracking\b|\bdevastating\b|\bterrif(?:ying|ied)\b|\btense\b|\bharrowing\b|\bheart[- ]stopping\b|\bnail[- ]biting\b|\bnightmare\w*|\bdesperately\b|\bon\s+edge\b|\bheld\s+(?:their|its|his|her)\s+breath\b|\bdramatic(?:ally)?\b'   # đã bỏ tension
+  consequence_re:
+    - '\b(?:if|unless|otherwise|or\s+else|no\s+second|within|at\s+most|before)\b'
+    - '\b\d[\d,.]*\s*(?:%|(?:seconds|minutes|hours|days|percent|degrees|pounds|psi|feet|miles|gallons)\b)'
+    - '\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|sixty)\s+(?:seconds|minutes|hours|days)\b'
+
+  # ---------- L5 ----------
+  conj_end_re: '^(?:But|And|Then|Yet)\b'
+  forecast_re: '\b(?:will|would|was\s+about\s+to|were\s+about\s+to|soon|yet\s+to|is\s+coming|had\s+no\s+idea|was\s+only\s+the\s+beginning)\b'   # đã bỏ still
+
+  # ---------- L6 ----------
+  l6_min_words: 80
+  person_re: '(?-i:\b[A-Z][a-z]+(?:\s+[A-Z]\.)?\s+[A-Z][a-z]{2,}(?:-[A-Z][a-z]+)?\b)'
+  name_stop: [the, a, an, mission, control, nasa, apollo, gemini, houston, flight, team, crew, kennedy, space, center,
+              chapter, source, main, heat, fuel, launch, first, second, third, last, new, high, low, long, short]
+  name_noun_suffix_re: '(?:ung|heit|keit|schaft|tion|ment|ance|ence|ität|daten|werte|stufe|druck|pause|engine|shield|cell|pad|wing|tank|orbit|mission|control|center|station|module|panel|shuttle|rocket|booster|launch|flight|crew|team)$'
+  role_name_re: '\b(?:Flight\s+Director|Commander|Pilot|Astronaut|Cosmonaut|Engineer|Capcom|CAPCOM|Launch\s+Director|Dr\.|Professor|Colonel|Major|Captain|Lt\.|Col\.)\s+(?-i:[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)'
+  collective_re: '\b(?:the\s+team|(?:the\s+)?engineers|the\s+crew|NASA|Mission\s+Control|the\s+controllers)\b'
+
+  # ---------- L7 ----------
+  after_climax_words: 155
+  dach_core_auto: {min_chapters: 3, share: 0.5}
+  l7:
+    - {re: '\b(?:interestingly|incidentally|by\s+the\s+way|as\s+an\s+aside|as\s+a\s+side\s+note)\b', dach: false}
+    - {re: '\bhas\s+(?:\w+\s+){0,4}nothing\s+to\s+do\s+with\b|\bbut\s+that[''’]?s\s+(?:another|a\s+different)\s+story\b', dach: false}
+
+  # ---------- AI-02 ----------
+  same_start_ignore: [the, a, an, he, she, it, they, we, i, his, her, their, this, that]
+  same_start_fold: {'no|none': 'no', 'without': 'without', 'never': 'never'}
+  triple_once: ['no', 'without']
+
+  # ---------- AI-12 ----------
+  nominal_marker_re: '\bthe\s+\w+(?:tion|sion|ment|ance|ence|ity)\s+of\s+(?:the\s+)?\w+(?:tion|sion|ment|ance|ence|ity)\b'
+  abstract_noun_re: '\b\w+(?:tion|sion|ment|ance|ence|ity)\b'
+  tech_nouns: [station, ignition, communication, instrument, fragment, velocity, insulation, radiation, compartment,
+               moment, equipment, propulsion, separation, rotation, acceleration, gravity, density, capacity,
+               electricity, segment, attachment, alignment, combustion, configuration, pressurization]
+
+  budget_codes: [AI-01, AI-02, AI-04]
+  patterns:
+    AI-01:
+      - {re: '\bisn[''’]?t\s+(?:just\s+)?about\b[^.?!]{1,50}[—–;,]\s*(?:it[''’]s|it\s+is)\s+about\b'}
+      - {re: '\bnot\s+(?:just|merely|simply)\s+[^.?!]{1,40}[—–:;]\s*\w', max_words: 13}
+      - {re: '\bnot\s+only\b(?![^.?!]*\bbut\s+also\b)[^.?!]{1,40}[—–:;]\s*\w', max_words: 13}   # loại not only…but also
+      - {re: '\bless\s+about\b[^.?!]{1,60}\bmore\s+about\b'}
+      - {re: '\bnot\s+because\s+(?:of\s+)?[^.?!]{1,50},\s*but\s+because\b'}
+      # M4: đã bỏ "far more than just" (chỉ giữ ở AI-03 hạng A)
+      - {re: '^Not\s+(?:a|an|the)\s+[^.—–]{1,30}\s*[—–]\s*(?:a|an|the)\s+\w', max_words: 12}
+      # M4: loại "Not far…", "Not everyone…", "Not long…"; vế 2 phải là cụm ngắn không có động từ chia thì
+      - {re: '^Not\s+(?!(?:yet|now|today|again|anymore|quite|far|long|everyone|everybody|all|one|even|just|only|a\s+single)\b)(?:[\w-]+\s*){1,5}[.!]\s\|\|\s(?!(?:[\w-]+\s+){0,4}(?:is|was|were|are|has|had|sits|sat|stands|stood|walks|walked|agreed|comes|came|goes|went|lies|lay|waits|waited|holds|held)\b)(?:(?:A|An|The|Just|Only|Simply)\s+)?(?:[\w-]+\s*){1,4}[.!]$', pair: true}
+      - {re: '^(?P<s>[A-Z][\w-]*(?:\s+\d+)?)\s+(?:wasn[''’]t|was\s+not|isn[''’]t|is\s+not|didn[''’]t|did\s+not|had\s+no)\b[^|]{0,40}\|\|\s(?P=s)\s+(?:was|is|did|had)\b', pair: true}
+      - {re: '^[A-Z][\w-]*(?:\s+[\w-]+)?\s+(?:weren[''’]t|wasn[''’]t|didn[''’]t|don[''’]t|isn[''’]t|aren[''’]t)\s+\w+[.!]\s\|\|\s(?:They|He|She|It|We)\s+(?:were|was|did|is|are)\s+\w+[.!]$', pair: true}
+      - {re: '\bnot\s+(?:just|only|merely|simply)\b[^|]{0,60}[.!]\s\|\|\s(?:It|This|That|He|She|They)(?:[''’]s|\s+(?:is|was|were))\b', pair: true}
+      - {re: '^It\s+(?:is|was)\b[^|]{1,50}[.!]\s\|\|\sBut\s+it\s+(?:is|was)\b', pair: true}
+    AI-02:
+      - {re: '(?:\bno\b[^.?!]*){3}', ep_once: 'no'}
+      - {re: '(?:\bwithout\b[^.?!]*){3}', ep_once: 'without'}
+    AI-03:
+      - '\bdelv\w*|\btestament\b|\btapestry\b|\bseamless\w*|\bpivotal\b|\bprofound\w*|\bunassuming\b|\bfateful\b|\bhaunting\w*|\bstark\s+(?:reminder|contrast|warning)\b'
+      - '\bunderscor\w*|\bin\s+the\s+annals\b|\bchanged\s+everything\b|\bgame[- ]changer\b|\bnothing\s+short\s+of\b|\ba\s+reminder\s+that\b|\bbeacon\b|\bunwavering\b|\bmeticulous\w*|\bintricate\w*|\bembark\w*|\brealm\b'
+      - '\bcrucially\b|\binevitabl[ey]\b|\bat\s+its\s+(?:core|heart)\b|\brazor[- ]thin\b|\bagainst\s+all\s+odds\b|\b(?:far\s+)?more\s+than\s+just\b'
+      - '\bnavigat\w*\s+(?:the\s+|a\s+)?(?:bureaucracy|challenges?|politics|uncertaint\w+|complexit\w+|crisis|pressure|waters|landscape)\b|\bthe\s+(?:political|media|competitive|geopolitical|funding)\s+landscape\b'
+    AI-04:
+      - {re: '\b(?:becomes?|became|turns?\s+into|turned\s+into)\s+(?:the|a|its)\s+(?:\w+\s+)?(?:trap|curse|enemy|tomb|prison|coffin)\b', max_words: 12}
+      - '\b(?:space|physics|gravity|nature|the\s+vacuum|the\s+cold|the\s+universe|orbital\s+mechanics)\s+(?:doesn[''’]t|does\s+not|never|will\s+not|won[''’]t)\s+(?:forgive|negotiate|wait|care|compromise|bargain)\w*'
+      - '\brefuses?\s+to\s+die\b|\ba\s+(?:quiet|silent)\s+killer\b|\bticking\s+time\s+bomb\b|\bhidden\s+in\s+plain\s+sight\b'
+      - {re: '^(?:Sometimes|In\s+the\s+end|Ultimately|Perhaps\s+that[''’]?s|What\s+remains)\b', pos: ch_end, max_words: 12}
+    AI-05:
+      - '^At\s+first\s+glance\b|\bOn\s+the\s+surface\b|\bIn\s+reality\b|^The\s+truth\s+is\b|\bseemingly\b|\blooks\s+harmless\b[^.]*[—–,]\s*but\b'
+      - {re: '\bOn\s+paper\b[^|]*\|\|\s(?:But|In\s+reality|In\s+practice)\b', pair: true}
+      - {re: '\blooks\s+(?:harmless|routine|simple|innocent)\b[^|]*\|\|\s(?:But|Yet)\b', pair: true}
+    AI-07:
+      - '^(?:What\s+does\s+(?:this|that)\s+mean|The\s+answer|Why\s+does\s+(?:this|that|it)\s+matter|So\s+what\s+happened|And\s+now|What\s+went\s+wrong)\?'
+    AI-08:
+      - {re: '\band\s+then\s+everything\s+changed\b|\bnobody\s+saw\s+it\s+coming\b|\bthe\s+worst\s+was\s+(?:yet|still)\s+to\s+come\b|\bit\s+was\s+only\s+the\s+beginning\b|\blittle\s+did\s+(?:they|he|she|anyone)\s+know\b|\bnothing\s+would\s+ever\s+be\s+the\s+same\b|^What\s+happened\s+next\b', pos: ch_end}
+    AI-09:
+      # M4: "keep … in mind" và "Keep in mind that…"
+      - {re: '^(?:Here\s+is|Here[''’]s)\s+(?:why|the\s+puzzle|the\s+thing)\b|^(?:Now,?\s+)?remember\b|\bkeep\s+(?:[^.]{1,30}\s+)?in\s+mind\b|^Let[''’]?s\s+(?:look|take\s+a\s+look)\b|\bit\s+is\s+going\s+to\s+matter\b', repeat: true}
+      - '^To\s+understand\s+(?:why|how|what)\b[^.]*,\s*we\s+(?:have|need)\s+to\s+go\s+back\b|^Fast[- ]forward\s+to\b|^Our\s+story\s+begins\b|^This\s+is\s+the\s+story\s+of\b|^Let[''’]?s\s+(?:go\s+back|rewind)\b'
+    AI-11:
+      - '^(?:So\s+that[''’]?s\s+(?:why|the\s+answer)|So\s+that\s+is\s+(?:why|the\s+answer)|In\s+other\s+words|Put\s+simply|In\s+short|To\s+sum\s+up)\b'
+    AI-12:
+      - '^(?:Having|Given\s+that|Driven\s+by|Armed\s+with|Faced\s+with|Fueled\s+by)\b'
+      # M4: đuôi -ing chỉ bắt cụm sáo essay; "triggering a master alarm", "marking the halfway point" là nhân–quả kỹ thuật
+      - ',\s+(?:sealing\s+(?:their|his|her|its|the)\s+fate|underscoring|highlighting|cementing|signall?ing\s+(?:a|the)\s+(?:new|end|beginning|shift)|reshaping|redefining|paving\s+the\s+way|setting\s+the\s+stage|forever\s+(?:altering|changing)|ushering\s+in|triggering\s+(?:a\s+)?(?:chain\s+reaction|cascade|crisis|panic|wave)|marking\s+(?:a\s+)?(?:turning\s+point|watershed|new\s+era|the\s+(?:beginning|end|start)\s+of)|sparking\s+(?:a\s+)?(?:debate|outrage|revolution)|proving\s+once\s+and\s+for\s+all|leaving\s+(?:\w+\s+){0,3}(?:stunned|speechless|shaken|reeling|in\s+shock))\b'
+    AI-13:
+      - '\bthe\s+clock\s+(?:is|was)\s+ticking\b|\brace\s+against\s+(?:the\s+)?time\b|\btime\s+stood\s+still\b|\bdeafening\s+silence\b|\bhistory\s+was\s+made\b|\bthe\s+world\s+held\s+its\s+breath\b|\bthe\s+stakes\s+(?:couldn[''’]t|could\s+not)\s+(?:have\s+been|be)\s+higher\b|\bthe\s+rest\s+is\s+history\b'
+    AI-15:
+      - '^(?:The\s+result|The\s+culprit|The\s+problem|The\s+catch|The\s+reason)\s*:|\bThere\s+(?:was|is)\s+(?:just\s+)?one\s+problem\s*:|\bOne\s+thing\s+was\s+missing\s*:|[—–]\s*and\s+then,?\s+(?:silence|nothing)[.!]?$'
+  lemma_groups:
+    AI-03:
+      quietly: '\bquietly\b'
+      silent: '\bsilently\b|(?<!radio\s)\bsilence\b'
+      relentless: '\brelentless\w*'
+      chilling: '\bchilling\w*'
+      crucial: '\bcrucial\b'
+      vital: '\bvital\b(?!\s+signs)'
+      paramount: '\bparamount\b'
+      grim: '\bgrim(?:ly|mer|mest)?\b'
+      eerie: '\beerie\b|\beerily\b'
+      ominous: '\bominous\w*'
+      cascade: '\bcascad\w*'          # "cascade failure" kỹ thuật được 1 lần
+    AI-14:
+      literally: '\bliterally\b'
+      truly: '\btruly\b'
+      incredibly: '\bincredibl[ey]\b'
+      absolutely: '\babsolutely\b'
+      utterly: '\butterly\b'
+      genuinely: '\bgenuinely\b'
+      remarkably: '\bremarkabl[ey]\b'

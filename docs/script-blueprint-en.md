@@ -19,7 +19,7 @@
 - **Chọn nhóm theo ước tính máy** (`12-18`, `15-20`, `22-26`, biên ±0,5p): **≤ 20,3p → `15-20`** (thật 18:00–21:30, an toàn ≤ 21:10); **≥ 21,7p → `22-26`** (thật 23:00–27:00, an toàn ≥ 23:15); **vùng chết (20,5; 21,5)p** = LỖI chặn (thật ~21:25–23:00, tâm ~21:45–22:50).
 
 ### 1.3 Khung chuẩn `12–18` phút (bản 15:00 ≈ 1.950 từ, 7 chương, 7 O-TON ~11 s, ~15 s PAUSE → ước ≈ 14,1p)
-*(13:00 ≈ 1.700 từ, 6 chương, 5–6 O-TON; 17:00 ≈ 2.200 từ, 8 chương, 7 O-TON. Thang câu hỏi 4–6 bậc; re-hook 5–7 lần; `[RẼ]` mỗi 30–60 s.)*
+*(13:00 ≈ 1.700 từ, 6 chương, 5–6 O-TON; 17:00 ≈ 2.200 từ, 8 chương, 7 O-TON. Thang câu hỏi 4–6 bậc; re-hook 5–7 lần; cú rẽ = thông tin hoặc hệ quả mới mỗi 30–90 s đo bằng nội dung, `[RẼ]` chỉ là dấu cho người dựng, không đếm để chấm.)*
 
 | Hồi | % | Giờ (15:00) | Từ | Ch | O-TON | TB từ/câu | Bắt buộc |
 |---|---|---|---|---|---|---|---|
@@ -47,7 +47,7 @@
 ### 1.5 Luật từng hồi & Bộ luật CTA 3 Nhịp Chuẩn Mới (`CTA Standard v6.0`)
 - **Cold Open (0:00–0:45) + CTA Nhịp 1 (~0:35–0:60):** Mở bằng mốc giờ điểm vỡ hoặc `[O-TON]` (0 chào, 0 tiểu sử, **cấm tuyệt đối nhắc đăng ký trong 0–30 s đầu**). 4 nhịp: mốc giờ + vị trí + khoảng cách an toàn → thông số mất kiểm soát → `[O-TON]` điềm tĩnh → nghịch lý + câu hỏi lớn. v5.9: câu đầu 8–12 từ (~3,1–4,6 s) xong trước 5,0 s; `hook_cut` 5,0–6,5 s; HeroCard ≤ 28 ký tự bắt đầu ≥ cut + 0,3 s và ≤ 7,0 s, lặp đúng mốc giờ lời đọc. Ngay cuối Hook (~0:35–0:60), chèn **CTA Nhịp 1** (1–2 câu ≤ 10 s, ≤ 28 từ, 100% Native American English) kêu gọi **subscribe** tự nhiên kéo thẳng vào Hồi 1 — **duy nhất 1 lần nhắc subscribe trong toàn video**, cấm xin sub thô (`smash`, `hit the bell`), cấm nhắc sub lần 2 ở giữa/cuối video.
 - **Hồi 1–2:** Mỗi lát cảnh báo có F-id, tên + vai người quyết định, và vì sao quyết định hợp lý lúc đó. Dramatic irony ≤ 1 câu/chương. Re-hook đóng–mở mỗi 2–3 phút (ưu tiên câu khẳng định); cuối chương 1 câu móc. 1–2 cặp setup–payoff (P2 trả ở 4a). Sa bàn 3D ≤ 1:45 (0% SVG). Không > 2 số/câu; tiểu sử ≤ 1 chi tiết/người.
-- **Hồi 3:** ≥ 80% câu 5–12 từ, ≤ 1 câu > 16 từ/phút, hiện tại. Mốc giờ/MET có F-id mỗi 20–40 s. Cắt chéo tàu ↔ Houston (1–3 câu/khối; vị trí + tên lần đầu). 1–2 `[O-TON]` điềm tĩnh; `[PAUSE 0.8s]` giữa khối, `[PAUSE 1.2s]` trước mất tín hiệu, `[PAUSE 1.5s]` sau câu chốt (≤ 6 `[PAUSE]`). Dừng lời tại mốc mất tín hiệu/dữ liệu.
+- **Hồi 3:** ≥ 80% câu 5–12 từ, ≤ 1 câu > 16 từ/phút, hiện tại. Mốc giờ/MET có F-id mỗi 20–40 s. Cắt chéo tàu ↔ Houston (1–3 câu/khối; vị trí + tên lần đầu). 1–2 `[O-TON]` điềm tĩnh; `[PAUSE 0.8s]` giữa khối, `[PAUSE 1.2s]` trước mất tín hiệu, `[PAUSE 1.5s]` sau câu chốt (≤ 6 `[PAUSE]`). Dừng lời tại mốc mất tín hiệu/dữ liệu. Comment `<!-- act3 -->` là **tùy chọn**; máy `storytelling_v15.py` tự nhận Hồi 3 (≥ 2 mốc giờ/MET và ≥ 60% câu ≤ 12 từ).
 - **Hồi 4a:** Trả hứa tiêu đề bằng 1 câu cụ thể ≤ 72%. Đủ 4 thông số 3D: vật thể & vị trí, hướng lực/dòng chảy, nhiệt độ/vận tốc/thời gian có F-id, vết hỏng. Kèm `<!-- 3D: F12, F14 — ... -->` (parser gỡ trước TTS, `bang-phu` đọc được).
 - **Hồi 4b (trình tự 4 bước):** (1) Giải tỏa & hệ quả kỹ thuật (~60–90 từ bản 15p / ≤ ~230 từ bản 24p) → (2) **CTA Nhịp 2 (~70–85%)**: đúng 1 câu hỏi suy ngẫm trực diện ngay tại nút thắt quyết định nhân văn/kỹ thuật (**KHÔNG nhắc từ "comment/bình luận"** ở nhịp này để không cắt mạch, KHÔNG lặp subscribe) → (3) **Đệm di sản kỹ thuật ≥ 20 s (~50 từ)** → (4) **Mất mát 30–60 s (~80–155 từ)** toàn dữ kiện, gọi tên từng người, không nhạc bi, khép hình dịu.
 - **Kết — CTA Nhịp 3 (10–15 s cuối):** 1–2 câu chữ ký giúp người xem nhớ tên kênh `Spaceflight Archive` (`studio-profile.yaml cta_brand`, mẫu chuẩn: *"Every mission leaves a paper trail. We read it so the people in it aren't forgotten. This is Spaceflight Archive."*) + mời bấm **Like & Comment** dạng bình chọn/góc nhìn nối lại câu hỏi Nhịp 2 (*vd: "SCE to AUX, or abort?"*, kèm `## Pinned Comment`). **Bỏ hẳn yêu cầu lời đọc cầu nối End Screen 8–10 s cũ** (thẻ End Screen tự hiện trên nền nhạc nhẹ cuối phim); **cấm tuyệt đối câu chào tạm biệt sáo rỗng** (*"Thanks for watching"*, *"See you next time"*, *"Goodbye"*…). Toàn bộ cả 3 nhịp CTA tuân thủ **100% Native American English**.
@@ -94,13 +94,13 @@ Cấm hệ mét đứng trước cho sứ mệnh NASA; mọi quy đổi phải c
 
 ### 2.4 Ví von Mỹ & Nhịp nhấn
 - **Kho ví von (cần F-id, ≤ 1/phút, 0 trong Hồi 3 & đoạn mất mát):** *a briefcase / carry-on suitcase*, *a pizza box*, *a school bus*, *a pickup truck*, *a soda can*, *a football field* (100 yards = 300 feet), *a city block*, *a jetliner at cruising altitude* (~35,000 feet), *highway speed* (65–70 mph), *a rifle bullet*, *a kitchen oven tops out around 500 degrees* (đặt cạnh nhau, không nhân/chia °F).
-- **Nhịp nhấn Mỹ:** từ quan trọng đứng cuối câu (end-weight); nhịp dài–ngắn–cụt (sau câu 12–16 từ chốt câu 2–5 từ); bộ ba ≤ 1/chương; câu hỏi tu từ ≤ 1/chương (ngoài Cold Open), ≤ 18 từ. **Cảnh báo nhịp câu (chuẩn vidIQ):** tránh để mọi câu liên tiếp đều rơi vào cùng một nhịp cụt; dồn câu ngắn ở Cold Open & Hồi 3, giãn nhịp ở thân bài.
+- **Nhịp nhấn Mỹ:** từ quan trọng đứng cuối câu (end-weight); nhịp dài–ngắn–cụt (sau câu 12–16 từ chốt câu 2–5 từ); bộ ba ≤ 1/chương (tính vào ngân sách L3); câu hỏi tu từ ≤ 1/chương (ngoài Cold Open), ≤ 18 từ, **treo ≥ 30 s (≈ 78 từ) và không tự đáp** (L4). **Cảnh báo nhịp câu (chuẩn vidIQ):** tránh để mọi câu liên tiếp đều rơi vào cùng một nhịp cụt; dồn câu ngắn ở Cold Open & Hồi 3, giãn nhịp ở thân bài.
 
 ### 2.5 Mẫu Sai → Đúng tiêu biểu
 | Nhãn | ✗ Sai | ✓ Đúng |
 |---|---|---|
 | German-calque | "The engineers, after they the film analyzed had, a request submitted." | "Engineers study the film. Then they ask for pictures." |
-| German-calque | "The in the year 1986 occurred accident changed everything." | "The 1986 accident changed everything." |
+| German-calque / AI-03 | "The in the year 1986 occurred accident changed everything." (`changed everything` là từ sáo AI-03) | "After the 1986 accident, the shuttle fleet stayed grounded for 32 months." *(chỉ minh họa; dùng thật cần F-id)* |
 | German-calque | "With this, the problem was however not yet solved." | "That didn't fix the problem." |
 | German-calque | "It is to be noted that… / One can see that the temperature rises." | "The temperature climbs." |
 | German-calque | "The engineers became no photos. / Already in 1981… Since 16 days…" | "The engineers never got their photos. / As early as 1981… for sixteen days." |
@@ -150,3 +150,50 @@ Luật chung: cấm phát audio lúc tổ bay tử nạn và cấm trích chữ 
 - **Mã sứ mệnh (`STS-107`):** đưa vào `qa/lexicon-test/terms.txt`. Whisper có thể tách `STS-107` thành 2 token (`sts` + `107`); nếu tụt gần 85%, giảm tần suất mã (dùng *"Columbia"*, *"the shuttle"*).
 - **Viết tắt (`RCC`, `TPS`, `MMT`, `CAIB`):** lần đầu kèm tên đầy đủ; **không thêm trước** vào `profile/lexicon-en.yaml` (chỉ thêm khi đọc sai ở `--audition`).
 - **Khớp giọng Brian:** end-weight (từ khóa cuối câu); nhấn bằng câu cụt & vị trí từ (0 IN HOA/in nghiêng); câu hỏi ≤ 18 từ một mệnh đề; chính tả Mỹ khớp Whisper `en`.
+
+---
+
+## 5. Cinema Storytelling & Anti-AI Fingerprint Standard (v1.5, áp từ `E002+`, MrBeast/Sếp duyệt 2026-12-17)
+
+Áp từ `profile/config.yaml storytelling_v15.from: E002` (tập E001 giữ chuẩn cũ theo luật cứng 16/17). Máy `storytelling_v15.py` chỉ trả `warns` + `rows` + `info`, **0 `errs` mới**.
+- **Miễn trừ tự động:** `[O-TON …]` (tạo ranh giới `seg`, cắt hỏi–đáp & chuỗi câu cụt); trích dẫn `"…" “…”` (giữ dấu kết câu); 25 s chữ ký `cta_brand`; câu hỏi Nhịp 2; Hồi 3 (máy tự nhận khi ≥ 2 mốc giờ/MET và ≥ 60% câu ≤ 12 từ, hoặc `<!-- act3 -->` tùy chọn). Cold Open: ~95 từ đầu.
+
+### 5.1 Bộ luật kể chuyện điện ảnh L0–L7 (EN)
+- **L0 — Mốc thời gian điện ảnh (4 kỹ thuật bắt buộc):** *lời đọc gánh cảm giác thời gian, màn hình gánh ngày tháng chính xác.*
+  1. **Trần mốc ngày lịch tuyệt đối trong lời thoại:** trần mặc định **≤ 5 mốc/tập** (nhóm ngắn EN `12–18` phút: **≤ 4**). **Ngoại lệ L0 (Sếp chốt 2026-12-17):** **chấp nhận > 5 mốc (hoặc > 4 với tập ngắn) nếu mốc thời gian đó thực sự rất quan trọng và người xem cần biết chính xác** (đổi sang khoảng cách tương đối sẽ mất nghĩa/mất mạch). Máy vẫn cảnh báo mềm `[L0]` từ mốc thứ 6 (thứ 5 với tập ngắn); Neon High đánh dấu `bỏ: [L0] ~dòng N — mốc bản lề đặc biệt quan trọng cần biết chính xác (ngoại lệ L0)` (0 điểm trừ) khi xứng đáng. Chuỗi niên biểu cấm ≥ 3 năm khác nhau trong 1 đoạn. Mốc đồng hồ (giờ/MET/T-minus): ngoài Hồi 3 ≤ 1/chương; trong Hồi 3 không giới hạn.
+  2. **Chỉ đọc thành lời khi là cột mốc bản lề thật sự** gắn xương sống & `promise.md` (ngày phóng, biến cố, hạ cánh/mất tín hiệu, bước ngoặt lớn). **Cấm tuyệt đối đọc thành lời** ngày họp, ký biên bản, nộp báo cáo, thử nghiệm phụ, bổ nhiệm — **kể cả khi chưa chạm trần 5** (Neon trừ −2 ở `L0-ii`).
+  3. **Ngày phụ — làm đồng thời:** lời đọc đổi sang khoảng cách hoặc áp lực thời gian (*"four months after…"*, *"by the next morning"*, *"with 45 hours of power left"*) **và** màn hình gánh ngày chính xác qua thẻ 2 cấp (`HeroCard` Cấp 1 ở Cold Open/cao trào; `infocard` mốc Cấp 2 cho ngày phụ, tôn trọng trần 4 lớp chữ/phút, không lặp ngày đã đọc).
+  4. **Dẫn bằng hành động / cảm giác / hệ quả, không mở bằng *"On <date>…"*:** tối đa 1 câu mở bằng ngày lịch ngoài Hồi 3 (`date_open_re`); câu thứ 2+ bị máy cảnh báo `[L0]` (vào `self_fix`). Biến thể máy không bắt (*"It is April 1970."*, *"1969: …"*) do Neon chấm tay ở `L0-iv`.
+- **L1 (Nhịp câu):** câu cụt (≤ 5 từ; Cold Open / Hồi 3: ≤ 4 từ) đứng sau câu dài hơn (khuyến nghị ≥ 10 từ). Không để ≥ 3 câu cụt liền nhau (`AI-06`; 2 câu liền ngoài vùng đặc biệt = `AI-06s`, 0đ). Mở bằng liên từ (*And, But, Then, So, Yet, Or*) ≤ 10% (`AI-06o`, −1 một lần/tập). **0 câu > 25 từ** (`L1`, chỉ trừ ở nhãn Native "0 câu > 25 từ"). TB 10–14 từ, CV (~0,33) và ≤ 5 từ (≤ 12%) chỉ là số đo.
+- **L2 (Một đoạn, một con số chủ):** 1 số chủ + hệ quả cảm nhận được; ≤ 2 số/đoạn và ≤ 2 số/câu (không tính năm, giờ, ngày, mã tàu/động cơ, số thứ tự; cặp quy đổi US + mét = 1 số). Miễn trừ: Hồi 3, `[O-TON]`.
+- **L3 (Câu chốt, bộ ba, châm ngôn — ngân sách 1/chương):** tổng `AI-01`, `AI-02`, `AI-04` ≤ 1 câu/chương (câu 1 = `info`, không trừ, không tự sửa; từ câu 2 = `[L3]`). *No…×3* / *without…×3* ≤ 1/tập.
+- **L4 (Không tự hỏi tự đáp, không chỉ đường):** câu hỏi chỉ hợp lệ khi trả lời sau ≥ 30 s (≈ 78 từ) hoặc không trả lời thẳng; ngoài Cold Open ≤ 1 câu/chương (Nhịp 2 được miễn, nhưng câu kế không được trả lời ngay). Lời dặn meta (*Remember…*, *Keep … in mind*) ≤ 1/tập (lần 1 = `info`).
+- **L5 (Móc cuối chương luân phiên):** xoay vòng 3 kiểu: hình ảnh cụ thể / `[O-TON]` / sự thật chưa giải thích. Không 2 chương liền kết bằng *But/And/Then/Yet* + điều sắp tới (`AI-08`); cấm khuôn đúc sẵn.
+- **L6 (Người có tên hành động, cái giá thay tính từ):** mỗi chương (≥ 80 từ) có ≥ 1 người có tên/vai cụ thể hành động, quyết định hoặc chờ (`L6`, −2 Mục 3, một lần/chương). Mỗi đỉnh căng nói cái giá nếu hỏng (60 s đầu: cái giá bằng thông số mất kiểm soát theo Ad-Safety). Cấm nhãn cảm xúc rỗng (`AI-10`, Mục 5) khi ±1 câu không có điều kiện/hạn chót.
+- **L7 (Bối cảnh đẩy chuyện; giải thích một lần):** cắt lối nói đi đường vòng (*interestingly, incidentally, by the way, has nothing to do with, that's another story*) và tóm tắt thừa (`AI-11`).
+
+### 5.2 Danh mục chống dấu vân tay AI — EN (`AI-01`…`AI-15`, thước NOVA / PBS / Frontline)
+- `AI-01` (ngân sách L3): *X is not just A. It is B.*; *It is A. But it is B.*; *isn't about X — it's about Y*; *not just X — Y* (≤ 13 từ, loại *not only… but also*); *Not a bug. A hardware failure.*; cặp lặp chủ ngữ (*Apollo 12 wasn't lucky. Apollo 12 was prepared.*); *less about X and more about Y*; *not because of X, but because of Y*.
+- `AI-02` (ngân sách L3): *No×3*, *without×3* (≤ 1/tập); 3 câu liền mở cùng một từ (trừ mạo từ, đại từ).
+- `AI-03` (Mục 5 `ai-fingerprint`): hạng A (*delve, testament, tapestry, seamless, pivotal, profound, unassuming, fateful, haunting, stark reminder/contrast/warning, underscore, in the annals, changed everything, game-changer, nothing short of, a reminder that, beacon, unwavering, meticulous, intricate, embark, realm, crucially, inevitably, at its core/heart, razor-thin, against all odds, (far) more than just*, *navigate* nghĩa bóng, *the political/media/competitive landscape*); hạng B ≤ 1/gốc/tập (*quietly, silently, silence* trừ *radio silence*, *relentless, chilling, crucial, vital* trừ *vital signs*, *paramount, grim, eerie, ominous, cascading*).
+- `AI-04` (ngân sách L3): *Space doesn't forgive*, *physics doesn't negotiate*, *becomes the trap*, *refuses to die*, *a quiet killer*, *ticking time bomb*, *hidden in plain sight*, kết chương *Sometimes / In the end / Ultimately…*.
+- `AI-05` (Mục 5 `ai-fingerprint`): *At first glance, On the surface, In reality, The truth is, seemingly*, cặp *On paper… → But/In reality…* (*on paper* đứng riêng hợp lệ), *looks harmless. But…*.
+- `AI-06` (Mục 5 `ai-fingerprint`): ≥ 3 câu cụt liền; `AI-06o` (> 10% mở liên từ, −1 một lần/tập); `AI-06s` (2 câu cụt liền, 0đ).
+- `AI-07` (Mục 5 `ai-fingerprint`): *Why…? Because…; The answer?; What does this mean?*
+- `AI-08` (Mục 2): *And then everything changed; Nobody saw it coming; The worst was yet to come; It was only the beginning; Little did they know…*
+- `AI-09` (Mục 5 `ai-fingerprint`): lời dặn meta lần 2+ (*Here is why/the puzzle/the thing, ^Remember…, keep … in mind, Let's look, It is going to matter*) & mở công thức (*To understand why…, we have to go back; Fast forward to…; Our story begins…; This is the story of…; Let's go back/rewind*).
+- `AI-10` (Mục 5 `ai-fingerprint`): *nerve-wracking, devastating, terrifying, tense, harrowing, heart-stopping, nail-biting, nightmare, desperately, on edge, held their breath, dramatic* khi ±1 câu không có điều kiện/hạn chót. Từ thuộc Ad-Safety 3.1 thì Ad-Safety quyết; `devastating` là `AI-10` thường.
+- `AI-11` (Mục 2): *So that is why/the answer; In other words; Put simply; In short; To sum up*.
+- `AI-12` (Mục 5 `ai-fingerprint`, gộp với `textbook stiffness` trừ 1 lần): mở *Having, Given that, Driven by, Armed with, Faced with, Fueled by*; đuôi phân từ essay (*, sealing their fate / underscoring / highlighting / cementing / paving the way / setting the stage / forever altering / ushering in / marking a turning point / leaving [người] stunned*); chuỗi danh từ hóa *the X-tion of the Y-tion* với ≥ 3 danh từ trừu tượng ngoài danh từ kỹ thuật.
+- `AI-13` (Mục 5 `ai-fingerprint`): *The clock is ticking; race against time; time stood still; deafening silence; history was made; the world held its breath; the stakes couldn't be higher; the rest is history*.
+- `AI-14` (Mục 5 `ai-fingerprint`): phó từ đệm ≤ 1/gốc/tập (*literally, truly, incredibly, absolutely, utterly, genuinely, remarkably*).
+- `AI-15` (Mục 5 `ai-fingerprint`): *The result:; The culprit:; There was just one problem:; One thing was missing:; — and then, silence.*
+
+### 5.3 Kỹ thuật viết thay (cho Opus)
+1. Động từ của người có tên, đặt cạnh một đồng hồ, thay cho tính từ.
+2. Tương phản bằng 2 hành động đặt cạnh nhau, không bằng 2 danh từ.
+3. Mỗi con số phải trả lời câu "rồi sao?".
+4. Kết chương bằng thứ quay được: màn hình, một câu `[O-TON]`, một vật.
+5. Không nói thành lời bài học; không thêm mệnh đề phân từ `-ing` gắn đuôi để "giải thích ý nghĩa" sự kiện.
+6. Nhịp đến từ độ dài câu khác nhau, không từ việc câu nào cũng ngắn.
+7. Ad-Safety trước, văn hay sau.

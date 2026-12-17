@@ -21,6 +21,7 @@ from pathlib import Path
 
 import rz
 import sigs
+import storytelling_v15 as s15
 
 RIVAL = [  # A.1 mục 7 + title-thumbnail-rules 2.1 mục 9
     r'damit h[äa]tte die geschichte enden k[öo]nnen',
@@ -375,15 +376,32 @@ def main():
     if len([c for c in sc['chapters'] if c['num'] > 0]) < 3:
         errs.append('ít hơn 3 chương [KAPITEL: …] (YouTube cần từ 3 chương)')
 
+    # Storytelling v1.5 (core v1.5.0): chỉ thêm warns + mục riêng, KHÔNG thêm errs
+    R15 = rules.get('storytelling_v15') or {}
+    C15 = rz.CFG.get('storytelling_v15') or {}
+    v15 = bool(R15) and s15.in_scope(ep, C15, R15.get('lang'))
+    st15 = {}
+    if v15:
+        st15 = s15.run(ep, src, R15, C15, sent_times=sent_times, total_sec=t, wpm=wpm,
+                       tail_sec=float((rz.CFG.get('cta_v6') or {}).get('nhip3_tail_sec', 15)),
+                       channel_name=str((rz.cta_brand() or {}).get('channel_name') or '').strip(),
+                       status=st, minutes=minutes, length_group=grp)
+        warns += st15['warns']            # đã gộp theo câu, sắp ưu tiên, cắt trần warn_cap_to_reviewer
+
     lens = [len(s.split()) for s in allsent] or [0]
     q = full.count('?')
     turn_re = rules.get('turn') or TURN
     turns = len(re.findall(turn_re, low)) + src.count('[RẼ]')
+    rows.append(f'| Độ dài ước | {minutes:.1f} phút ({sum(lens)} chữ, {wpm} chữ/phút) |')
+    if v15:   # số đo nhịp chuyển sang mục Storytelling v1.5; bỏ "≤5 chữ", "Câu hỏi", "Từ rẽ + [RẼ]"
+        rows.append(f'| Số câu | {len(lens)}; trung bình {sum(lens) / len(lens):.1f} chữ (số đo nhịp: mục Storytelling v1.5) |')
+    else:
+        rows += [
+            f'| Số câu | {len(lens)}; trung bình {sum(lens) / len(lens):.1f} chữ; ≤5 chữ {sum(1 for x in lens if x <= 5) / len(lens):.0%}; ≥20 chữ {sum(1 for x in lens if x >= 20)} |',
+            f'| Câu hỏi | {q} ({q / max(minutes, 1):.1f}/phút) |',
+            f'| Từ rẽ + [RẼ] | {turns} ({turns / max(minutes, 1):.1f}/phút) |',
+        ]
     rows += [
-        f'| Độ dài ước | {minutes:.1f} phút ({sum(lens)} chữ, {wpm} chữ/phút) |',
-        f'| Số câu | {len(lens)}; trung bình {sum(lens) / len(lens):.1f} chữ; ≤5 chữ {sum(1 for x in lens if x <= 5) / len(lens):.0%}; ≥20 chữ {sum(1 for x in lens if x >= 20)} |',
-        f'| Câu hỏi | {q} ({q / max(minutes, 1):.1f}/phút) |',
-        f'| Từ rẽ + [RẼ] | {turns} ({turns / max(minutes, 1):.1f}/phút) |',
         f'| Gọi {da_lab} | {ihr} |',
         '| Chương | ' + ', '.join(f'{c["id"]} {c["title"] or "(mở đầu)"}: {chap_words.get(c["id"], 0)} chữ' for c in sc['chapters']) + ' |',
     ]
@@ -393,6 +411,7 @@ def main():
                    '## Lỗi chặn\n' + ''.join(f'- {e}\n' for e in errs) +
                    '\n## Cảnh báo\n' + ''.join(f'- {w}\n' for w in warns) +
                    '\n## Số đo (để soát)\n| Mục | Giá trị |\n|---|---|\n' + '\n'.join(rows) + '\n'
+                   + (st15.get('md') or '') +
                    '\nMáy không kiểm: lặp chương, lời hứa trả trước 75%, tôn trọng người chết, phê phán khi dính Quốc xã, '
                    'điều mới so với video cùng đề. Neon High chấm các mục này ở cổng kịch bản.\n', encoding='utf-8')
     rz.gate_log(ep, 'script-machine', 'ĐẠT' if not errs else 'KHÔNG ĐẠT', 'script_check.py', out, note=f'{len(errs)} lỗi',

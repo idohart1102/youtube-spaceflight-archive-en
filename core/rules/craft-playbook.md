@@ -65,15 +65,15 @@ Lấy từ video nhiều view nhất của Sternenakte: "Spinne ins All" (con nh
 | # | Mặc định | Khoảng tham chiếu |
 |---|---|---|
 | 1 | Thì hiện tại kể chuyện (Präsens) cho diễn biến. Quá khứ cho đánh giá, phân tích, hậu chuyện | Video Nhện kể diễn biến ở Präsens suốt, kể cả đoạn năm 2011 |
-| 2 | Câu ngắn | Trung bình 8-10 chữ. Khoảng 1/4 số câu dài ≤5 chữ. Câu ≥20 chữ hiếm (Nhện: 8,6 chữ; 28% câu ≤5 chữ) |
-| 3 | Câu thông tin, rồi câu cụt chốt lại | "Sie tut es nicht." (Nó không làm.) |
-| 4 | Bộ ba: liệt kê ba vế để tạo nhịp | "Kein Muster, keine Speichen, keine Spirale." (Không hoa văn, không nan, không xoắn ốc.) |
+| 2 | Nhịp câu (L1, A.13) | TB 10–14 chữ ngoài khối thời gian thực. Câu ≤ 5 chữ ≤ 15%, đứng sau câu dài hơn (khuyến nghị ≥ 10 chữ). ≤ 1 câu > 22 chữ/chương. Độ đan xen CV khoảng ≥ 0,35 chỉ là số đo, không phải chỉ tiêu |
+| 3 | Câu thông tin, rồi câu cụt chốt lại | ≤ 1 câu chốt mỗi đoạn, không 2 đoạn liền nhau ("Sie tut es nicht.") |
+| 4 | Bộ ba: liệt kê ba vế để tạo nhịp | Bộ ba chỉ khi 3 vế là 3 vật thấy trên hình. Tính vào ngân sách L3. *Kein…×3* ≤ 1/tập |
 | 5 | Điệp khúc: một vế ngắn lặp ở 2 chỗ, gắn với nhân vật. Tối đa 1 điệp khúc mỗi đơn vị câu chuyện | "…Judith schon." (…Judith thì có.) |
 | 6 | Nhân vật có tên, có vai. Gọi tên thay đại từ. Người đã mất thì gọi tên thật, không đặt biệt danh | Tên nhân vật chính xuất hiện đều suốt tập |
-| 7 | So sánh đời thường: ít nhất 1 lần cho mỗi khái niệm kỹ thuật | Video thắng 10/10 có. Challenger dùng 4 lần: quả bóng, mỏ hàn, nút bít, máy bay chở khách |
-| 8 | Con số ít mà đắt, mỗi số kèm nghĩa của nó. Không chồng quá 2 con số trong một câu | "3.400 đề xuất, chỉ 25 được chọn" |
+| 7 | So sánh đời thường | **Đúng 1** so sánh có F-id mỗi khái niệm kỹ thuật. Không giải thích lại |
+| 8 | Con số ít mà đắt (L2) | 1 số chủ + hệ quả mỗi đoạn. ≤ 2 số/đoạn và ≤ 2 số/câu. Cặp quy đổi đơn vị tính là 1 |
 | 9 | Hài khô, rất ít. Đề thảm họa: tối đa 1-2 chỗ và chỉ trước biến cố. Không bao giờ hài ở đoạn có nạn nhân | Nhện có 4-5 chỗ trong 12 phút. Raumzeugen ít hơn |
-| 10 | Giọng nói, không phải giọng văn viết. Câu hay mở bằng "Und", "Doch", "Dann", "Also" (và, nhưng, rồi, vậy). Lời bình của người kể 2-3 lần mỗi tập | |
+| 10 | Giọng nói, không phải giọng văn viết | Mở bằng liên từ (*Und, Doch, Aber, Dann, Also, Denn, Oder*) ≤ 12% câu, không 2 câu liền, không dùng làm khuôn móc. Lời bình của người kể 2-3 lần mỗi tập |
 
 ### A.4 Khung tập theo độ dài
 **Chọn nhóm độ dài** (hiến pháp Điều 7). Đề quyết định độ dài, ghi trong phiếu đề xuất:
@@ -116,7 +116,7 @@ Viết thang câu hỏi trước khi viết lời, ghi ở đầu kịch bản.
 | Đảo khung, câu hỏi lớn | 3-8% (0:50-2:10) | Chuyển sang người và lý do đứng sau. Nêu câu hỏi lớn, hoặc 3 câu hỏi tập sẽ trả lời. **Không** có câu nói rõ giọng tổng hợp (từ E002, Sếp chốt 2026-12-05) | Nhện ở khoảng 13%. Apollo đưa ra 5 câu hỏi trong 2 phút đầu |
 | Con người và bối cảnh | 8-22% (2:10-6:00) | 1-3 nhân vật, mỗi người một chi tiết đời thường. **Cài chi tiết #2** | Challenger: tổ bay, mỗi người một chi tiết, cài "ô cửa sổ" (14%) |
 | Đơn vị 1: biến cố hoặc diễn biến chính | 22-37% (6:00-10:00) | Kể theo từng giây, từng bước. Cơ chế (so sánh đời thường) chen vào nơi cần. Kết bằng **kết thúc giả** hoặc một câu hỏi mới | Challenger: vụ nổ ở 31%; vòng chữ O "phồng như quả bóng" |
-| Đơn vị 2: điều tra, hồi tưởng | 37-63% (10:00-17:00) | Lần theo những cảnh báo và quyết định. Chương DACH (nếu có thật, khoảng 2 phút) chen đúng chỗ. **Trả cài #1**. Kết bằng một kết thúc giả mở sang đỉnh | Challenger trả ngày của bản ghi nhớ ở 54%; Spacelab D1, Oberpfaffenhofen |
+| Đơn vị 2: điều tra, hồi tưởng | 37-63% (10:00-17:00) | Lần theo những cảnh báo và quyết định. Chương DACH chỉ khi đẩy chuyện (L7); cấm trong ~60 s sau cao trào (tập DACH-core: khai `dach_core: true`). **Trả cài #1**. Kết bằng một kết thúc giả mở sang đỉnh | Challenger trả ngày của bản ghi nhớ ở 54%; Spacelab D1, Oberpfaffenhofen |
 | Đỉnh hoặc lật lớn | 63-75% (17:00-20:15) | Khoảnh khắc quyết định, có chứng cứ (ưu tiên tiếng gốc). Mở ra điều người xem từng tin. Hợp chỗ để dùng "ihr" | **[D]** 7/10 video thắng lật trong khoảng 50-80%. Challenger 71%, Apollo 75% |
 | Hệ quả, cái giá con người | 75-85% (20:15-23:00) | Kể ngắn, tôn trọng. Gỡ huyền thoại #2. **Trả cài #2** | Challenger: gỡ "nổ như bom", trả "ô cửa sổ" |
 | Đơn vị 3: ý nghĩa | 85-94% (23:00-25:20) | Điều tra, phát hiện sau đó, người còn sống hôm nay | Thí nghiệm cốc nước đá của Feynman ở 86% |
@@ -141,9 +141,9 @@ Viết thang câu hỏi trước khi viết lời, ghi ở đầu kịch bản.
 ### A.5 Nhịp giữ chân
 | Thiết bị | Mặc định cho khung dài (nhóm 15-20 phút: giảm theo tỉ lệ) | Căn cứ |
 |---|---|---|
-| **Cú rẽ nhỏ** (Doch / Aber / allerdings, tức nhưng / tuy nhiên; đổi hướng; hé lộ) | Khoảng 30-60 giây một cú | Nhện khoảng 20 cú trong 11:47 |
-| **Câu móc cuối chương** | Mỗi chương một câu, cụ thể | Challenger khoảng 10 câu trong 31 phút |
-| **Câu hỏi thật** (có dấu "?") | 6-10 câu, mỗi câu là một bậc trong thang câu hỏi **[T]** | Nhện 4-5 câu trong 12 phút |
+| **Cú rẽ nhỏ** | Cú rẽ = thông tin hoặc hệ quả mới, khoảng 30–90 giây một cú. Đo bằng nội dung, không bằng từ nối *Doch/Aber* hay `[RẼ]` | A.13 (v1.5) |
+| **Câu móc cuối chương** | Mỗi chương một câu, cụ thể, luân phiên 3 kiểu (L5) | Challenger khoảng 10 câu trong 31 phút |
+| **Câu hỏi thật** (có dấu "?") | Chỉ tính câu treo ≥ 30 s (DE ≈ 65 từ). Câu hỏi Nhịp 2 không tính. ≤ 2 câu/chương ngoài Cold Open (L4) | A.13 (v1.5) |
 | **Vòng mở bằng câu khẳng định** | Ưu tiên hơn câu hỏi | Nhện |
 | **Kết thúc giả** | 2-4 lần, đề thảm họa tối đa 2 lần **[T]** | Nhện 1 lần nói thẳng, 2 chỗ ngắt tương tự |
 | **Cài trước, trả sau** | 1-2 cặp | Challenger 2 cặp, video NASA không quay lại 2 cặp |
@@ -166,23 +166,22 @@ Kiểu K2, đề Apollo 13, khoảng 50 giây. Đoạn này viết để minh h�
 
 > Montagabend in Houston, der 13. April 1970. Apollo 13 ist seit fast 56 Stunden unterwegs. Die Erde liegt mehr als 300.000 Kilometer hinter ihr. Die Crew hat gerade eine Fernsehübertragung beendet. Kaum ein Sender hat sie gezeigt. Der Flug zum Mond ist Routine geworden. Dann kommt aus Houston eine kleine Bitte. Jack Swigert soll die Tanks umrühren. Er legt die Schalter um. Eineinhalb Minuten lang passiert nichts. Dann ein Knall. Das Raumschiff ruckt. Auf den Anzeigen fällt ein Wert nach dem anderen. Swigert funkt nach unten.
 > `[O-TON: Apollo 13 Air-to-Ground, Swigert | DE: „Okay, Houston, wir hatten hier ein Problem."]`
-> Drei Männer. Ein Raumschiff, das seinen Sauerstoff verliert. Und fast vier Tage bis nach Hause.
+> Im Raumschiff sitzen drei Männer, und ihr Sauerstoff entweicht ins All. Bis nach Hause sind es fast vier Tage.
 
-Dịch ý: Tối thứ Hai theo giờ Houston, 13/4/1970. Apollo 13 đã bay gần 56 giờ, Trái Đất đã ở xa phía sau hơn 300.000 km. Tổ bay vừa xong một buổi truyền hình mà hầu như không đài nào phát, vì bay lên Mặt Trăng đã thành chuyện thường. Rồi Houston nhờ một việc nhỏ: Jack Swigert khuấy các bình chứa. Anh gạt công tắc. Một phút rưỡi không có gì. Rồi một tiếng nổ. Con tàu giật mạnh. Trên màn hình, chỉ số này đến chỉ số khác tụt xuống. Swigert gọi về mặt đất. *(tiếng gốc: "Okay, Houston, chúng tôi vừa gặp sự cố ở đây.")* Ba người. Một con tàu đang mất oxy. Và gần bốn ngày nữa mới về tới nhà.
+Dịch ý: Tối thứ Hai theo giờ Houston, 13/4/1970. Apollo 13 đã bay gần 56 giờ, Trái Đất đã ở xa phía sau hơn 300.000 km. Tổ bay vừa xong một buổi truyền hình mà hầu như không đài nào phát, vì bay lên Mặt Trăng đã thành chuyện thường. Rồi Houston nhờ một việc nhỏ: Jack Swigert khuấy các bình chứa. Anh gạt công tắc. Một phút rưỡi không có gì. Rồi một tiếng nổ. Con tàu giật mạnh. Trên màn hình, chỉ số này đến chỉ số khác tụt xuống. Swigert gọi về mặt đất. *(tiếng gốc: "Okay, Houston, chúng tôi vừa gặp sự cố ở đây.")* Trong tàu có ba người, oxy của họ đang thoát ra không gian. Còn gần bốn ngày mới về tới nhà.
 
 ### A.8 Viết quanh tiếng gốc
 - Đánh dấu trong kịch bản: `[O-TON: nguồn, mốc giờ | phụ đề DE: "…"]`.
 - Trước đoạn tiếng gốc: nói ai đang nói, trong hoàn cảnh nào.
-- Sau đoạn tiếng gốc: nói ý nghĩa của câu đó, không dịch lại từng câu.
+- Sau đoạn tiếng gốc: **1 câu** hệ quả hoặc ý nghĩa, không diễn lại / dịch lại lời trích.
 - Tiếng gốc là "nhân chứng" của kênh. Dùng ở chỗ trả lời một bậc câu hỏi hoặc ở cú lật.
 - **Tiếng gốc sớm** (bài học E001, sổ lỗi 43): trong 6 phút đầu có ít nhất 1-2 đoạn tiếng gốc hoặc lời nhân chứng có nguồn (băng, phỏng vấn, biên bản). Không để đoạn mở toàn lời kể biên niên.
 - **Mật độ tiếng gốc** (một chuẩn duy nhất, dùng chung với B.2): khoảng 2,5-3 phút một đoạn, mỗi đoạn 5-20 giây, có phụ đề tiếng Đức dịch sát nghĩa (`title-thumbnail-rules.md` K9). Theo nhóm độ dài: 15-20 phút có 4-6 đoạn; 22-26 phút có 6-9 đoạn; 27-30 phút có 8-11 đoạn. Tập thiếu băng gốc thì ít hơn.
 - Không phát âm thanh lúc tổ bay tử nạn (hiến pháp Điều 3 mục 5). Được nói rằng băng đó tồn tại, và trích 1 câu ngắn bằng phụ đề nếu thật cần, kèm nguồn.
 
 ### A.9 Kiểm tự động trước khi chạy TTS
-Chạy script đo trên kịch bản tiếng Đức, ghi kết quả vào nhật ký tập. Các số này để soát, không phải để chấm điểm:
-- Độ dài câu trung bình, % câu ≤5 chữ, số câu ≥20 chữ.
-- Số dấu "?", số câu có chứa "doch / aber / allerdings / jedoch / sondern" trên mỗi phút. Người viết tự đánh dấu thêm `[RẼ]` cho cú rẽ không có từ khóa.
+Chạy script đo trên kịch bản tiếng Đức, ghi kết quả vào nhật ký tập. Từ `storytelling_v15.from` (DE E013+, EN E002+), số đo nhịp nằm ở mục **Storytelling v1.5** (`storytelling_v15.py`); **số đo không phải điểm cộng** (0 `errs` mới, chỉ `warns` + `info`):
+- Độ dài câu trung bình, CV, % câu ≤ 5 chữ, câu quá dài, mở liên từ, mốc ngày lịch / mở ngày, ngân sách L3, vùng thời gian thực (mục `## Storytelling v1.5`).
 - Có xưng "Sie" không. Có câu sáo hay khuôn cấm (A.1 mục 7-8) không.
 - Có đơn vị Mỹ không: "Meilen", "Fuß", "Zoll", "Fahrenheit", "Pfund" (dặm, feet, inch, độ F, pound). Có thì đổi sang hệ mét.
 - Không có câu nào báo AI trong lời đọc: giọng tổng hợp, ảnh AI (từ E002, hiến pháp Điều 3 mục 9).
@@ -209,6 +208,7 @@ Phần chi tiết của hiến pháp Điều 3 mục 5 và 6:
   - Thí nghiệm (nếu có).
 - File kịch bản chia theo chương, mỗi câu một dòng, đoạn văn cách nhau một dòng trống (mỗi đoạn là một lượt TTS). Có các dòng `[O-TON …]`, `[PAUSE 1.5s]`, `[KAPITEL: Tên]`, `[RẼ]`.
 - Từ điển phát âm cho viết tắt: ESA đọc "E-S-A", NSDAP đọc từng chữ. Cắt lượt TTS theo đoạn văn (dòng trống).
+- Comment `<!-- cast: … -->`, `<!-- echtzeit -->`, `<!-- cta2 -->` là **tùy chọn**; máy `storytelling_v15.py` tự nhận tên từ `facts.md`/`brief.md`/`promise.md`, tự nhận vùng thời gian thực và tự nhận Nhịp 2.
 
 ### A.12 Mở, giọng thật, và Bộ luật CTA 3 Nhịp Chuẩn Mới (`CTA Standard v6.0`, Sếp duyệt 2026-12-16)
 Căn cứ: quyết định Sếp duyệt 2026-12-16 (`space-studio-core v1.4.0`, thay bộ 3 CTA v5.8 và bộ 4 CTA cũ). Áp từ tập mở sau theo luật cứng 17 (`core/config.yaml cta_v6.from`: DE từ **E013+**, EN từ **E001+**; các tập E008–E012 đang chạy/đã mở giữ v5.8 cũ). Máy: `script_check.py`.
@@ -223,6 +223,59 @@ Căn cứ: quyết định Sếp duyệt 2026-12-16 (`space-studio-core v1.4.0`,
    - **Mẫu chữ ký DE (`Raumzeugen`, `studio-profile.yaml cta_brand`):** *"Wir waren nicht dabei. Aber die Protokolle waren es. Das ist Raumzeugen."* (linh hoạt biến tấu cùng tinh thần biên bản/nhân chứng, dùng ngôi `du`, câu mời Like + Comment nối lại câu hỏi Nhịp 2).
    - **Mẫu chữ ký EN (`Spaceflight Archive`, `studio-profile.yaml cta_brand`):** *"Every mission leaves a paper trail. We read it so the people in it aren't forgotten. This is Spaceflight Archive."* (100% Native American English, câu mời Like + Comment dạng bình chọn/góc nhìn như *"SCE to AUX, or abort?"*).
 6. **Cổng kịch bản (điều kiện Đạt/Trượt)**: đủ 3 nhịp CTA chuẩn v6.0 (mục 3, 4, 5) là điều kiện Đạt/Trượt bắt buộc; vi phạm là **LỖI NẶNG** (`docs/qc-checklist.md` mục "Kịch bản").
+
+### A.13 Cinema Storytelling & Anti-AI Fingerprint Standard (v1.5, MrBeast/Sếp duyệt 2026-12-17)
+Áp từ `core/config.yaml storytelling_v15.from` (DE từ **E013+**, EN từ **E002+**; tập đang chạy giữ chuẩn cũ theo luật cứng 16/17). Máy `storytelling_v15.py` chỉ trả `warns` + `rows` + `info`, **0 `errs` mới**.
+- **Miễn trừ tự động:** dòng `[O-TON …]` (cắt mạch hỏi–đáp & chuỗi câu cụt); trích dẫn `„…“ »…« «…» "…" “…”` (giữ dấu kết câu); 25 s chữ ký `cta_brand`; câu hỏi Nhịp 2; vùng thời gian thực (khối kể từng giây ≤ 15% số từ, máy tự nhận khi ≥ 2 mốc giờ/MET và ≥ 60% câu ≤ 12 chữ, hoặc `<!-- echtzeit -->` tùy chọn).
+- **Cold Open:** ~100 từ đầu (DE).
+
+#### L0. Mốc thời gian điện ảnh: 4 kỹ thuật bắt buộc
+> Nguyên tắc gốc: **lời đọc gánh cảm giác thời gian, màn hình gánh ngày tháng chính xác.**
+1. **Trần mốc ngày lịch tuyệt đối trong lời thoại:**
+   - Trần mặc định: cả tập **≤ 5 mốc ngày lịch** (ngày + tháng, hoặc tháng + năm); tập ngắn DE 15–20 phút: **≤ 4**.
+   - **Ngoại lệ L0 (Sếp chốt 2026-12-17):** **chấp nhận > 5 mốc (hoặc > 4 với tập ngắn) nếu mốc thời gian đó thực sự rất quan trọng và người xem cần biết chính xác** (không thay bằng khoảng cách tương đối mà mất nghĩa/mất mạch). Máy vẫn cảnh báo mềm `[L0]` từ mốc thứ 6 (thứ 5 với tập ngắn); Neon High đánh dấu `bỏ: [L0] ~dòng N — mốc bản lề đặc biệt quan trọng cần biết chính xác (ngoại lệ L0)` (0 điểm trừ) khi mốc thật sự xứng đáng.
+   - **Chuỗi niên biểu:** cấm ≥ 3 năm khác nhau trong 1 đoạn (số kỹ thuật 4 chữ số như `1800 Grad`, `2000 Watt` không tính là năm).
+   - **Mốc đồng hồ (giờ, MET, T-minus):** ngoài vùng thời gian thực ≤ 1/chương; trong vùng thời gian thực không giới hạn.
+2. **Chỉ đọc thành lời khi là mốc lịch sử / cột mốc thật sự:**
+   - Hạn mức chỉ dành cho cột mốc bản lề gắn xương sống & `promise.md` (ngày phóng, biến cố, hạ cánh / mất tín hiệu, bước ngoặt lịch sử lớn).
+   - **Cấm tuyệt đối đọc thành lời** ngày họp, ký biên bản, nộp báo cáo, thử nghiệm phụ, bổ nhiệm — **kể cả khi chưa chạm trần 5** (Neon trừ −2 ở `L0-ii`).
+3. **Ngày phụ — làm đồng thời hai việc:** lời đọc đổi sang khoảng cách hoặc áp lực thời gian (*„drei Tage später“*, *„noch 48 Stunden“*, *„knapp zwei Monate nach der Wasserung“*) **và** màn hình gánh ngày chính xác bằng hệ thống thẻ 2 cấp (`card-rules.md` mục 7–8): Cấp 1 `HeroCard` (Cold Open / cao trào) hoặc Cấp 2 `infocard` mốc (`ngày · giờ · nơi`, ≤ 10 chữ, 3–6 s; tôn trọng trần 4 lớp chữ/phút, không chép lại ngày đã đọc thành lời). Ngày phụ không cần thiết thì bỏ hẳn.
+4. **Dẫn bằng hành động / cảm giác / hệ quả, không mở bằng *„Am <ngày>…“*:** tối đa 1 câu mở bằng ngày lịch trong cả tập ngoài vùng thời gian thực (`date_open_re`); câu thứ 2+ bị máy cảnh báo `[L0]` (vào `self_fix`). Biến thể máy không bắt (*„Es ist der 5. September 1977.“*, *„1969: …“*) do Neon chấm tay ở `L0-iv`.
+
+#### L1–L7 (tóm tắt luật viết bắt buộc)
+- **L1 (Nhịp câu):** câu cụt (≤ 5 chữ) đứng sau câu dài hơn (khuyến nghị ≥ 10 chữ). Ngoài cao trào/Cold Open không để ≥ 3 câu cụt liền nhau (`AI-06`; 2 câu liền = `AI-06s`, 0đ). Mở bằng liên từ ≤ 12% (`AI-06o`, −1 một lần/tập). Câu quá dài (> 22 chữ): ≤ 1/chương (`L1`, chỉ trừ ở nhãn Native "câu rườm rà"). TB 10–14 chữ và CV (~0,35) chỉ là số đo.
+- **L2 (Một đoạn, một con số chủ):** 1 số chủ gắn hệ quả cảm nhận được; ≤ 2 số/đoạn và ≤ 2 số/câu (không tính năm, giờ, ngày, mã tàu/động cơ, số thứ tự; cặp quy đổi đơn vị = 1 số). Miễn trừ: vùng thời gian thực, `[O-TON]`.
+- **L3 (Câu chốt, bộ ba, châm ngôn — ngân sách 1/chương):** tổng `AI-01`, `AI-02`, `AI-04` ≤ 1 câu/chương (câu đầu tiên = `info`, không trừ, không tự sửa; từ câu thứ 2 = `[L3]`). *Kein…×3* / *ohne…×3* ≤ 1/tập.
+- **L4 (Không tự hỏi tự đáp, không chỉ đường):** câu hỏi chỉ hợp lệ khi trả lời sau ≥ 30 s (≈ 65 từ) hoặc không trả lời thẳng; ngoài Cold Open ≤ 2 câu/chương (Nhịp 2 được miễn, nhưng câu kế không được trả lời ngay). Lời dặn meta (*Merk dir…*, *Schauen wir…*) ≤ 1/tập (lần 1 = `info`).
+- **L5 (Móc cuối chương luân phiên):** xoay vòng 3 kiểu: (a) hình ảnh cụ thể, (b) `[O-TON]`, (c) sự thật chưa giải thích. Không 2 chương liền kết bằng *Doch/Aber/Und/Dann* + điều sắp tới (`AI-08`); cấm khuôn đúc sẵn. *Noch heute…* là dữ kiện, không phải móc.
+- **L6 (Người có tên hành động, cái giá thay tính từ):** mỗi chương (≥ 80 từ) có ≥ 1 người có tên hoặc vai cụ thể hành động, quyết định hoặc chờ (`L6`, −2 Mục 3, một lần/chương). Mỗi đỉnh căng nói cái giá nếu hỏng. Cấm nhãn cảm xúc rỗng (`AI-10`, Mục 5) khi ±1 câu không có điều kiện/hạn chót.
+- **L7 (Bối cảnh đẩy chuyện; giải thích một lần):** góc DACH chỉ vào khi gắn mạch chính, cấm trong ~60 s (~130 từ) sau cao trào (trừ tập DACH-core: `status.yaml dach_core: true` hoặc máy tự nhận ≥ 50% chương). Cấm lối nói đi đường vòng (*übrigens, hat nichts zu tun*) và giải thích lại (`AI-11`).
+
+#### Danh mục chống dấu vân tay AI — DE (`AI-01`…`AI-15`, thước ARTE / Terra X / Simplicissimus)
+- `AI-01` (ngân sách L3): đối xứng (*nicht X, sondern Y* ≤ 14 từ; *Nicht X. Sondern Y.*; *Kein X. Nur Y.*; *Es geht nicht um X…*; cặp lặp chủ ngữ).
+- `AI-02` (ngân sách L3): *Kein×3*, *ohne×3* (≤ 1/tập); 3 câu liền mở cùng một từ (trừ mạo từ, đại từ).
+- `AI-03` (Mục 5 AI): từ sáo hạng A (*unscheinbar, schicksalhaft, unausweichlich, tiefgreifend, faszinierend, bemerkenswert, eindrucksvoll, Meilenstein, Paradebeispiel, letztlich, letzten Endes, mehr als nur, nichts weniger als, Geschichte schreiben, verändert alles, ein Zeugnis für, entpuppt sich als, verhängnisvoll, folgenschwer, Wendepunkt, bahnbrechend, beispiellos, gnadenlos, atemberaubend, im Kern*, `^Genau hier/dort/das liegt/beginnt/zeigt sich`); hạng B ≤ 1/gốc/tập (*entscheidend, Stille/still, unbemerkt, gewaltig, enorm, unheimlich, beeindruckend*; *genau in diesem Moment/Augenblick* ≤ 2/tập).
+- `AI-04` (ngân sách L3): châm ngôn/nhân hóa (*wird zur Falle*; *Der Weltraum verzeiht keine Fehler*, *Die Physik verhandelt nicht*; kết chương *Manchmal / Am Ende / Letztlich / Was bleibt…*).
+- `AI-05` (Mục 5 AI): tương phản giả (*Auf den ersten Blick, In Wahrheit, In Wirklichkeit, Doch der Schein trügt, So einfach ist es nicht, Klingt nach Routine. Ist es aber nicht.*).
+- `AI-06` (Mục 5 AI): nhịp điện tín (≥ 3 câu ≤ 5 từ ngoài cao trào/Cold Open); `AI-06o` (> 12% mở liên từ, −1 một lần/tập); `AI-06s` (2 câu cụt liền, 0đ).
+- `AI-07` (Mục 5 AI): tự hỏi tự đáp (*Warum…? Weil…*, *Was bedeutet das?*, *Und jetzt?*).
+- `AI-08` (Mục 2): móc cuối chương đúc khuôn (*mit dem kaum jemand gerechnet hat, das war erst der Anfang, ahnt noch niemand…*) hoặc 2 chương liền kết bằng liên từ + điều sắp tới.
+- `AI-09` (Mục 5 AI): lời dặn meta (lần 2+) & mở chương công thức (*Doch der Reihe nach, Um zu verstehen warum…, Spulen wir zurück, Unsere Geschichte beginnt, Alles beginnt mit…*).
+- `AI-10` (Mục 5 AI): nhãn cảm xúc rỗng (*heikel, dramatisch, ernsteste Krise, nervenaufreibend, beängstigend, erschreckend, verheerend, Anspannung, bange Minuten, Albtraum, atemlos, hält den Atem an, alles andere als leicht*) khi ±1 câu không có điều kiện/hạn chót.
+- `AI-11` (Mục 2): giải thích lại (*Genau so, Kurz gesagt, Mit anderen Worten, Zusammengefasst, Das heißt:*).
+- `AI-12` (Mục 5 AI): văn essay / chuỗi danh từ hóa (*Angesichts, Aufgrund, Vor dem Hintergrund, Getrieben von…*, `X-ung der Y-ung` với ≥ 3 danh từ trừu tượng ngoài danh từ kỹ thuật).
+- `AI-13` (Mục 5 AI): sáo không khí (*Die Uhr tickt, Wettlauf gegen die Zeit, Die Welt hält den Atem an, Die Zeit stand still, ohrenbetäubende Stille*).
+- `AI-14` (Mục 5 AI): phó từ đệm ≤ 1/gốc/tập (*buchstäblich, regelrecht, förmlich, geradezu, schlichtweg, absolut, wirklich, im wahrsten Sinne*).
+- `AI-15` (Mục 5 AI): dấu hai chấm / gạch kịch tính (*Das Ergebnis:, Das Problem dabei:, Der Haken:, Die Folge:, Was niemand weiß:, – und dann: Stille.*).
+
+#### Kỹ thuật viết thay (cho Opus)
+1. Động từ của người có tên, đặt cạnh một đồng hồ, thay cho tính từ.
+2. Tương phản bằng 2 hành động đặt cạnh nhau, không bằng 2 danh từ.
+3. Mỗi con số phải trả lời câu "rồi sao?".
+4. Kết chương bằng thứ quay được: màn hình, một câu `[O-TON]`, một vật.
+5. Không nói thành lời bài học.
+6. Nhịp đến từ độ dài câu khác nhau, không từ việc câu nào cũng ngắn.
+7. Không thêm mệnh đề phân từ / mệnh đề giải thích gắn đuôi để "giải thích ý nghĩa" sự kiện.
 
 ---
 

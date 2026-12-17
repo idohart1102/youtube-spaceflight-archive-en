@@ -13,7 +13,7 @@ Căn cứ: `docs/pipeline.md` mục 12, 18 & 19; `core/config.yaml` (`roles_v5`,
 - 3c+ `script.vi.md`: Neon Medium `gemini_run.py --role script-vi <mã>` tóm theo khung cố định (máy kiểm khung rồi mới ghi; lệch khung thì giữ ở `qa/`), không chặn. Opus không viết bản lược nữa.
 - 3d bảng phủ + hình mở + ý đồ hình: Opus Medium (gói `--session bang-phu`); ghi ý đồ 10-15 dòng mỗi chương ở `y_do.md` (mục `## chNN`), phiên kế hoạch cảnh (**Opus 5.5 Medium** từ E010+, mỗi phiên ≤ 35 lượt / 1–2 chương) đọc mục này. `coverage.py` báo nguồn tập trung.
 
-Luật: hiến pháp; sổ tay A (A.1-A.12); `promise.md`; `docs/review-brief.md` mục "Kịch bản".
+Luật: hiến pháp; sổ tay A (A.1-A.13); `promise.md`; `docs/review-brief.md` mục "Kịch bản".
 
 1. **Số liệu thô (Carbon Med)**: `gemini_run.py --role research <mã>`, rồi chép phần trả lời vào `raw.md`.
 2. **Brief (Opus)** `brief.md`:
@@ -37,7 +37,11 @@ Luật: hiến pháp; sổ tay A (A.1-A.12); `promise.md`; `docs/review-brief.md
    - **Nhịp 3 — Chữ ký nhớ kênh + Like & Comment (10–15 s cuối):** 1–2 câu kết mang dấu ấn thương hiệu giúp người xem **nhớ đến tên kênh** (lấy mẫu theo kênh tại `studio-profile.yaml cta_brand`) + mời bấm **Thích & Bình luận** nối lại câu hỏi Nhịp 2 (kèm Pinned Comment trong `goi-dang/sau-dang.md`, skill `qc-tap`). **Bỏ hẳn yêu cầu lời đọc cầu nối End Screen 8–10 s cũ** (thẻ End Screen tự hiện trên nền nhạc nhẹ cuối phim); **cấm tuyệt đối câu chào tạm biệt sáo rỗng** (*"Danke fürs Zuschauen"*, *"Bis zum nächsten Mal"*, *"Thanks for watching"*, *"See you next time"*…).
    - `script_check.py` (từ `cta_v6.from`): **LỖI chặn** khi nhắc đăng ký trong 0–30 s đầu, nhắc đăng ký > 1 lần, xin sub thô, dùng giọng hành chính `Amtsdeutsch` ở CTA, hoặc 10–15 s cuối có câu chào tạm biệt sáo rỗng; cảnh báo khi thiếu Nhịp 1/Nhịp 2/Nhịp 3 hoặc Nhịp 2 nhắc từ "comment/bình luận".
    - Lượt nghe mù "độ thật" giọng AI ở skill `giong` (sổ tay A.12 mục 2).
-5. **Máy kiểm**: `script_check.py <mã>` phải ĐẠT trước khi gửi người chấm. Từ E003 máy còn chặn: 6 phút đầu không có `[O-TON]` (sổ lỗi 43), kịch bản giống tập khác trong kho (chuỗi 5 chữ trùng trên 6% hoặc từ 3 câu dài trùng nguyên văn; luật 8).
+5. **Máy kiểm & Tự sửa 1 lượt Storytelling v1.5 (áp từ `storytelling_v15.from`: DE E013+, EN E002+; sổ tay A.13 / pipeline §6.3):**
+   - Chạy lần 1: `.venv/bin/python core/scripts/script_check.py <mã>`. Nếu `errs > 0` → sửa lỗi chặn theo luồng v1.4.0 (từ E003 máy chặn thiếu `[O-TON]` trong 6 phút đầu, kịch bản giống tập khác > 6% / ≥ 3 câu dài trùng, lỗi CTA v6.0).
+   - **Tự sửa 1 lượt (`self_fix`, CÙNG phiên Opus ≤ 35 lượt):** đọc mục `### Tự sửa 1 lượt (self_fix)` trong `qa/script_check.md`. Chỉ sửa đúng các câu được liệt kê (ngân sách ≤ 6 lượt; không viết lại đoạn khác; danh sách rỗng thì bỏ qua). **Cấm mở lượt tự sửa thứ 2.** (Với cảnh báo `L0` vượt trần > 5 mốc ngày lịch: chỉ giữ nếu là mốc bản lề đặc biệt quan trọng cần biết chính xác — ngoại lệ L0; ngược lại đổi sang khoảng cách tương đối + thẻ Cấp 2.)
+   - **Chạy lại `script_check.py <mã>` LẦN CUỐI, BẮT BUỘC** (`< 1 s`, không gọi model) để cập nhật `qa/script_check.md` và chốt `in_sha` mới ở `gate_log 'script-machine'` với `0 errs`. Nếu lượt tự sửa sinh `errs` mới thì hoàn nguyên đúng các câu đó theo `git diff` rồi chạy lại `script_check.py` (không viết câu mới). Cảnh báo còn lại chuyển thẳng cho Neon High.
+   - **Vòng sửa sau phiếu Neon (`sua-kich-ban`):** cũng kết thúc bằng **1 lần chạy `script_check.py <mã>` bắt buộc** để chốt `in_sha` mới; **không** thêm lượt tự sửa máy. Trước khi gọi `qc-script`, máy kiểm khớp `in_sha` mới nhất của `script-machine`.
 5b. **Bảng phủ tư liệu theo câu** (bước B4, bắt buộc từ E003 trước cổng kịch bản; luồng v3, `coverage.py`):
    - Trước đó: `facts.md` có khối `## Thực thể` (tên như trong kịch bản Đức | loại); `hook.yaml` 8-12 ứng viên hình mở → `gpt_review.py hook <mã>` (chạy nền khi viết tiếp).
    - `coverage.py <mã> --init` tạo `coverage.md`; Opus điền mỗi đoạn: mốc tư liệu (`F05 7:15-7:45; I02`), loại `đúng` / `đứng thay` / `minh họa` / `thiếu`. Máy kiểm theo câu: câu nêu nơi/người/sự việc cụ thể có tên riêng thì không dùng hình đứng thay (dùng `minh họa` hoặc viết lại câu); sàn tư liệu dự kiến 75% cả tập và 6 phút đầu; sa bàn/minh họa có chiều sâu trước 2:00; đoạn đầu gán hình mở trong hạng đầu của `qa/hook_rank.json`.

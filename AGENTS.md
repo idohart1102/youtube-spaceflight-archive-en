@@ -9,6 +9,7 @@
   1. **Độc lập EN**: quét sóng đề tài hợp thị trường Mỹ từ đầu, đóng góp mô hình 3D mới vào Kho Chung (`Youtube/00_Space_Studio_Shared/asset_library/`).
   2. **Nhân bản DE → EN**: nạp gói Handoff Pack read-only từ tập Đức (`core/scripts/adaptation/handoff_pack_export.py` → `import_pack.py` → `edl_auto_remap.py`), viết lại kịch bản chuẩn Mỹ giữ neo `[BEAT_XX]`, lấy nguyên văn `transcript_orig` tiếng Anh NASA.
 - **Hồ sơ kênh**: mọi tham số đặc thù (ngôn ngữ, giọng, từ điển phát âm, validator kịch bản/metadata, sổ theo dõi, bộ nhận diện `profile/brand/`) khai tại `studio-profile.yaml` và `profile/`. Cấm sửa tay file trong `core/` — mọi thay đổi lõi sửa ở `space-studio-core` rồi chạy `core_sync.py`.
+- **Trạng thái lõi (2026-12-17):** `space-studio-core v1.5.0` — bật **Cinema Storytelling & Anti-AI Fingerprint Standard v1.5** từ **`storytelling_v15.from: E002`** (tập `E001` giữ chuẩn cũ theo luật cứng 16/17): L0–L7 + `AI-01…AI-15` (0 `errs` mới, tự sửa 1 lượt `self_fix` + chạy lại `script_check.py`, Mục 5 giữ 14 Native + 6 TTS với nhãn `ai-fingerprint` trần 6 Phương án C), kèm **ngoại lệ L0 > 5 mốc ngày lịch** (nhóm ngắn 12–18p: > 4) cho mốc bản lề đặc biệt quan trọng cần biết chính xác (`docs/script-blueprint-en.md` §5, `docs/review-brief.md`, `docs/decisions.md`, `research/storytelling-v15-calib.md`).
 
 ## Luật cứng
 1. **Bốn chốt bảo vệ kênh Đức (Ưu tiên số 1 tuyệt đối)**:
