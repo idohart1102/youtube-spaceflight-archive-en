@@ -709,7 +709,7 @@ def assert_gate_allowed(ep: Path, gate: str) -> tuple[int, int | None]:
 
 
 def gate_log(ep: Path, gate: str, verdict: str, by: str, out: Path | None = None, score=None, note: str = '', rnd=None,
-             in_sha: str | None = None, fallback: bool = False):
+             in_sha: str | None = None, fallback: bool = False, escalation: str = ''):
     """Ghi một lượt chấm. in_sha = mã băm của ĐÚNG bản được chấm (sigs.py); đổi bản sau đó thì ĐẠT mất hiệu lực."""
     q = ep / 'qa'
     q.mkdir(parents=True, exist_ok=True)
@@ -721,6 +721,8 @@ def gate_log(ep: Path, gate: str, verdict: str, by: str, out: Path | None = None
                'in_sha': in_sha, 'note': note}
         if fallback:
             rec['fallback'] = True
+        if escalation:
+            rec['escalation'] = escalation
         with (q / 'gates.jsonl').open('a', encoding='utf-8') as f:
             f.write(json.dumps(rec, ensure_ascii=False) + '\n')
     gkey = gate.split(':')[0]
@@ -777,22 +779,41 @@ def allowed_by(gate: str):
     m = CFG['models']
     g = gate.split(':')[0]
     gpt = list(dict.fromkeys([m['gpt_review'], 'gpt-6.2-sol', 'cx/gpt-6.2-sol']))
+    groles = (CFG.get('roles_v5') or {}).get('gemini_roles') or {}
+
+    def _gm(role: str, default_key: str) -> str:
+        k = groles.get(role, default_key)
+        return m.get(k, k)
+
+    # v1.6.0: đọc động từ roles_v5.gemini_roles; chapter hỗ trợ escalation 2 tầng (gemini_med + gemini_high);
+    # lexicon & vs-reference dùng gemini_med (v1.6.0) + tương thích bản ghi lịch sử gemini_high;
+    # script / voice / final giữ gemini_high.
     return {
         'script-machine': ['script_check.py'], 'voice-machine': ['voice.py'], 'plan-lint': ['plan_lint.py'], 'prep-assets': ['prep_assets.py'],
         'audio-master': ['mix_audio.py'], 'frame-check': ['frame_check.py'], 'render-check': ['render.py'], 'meta': ['meta_check.py'],
-        'script': [m['gemini_high']], 'voice': [m['gemini_high']], 'chapter': [m['gemini_high']], 'final': [m['gemini_high']],
-        'facts': [m['gemini_med'], m['carbon']], 'promise': [m['gemini_med'], m['carbon']], 'package': [m['gemini_med'], m['carbon']],
-        'thumbnail': [m['carbon']], 'asset': gpt, 'thumbnail-gpt': gpt,
+        'script': [_gm('qc-script', 'gemini_high')],
+        'voice': [_gm('qc-voice', 'gemini_high')],
+        'chapter': list(dict.fromkeys([_gm('qc-chapter', 'gemini_med'), m['gemini_high']])),
+        'final': [_gm('qc-final', 'gemini_high')],
+        'facts': list(dict.fromkeys([_gm('fact-check', 'gemini_med'), m['carbon']])),
+        'promise': list(dict.fromkeys([_gm('qc-promise', 'gemini_med'), m['carbon']])),
+        'package': list(dict.fromkeys([_gm('qc-package', 'gemini_med'), m['carbon']])),
+        'thumbnail': [_gm('qc-thumbnail', 'carbon')],
+        'asset': gpt, 'thumbnail-gpt': gpt,
         'thumbnail-vidiq': ['vidIQ (Sonnet)', 'vidIQ (Neon Medium)', 'agy mcp', m['gemini_med']],
-        'vs-reference': [m['gemini_high']], 'lexicon': [m['gemini_high']], 'coverage': gpt, 'coverage-machine': ['coverage.py'],
+        'vs-reference': list(dict.fromkeys([_gm('vs-reference', 'gemini_med'), m['gemini_high']])),
+        'lexicon': list(dict.fromkeys([_gm('qc-lexicon', 'gemini_med'), m['gemini_high']])),
+        'coverage': gpt, 'coverage-machine': ['coverage.py'],
     }.get(g, [])
 
 
 def _record_valid(ep: Path, g: dict) -> str:
     """'' nếu bản ghi hợp lệ; ngược lại lý do."""
     ok_by = list(allowed_by(g['gate']))
-    if g.get('fallback') and g.get('by') in ((CFG.get('v52') or {}).get('fallback_review') or []):
-        ok_by.append(g['by'])
+    if g.get('fallback'):
+        fb_allowed = set((CFG.get('v52') or {}).get('fallback_review') or []) | {CFG['models']['gemini_med'], CFG['models']['gemini_high']}
+        if g.get('by') in fb_allowed:
+            ok_by.append(g['by'])
     if ok_by and g['by'] not in ok_by:
         return f"người ghi '{g['by']}' không phải người chấm của cổng"
     if g.get('out'):

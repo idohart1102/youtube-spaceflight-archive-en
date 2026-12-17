@@ -44,15 +44,28 @@ def step_cfg(step: str) -> dict:
     return steps[step]
 
 
+def authors(step: str) -> list[str]:
+    """Tác giả nội dung của bước (nếu tách bạch khỏi runner cơ học, vd bước dung: Opus 5.5 Medium)."""
+    return list(step_cfg(step).get('authors') or [])
+
+
+def mechanical_runner_ok(step: str) -> list[str]:
+    """Model được phép chạy lệnh máy cơ học (render.py, frame_check.py...) dù trùng model người chấm phiên cách ly agy,
+    chỉ hợp lệ khi bước khai rõ authors khác model (Điều 8 v1.6.0: tác giả nội dung không tự chấm)."""
+    return list(step_cfg(step).get('mechanical_runner_ok') or [])
+
+
 def graders(step: str) -> list[str]:
     return list(step_cfg(step).get('graders') or [])
 
 
 def chain(step: str) -> list[str]:
-    """Chuỗi người chạy máy của bước: chuỗi chung (hoặc chuỗi riêng như thumbnail) trừ người chấm của bước và trừ Neon High/Opus."""
+    """Chuỗi người chạy máy của bước: chuỗi chung (hoặc chuỗi riêng như thumbnail) trừ người chấm của bước
+    (trừ model được khai mechanical_runner_ok khi tác giả nội dung là model khác) và trừ Neon High/Opus."""
     mr = R.get('machine_runner') or {}
     base = mr.get(step_cfg(step).get('chain') or 'chain') or []
-    bad = set(graders(step)) | NEVER_RUN
+    mech_ok = set(mechanical_runner_ok(step))
+    bad = (set(graders(step)) - mech_ok) | NEVER_RUN
     return [m for m in base if m not in bad]
 
 
@@ -89,7 +102,7 @@ def orchestrator(step: str | None = None, vidiq: bool = False, gemini_down: bool
         why = 'đơn bước ngắn cần vidIQ (vidIQ chỉ nối vào Claude; không mở phiên dài điều phối cả tập)'
     elif gemini_down:
         why = 'đơn bước ngắn do Gemini hết hạn mức hoặc hỏng 2 lần cùng việc'
-    elif step and d.get('model') in graders(step):
+    elif step and d.get('model') in (set(graders(step)) - set(mechanical_runner_ok(step))):
         why = f'đơn bước ngắn vì {d.get("model")} là người chấm của bước {step}'
     pick = fb if why else d
     return {'model': pick.get('model'), 'effort': pick.get('effort', 'medium'),
@@ -116,12 +129,12 @@ def gpt(ep: Path | None = None) -> tuple[str, str]:
 
 
 def fallback_review_chain(ep: Path | None = None) -> list[str]:
-    """F2 v5.2 (Sếp duyệt 2026-12-09): chuỗi dự phòng cho vai soi hình/kiểm chéo (cx/gpt-6.2-sol → gemini-4-neon-high).
+    """F2 v5.2 (v1.6.0 hạ xuống gemini-4-neon-medium): chuỗi dự phòng cho vai soi hình/kiểm chéo (cx/gpt-6.2-sol → gemini-4-neon-medium).
     Áp từ v52.from (E008); tập trước E008 giữ nguyên 1 model chính (không tự chuyển)."""
     primary = gpt(ep)[0]
     if ep is not None and not rz.v52(ep):
         return [primary]
-    raw = list((rz.CFG.get('v52') or {}).get('fallback_review') or [primary, M['gemini_high']])
+    raw = list((rz.CFG.get('v52') or {}).get('fallback_review') or [primary, M['gemini_med']])
     return raw if raw else [primary]
 
 
@@ -165,9 +178,20 @@ def check() -> list[str]:
     steps = R.get('steps') or {}
     for st in steps:
         c = chain(st)
+        mech_ok = set(mechanical_runner_ok(st))
+        auth = set(authors(st))
+        gr = set(graders(st))
         if not c:
             P.append(f'bước {st}: không còn người chạy máy khác người chấm')
-        if set(c) & set(graders(st)):
+        if mech_ok & NEVER_RUN:
+            P.append(f'bước {st}: mechanical_runner_ok chứa {mech_ok & NEVER_RUN} (Neon High chỉ chấm, Opus chỉ quyết nội dung)')
+        if mech_ok and not auth:
+            P.append(f'bước {st}: khai mechanical_runner_ok nhưng thiếu authors (tác giả nội dung) để giữ sạch Điều 8')
+        if auth & gr:
+            P.append(f'bước {st}: tác giả nội dung trùng người chấm ({auth & gr}, vi phạm Điều 8)')
+        if mech_ok & auth:
+            P.append(f'bước {st}: mechanical_runner_ok trùng tác giả nội dung ({mech_ok & auth}, vi phạm Điều 8)')
+        if set(c) & (gr - mech_ok):
             P.append(f'bước {st}: người chạy máy trùng người chấm')
     for k in ('chain', 'thumbnail_chain'):
         bad = set((R.get('machine_runner') or {}).get(k) or []) & NEVER_RUN

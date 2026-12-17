@@ -45,8 +45,8 @@ import roles  # noqa: E402
 # (1) roles
 check('1a roles_v5 không có vấn đề cấu hình', not roles.check(), '; '.join(roles.check()))
 steps = list(rz.CFG['roles_v5']['steps'])
-bad = [s for s in steps if set(roles.chain(s)) & (set(roles.graders(s)) | {M['gemini_high'], M['claude_opus']})]
-check('1b mọi bước: người chạy máy khác người chấm, không Neon High/Opus', not bad, str(bad))
+bad = [s for s in steps if set(roles.chain(s)) & ((set(roles.graders(s)) - set(roles.mechanical_runner_ok(s))) | {M['gemini_high'], M['claude_opus']})]
+check('1b mọi bước: người chạy máy khác người chấm (trừ mechanical_runner_ok có authors riêng), không Neon High/Opus', not bad, str(bad))
 check('1c bước dựng (GPT soi) bỏ Codex: Neon Medium → Sonnet', roles.chain('dung') == [M['gemini_med'], M['claude_sonnet']], str(roles.chain('dung')))
 check('1d thumbnail: Neon Low → Sonnet', roles.chain('thumbnail') == [M['gemini_low'], M['claude_sonnet']])
 check('1e lui một bậc ở bước giọng ra Codex Medium', roles.runner('giong', 1)['model'] == M['gpt_review'] and roles.runner('giong', 1)['effort'] == 'medium')
@@ -57,8 +57,10 @@ check('1h điều phối Sonnet khi cần vidIQ / Gemini hỏng / Neon Medium ch
                                                       roles.orchestrator('brief'))))
 e5, e6 = Path('E005_x'), Path('E006_x')
 check('1i áp từ E006; E005 giữ cách cũ', not roles.applies(e5) and roles.applies(e6))
-check('1j tập cũ giữ model bảng cũ, tập v5 đọc config', roles.gemini_model('script-vi', e5, 'cu') == 'cu'
-      and roles.gemini_model('qc-chapter', e6, 'cu') == M['gemini_high'])
+check('1j tập cũ giữ model bảng cũ, tập v5 đọc config (v1.6.0: qc-chapter=med, qc-script=high)',
+      roles.gemini_model('script-vi', e5, 'cu') == 'cu'
+      and roles.gemini_model('qc-chapter', e6, 'cu') == M['gemini_med']
+      and roles.gemini_model('qc-script', e6, 'cu') == M['gemini_high'])
 check('1k ảnh AI v5 = 9router gpt-image-2.6 sunburst; GPT soi Medium', roles.image_model(e6) == 'cx/gpt-image-2.6-sunburst'
       and roles.gpt(e6) == (M['gpt_review'], 'medium'))
 check('1l v5.3: toàn bộ 11 vai sáng tạo Opus 5.5 cố định mức medium, không còn Opus high',

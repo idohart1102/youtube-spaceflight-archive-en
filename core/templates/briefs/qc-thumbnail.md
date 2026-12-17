@@ -1,4 +1,4 @@
-# Vai qc-thumbnail (Carbon Med / Neon High thẩm mỹ, tối đa 3 vòng) cho tập {CODE}
+# Vai qc-thumbnail (gemini-4-carbon-medium, tối đa 3 vòng) cho tập {CODE}
 Trong thư mục chạy có: các file thumbnail cần chấm (và `*-check.jpg` nếu có: bản thu nhỏ 168×94 và trắng đen) **CÙNG ẢNH MẪU CHUẨN `GOLDEN_REF_*`** từ `core/assets/thumb-golden-refs/` (gồm **1 mẫu DNA kênh** + **mẫu đúng khuôn `T1–T5`** nếu có).
 Mở và xem trực tiếp từng phương án đặt cạnh ảnh mẫu chuẩn. Chấm theo `docs/title-thumbnail-rules.md` (**Space Studio Thumbnail Standard v2.1** — DNA 6 điểm + Bộ 5 khuôn `T1–T5` + `thumb_brand` riêng theo kênh) và `promise.md`.
 

@@ -72,8 +72,8 @@ v52_cfg = rz.CFG.get('v52') or {}
 check('0a config v52.from = 8', v52_cfg.get('from') == 8, str(v52_cfg))
 check('0b config stand_in_max_ratio_ch = 0.15', v52_cfg.get('stand_in_max_ratio_ch') == 0.15)
 check('0c config asset_retry_max = 2', v52_cfg.get('asset_retry_max') == 2)
-check('0d config fallback_review có cx/gpt-6.2-sol → gemini-4-neon-high',
-      v52_cfg.get('fallback_review') == ['cx/gpt-6.2-sol', 'gemini-4-neon-high'], str(v52_cfg.get('fallback_review')))
+check('0d config fallback_review có cx/gpt-6.2-sol → gemini-4-neon-medium (v1.6.0)',
+      v52_cfg.get('fallback_review') == ['cx/gpt-6.2-sol', 'gemini-4-neon-medium'], str(v52_cfg.get('fallback_review')))
 check('0e config caps.voice = 3', rz.CFG['caps'].get('voice') == 3)
 check('0f rz.v52: E007 False, E008 True', not rz.v52(Path('E007_a')) and rz.v52(Path('E008_a')))
 
@@ -97,11 +97,11 @@ check('F1d E008 sau 4b: --kind chan luôn được phép', not raises_exit(lambd
 a_e7 = argparse.Namespace(episode=str(ep7_f1), kind='sep', reason='MrBeast quyết 2026-12-09: Sếp ghi rõ áp cho E007 luật cũ')
 check('F1e E007 sau 4b không bị chặn bởi F1 (F1 áp từ E008)', not raises_exit(lambda: status.cmd_upgrade_core(a_e7)))
 
-# ---------- F2: tự động dự phòng cx/gpt-6.2-sol → gemini-4-neon-high ----------
+# ---------- F2: tự động dự phòng cx/gpt-6.2-sol → gemini-4-neon-medium (v1.6.0) ----------
 ep8_f2 = make_ep('E008', 'f2')
 ep7_f2 = make_ep('E007', 'f2')
-check('F2a roles.fallback_review_model: E007 None, E008 gemini-4-neon-high',
-      roles.fallback_review_model(ep7_f2) is None and roles.fallback_review_model(ep8_f2) == 'gemini-4-neon-high')
+check('F2a roles.fallback_review_model: E007 None, E008 gemini-4-neon-medium',
+      roles.fallback_review_model(ep7_f2) is None and roles.fallback_review_model(ep8_f2) == 'gemini-4-neon-medium')
 orig_codex = gpt_review.codex
 orig_fb = gpt_review.call_neon_fallback
 try:
@@ -114,14 +114,14 @@ try:
     gpt_review.codex = _fail_codex
     gpt_review.call_neon_fallback = _ok_fb
     res, used_m, used_fb = gpt_review.call_with_fallback('test', [], gpt_review.SCHEMA_SHEET, ep=ep8_f2, mode='sheet')
-    check('F2b E008 tự chuyển dự phòng sang gemini-4-neon-high',
-          used_fb is True and used_m == 'gemini-4-neon-high' and res['scenes'][0]['verdict'] == 'ĐẠT')
+    check('F2b E008 tự chuyển dự phòng sang gemini-4-neon-medium',
+          used_fb is True and used_m == 'gemini-4-neon-medium' and res['scenes'][0]['verdict'] == 'ĐẠT')
     log_txt = (ep8_f2 / 'log.md').read_text(encoding='utf-8')
-    check('F2c ghi dòng dự phòng vào log.md', 'F2 dự phòng' in log_txt and 'gemini-4-neon-high' in log_txt)
-    # Kiểm gate_log ghi fallback: true và _record_valid / gate_ok chấp nhận
+    check('F2c ghi dòng dự phòng vào log.md', 'F2 dự phòng' in log_txt and 'gemini-4-neon-medium' in log_txt)
+    # Kiểm gate_log ghi fallback: true và _record_valid / gate_ok chấp nhận (cả med mới lẫn high lịch sử)
     out_f = ep8_f2 / 'qa' / 'coverage_review.md'
     out_f.write_text('# fallback review\n', encoding='utf-8')
-    rec = rz.gate_log(ep8_f2, 'coverage', 'ĐẠT', 'gemini-4-neon-high', out_f, note='fallback test', in_sha='abc123', fallback=True)
+    rec = rz.gate_log(ep8_f2, 'coverage', 'ĐẠT', 'gemini-4-neon-medium', out_f, note='fallback test', in_sha='abc123', fallback=True)
     check('F2d gates.jsonl có fallback: true', rec.get('fallback') is True and rz.gates(ep8_f2)[-1].get('fallback') is True)
     check('F2e _record_valid và gate_ok chấp nhận bản ghi fallback',
           rz._record_valid(ep8_f2, rz.gates(ep8_f2)[-1]) == '' and rz.gate_ok(ep8_f2, 'coverage', 'abc123'),

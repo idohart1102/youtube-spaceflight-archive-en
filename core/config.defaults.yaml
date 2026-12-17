@@ -397,7 +397,10 @@ roles_v5:        # phân vai model v5 (Sếp chốt 2026-12-07; research/model-r
     script_vi: {graders: []}                                     # 3c+ tài liệu cho Sếp, không chấm
     kich_ban: {graders: [gemini-4-neon-high, cx/gpt-6.2-sol]}    # 3c-3d máy quanh kịch bản (lint, bảng phủ, gửi chấm); Opus viết
     giong: {graders: [gemini-4-neon-high]}                       # 4a
-    dung: {graders: [cx/gpt-6.2-sol, gemini-4-neon-high]}        # 4b-4e: bỏ GPT (9router) vì GPT soi
+    dung:
+      authors: [claude-opus-5-5]
+      graders: [cx/gpt-6.2-sol, gemini-4-neon-medium, gemini-4-neon-high]
+      mechanical_runner_ok: [gemini-4-neon-medium]   # v1.6.0: tác giả nội dung là Opus 5.5 Medium; runner chỉ chạy lệnh máy cơ học (render.py, frame_check.py), người chấm chạy phiên cách ly agy riêng
     tao_anh: {graders: [cx/gpt-6.2-sol]}                         # 9router: người gọi không là GPT soi
     thumbnail: {graders: [gemini-4-carbon-medium, cx/gpt-6.2-sol, gemini-4-neon-medium], chain: thumbnail_chain}
     metadata: {graders: [gemini-4-neon-medium]}                  # qc-package
@@ -412,13 +415,13 @@ roles_v5:        # phân vai model v5 (Sếp chốt 2026-12-07; research/model-r
     qc-promise: gemini_med
     qc-script: gemini_high
     qc-voice: gemini_high
-    qc-lexicon: gemini_high
+    qc-lexicon: gemini_med             # v1.6.0 (Sếp chốt 2026-12-17): hạ từ gemini_high xuống gemini_med (qc-voice High vẫn nghe lại toàn bài)
     builder-p2: gemini_med
-    qc-chapter: gemini_high
+    qc-chapter: gemini_med             # v1.6.0 (Sếp chốt 2026-12-17): mặc định gemini_med, tự động escalate lên gemini_high theo chapter_high_escalation
     qc-thumbnail: carbon
     qc-package: gemini_med
     qc-final: gemini_high
-    vs-reference: gemini_high
+    vs-reference: gemini_med           # v1.6.0 (Sếp chốt 2026-12-17): hạ từ gemini_high xuống gemini_med (báo cáo tham khảo, không chặn giao kho)
     analyst: gemini_med
     script-vi: gemini_med              # tóm script.vi.md theo khung cố định (core/templates/briefs/script-vi.md), không chặn
     ban-dich: gemini_low               # v5.4 (Sếp chốt 2026-12-13, từ E011+): dịch goi-dang/ban-dich-vi.md (lưu Drive cho Sếp đọc, không vào video) bằng Gemini 4 Neon Low ("Neon Light")
@@ -486,9 +489,15 @@ v52:           # tối ưu tốc độ + QC v5.2 Final (Sếp duyệt F1-F10, 20
   from: 8
   stand_in_max_ratio_ch: 0.15   # F3: cảnh báo khi stand_in > 15% thời lượng một chương
   asset_retry_max: 2            # F6: trần lượt tạo/sửa cho mỗi asset AI; vượt trần đổi phương án theo B.5
-  fallback_review:              # F2: chuỗi dự phòng cho soi hình/kiểm chéo khi cx/gpt-6.2-sol (9router) lỗi 2 lần liên tiếp (ngoại lệ đứng sẵn Điều 8)
+  fallback_review:              # F2: chuỗi dự phòng cho soi hình/kiểm chéo khi cx/gpt-6.2-sol (9router) lỗi 2 lần liên tiếp (ngoại lệ đứng sẵn Điều 8; v1.6.0 hạ xuống gemini-4-neon-medium)
     - cx/gpt-6.2-sol
-    - gemini-4-neon-high
+    - gemini-4-neon-medium
+
+chapter_high_escalation:        # v1.6.0 (Sếp chốt 2026-12-17): qc-chapter mặc định gemini_med, tự nâng gemini_high khi thỏa >= 1 điều kiện
+  enabled: true
+  on_final_round: true          # (a) lượt cuối 3/3 (--full) sau 2 lượt trượt
+  borderline_score: [80, 86]    # (b) điểm Medium nằm trong [80, 86] và 0 lỗi nặng → gọi xác nhận High ngay (không tính vượt trần vòng)
+  on_f2_fallback: true          # (c) chương có cờ dự phòng F2 (fallback: true từ gpt_review.py)
 
 v53:           # luật phân vai & tốc độ cố định v5.3 (Sếp duyệt 2026-12-11, áp từ E010+; không đụng E009 đang chạy). Mục tiêu 6-8 giờ/tập, Claude ~$55-$70/tập.
   from: 10

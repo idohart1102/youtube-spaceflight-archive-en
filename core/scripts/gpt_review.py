@@ -205,10 +205,10 @@ def codex(prompt, images, schema, effort=None, tries=2):
 
 
 def call_neon_fallback(prompt, images=(), schema=None, model=None):
-    """F2 v5.2 (Sếp duyệt 2026-12-09): gọi Gemini 4 Neon High (qua agy) làm dự phòng khi cx/gpt-6.2-sol lỗi 2 lần liên tiếp."""
+    """F2 v5.2 (v1.6.0 hạ xuống Gemini 4 Neon Medium): gọi Gemini 4 Neon Medium (qua agy) làm dự phòng khi cx/gpt-6.2-sol lỗi 2 lần liên tiếp."""
     import shutil  # noqa: PLC0415
     import gemini_run  # noqa: PLC0415
-    fb_model = model or rz.CFG['models']['gemini_high']
+    fb_model = model or rz.CFG['models']['gemini_med']
     with tempfile.TemporaryDirectory(prefix='rz-fb-') as td:
         tdp = Path(td)
         img_names = []
@@ -239,8 +239,8 @@ def call_neon_fallback(prompt, images=(), schema=None, model=None):
 
 
 def call_with_fallback(prompt, images=(), schema=None, effort=None, tries=2, ep=None, mode=''):
-    """F2 v5.2: thử cx/gpt-6.2-sol (2 lần qua codex); nếu lỗi 2 lần liên tiếp và tập áp v5.2 (E008+) thì tự chuyển sang
-    gemini-4-neon-high (ngoại lệ đứng sẵn Điều 8), ghi log.md. Trả (kết quả, model_dùng, fallback_bool)."""
+    """F2 v5.2 (v1.6.0): thử cx/gpt-6.2-sol (2 lần qua codex); nếu lỗi 2 lần liên tiếp và tập áp v5.2 (E008+) thì tự chuyển sang
+    gemini-4-neon-medium (ngoại lệ đứng sẵn Điều 8), ghi log.md. Trả (kết quả, model_dùng, fallback_bool)."""
     try:
         if effort is None and tries == 2:
             res = codex(prompt, images, schema)

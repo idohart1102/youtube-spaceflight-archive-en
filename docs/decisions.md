@@ -11,3 +11,11 @@
   - Mục 5 giữ nguyên **14đ Native + 6đ TTS** (100% Native American English), thêm nhãn `ai-fingerprint` trần 6 nằm trong 14đ Native (Phương án C); từ Ad-Safety 3.1 do Ad-Safety quyết.
   - Luồng tự sửa 1 lượt (`self_fix` ≤ 6 lượt trong cùng phiên Opus ≤ 35 lượt) + bắt buộc chạy lại `script_check.py` chốt `in_sha`.
 - **Phạm vi áp dụng (Luật cứng 16/17):** EN từ **`E002+`** (`profile/config.yaml storytelling_v15.from: E002`; tập `E001` giữ chuẩn cũ). Rollback tức thì bằng `storytelling_v15.enabled: false`.
+
+### 2026-12-17 — Tối ưu mức Reasoning/Effort `High` (Phương án 1, `space-studio-core v1.6.0`)
+- **Người duyệt:** Sếp chốt trực tiếp Phương án 1 (đồng bộ từ `space-studio-core v1.6.0` sang cả DE & EN).
+- **Nội dung:**
+  1. **Phân tầng lại Gemini 4 Neon:** giữ `gemini-4-neon-high` cho đúng 3 cổng (`qc-final`, `qc-script`, `qc-voice`); hạ xuống `gemini-4-neon-medium` cho 4 hạng mục (`qc-chapter` mặc định Medium + escalation có điều kiện, `vs-reference`, `qc-lexicon`, `v52.fallback_review`).
+  2. **Escalation có điều kiện cho `qc-chapter` (`chapter_high_escalation`):** tự động nâng `gemini-4-neon-high` khi (a) lượt cuối `3/3` (`--full`) sau 2 lượt trượt, (b) điểm Medium trong `[80, 86]` với `0 lỗi nặng` (xác nhận High ngay, không tính vượt trần `<= 3` vòng), hoặc (c) chương có cờ dự phòng F2 từ `gpt_review.py`.
+  3. **Vá 4 lỗi kiến trúc & bất nhất:** `roles.py` tách `authors` (`claude-opus-5-5`) vs `mechanical_runner_ok` (`gemini-4-neon-medium`) vs `graders` bước `dung` (giữ `roles.py runner dung` = `gemini-4-neon-medium`); `rz.py allowed_by()` đọc động từ `roles_v5.gemini_roles` + tương thích lịch sử; `core/templates/briefs/qc-thumbnail.md` khớp `gemini-4-carbon-medium`; `gemini_run.py` đọc động tên kênh & ngôn ngữ từ `studio-profile.yaml` (`Spaceflight Archive` / tiếng Anh, bỏ hardcode `"Raumzeugen"`).
+- **Kiểm soát rủi ro:** theo dõi tỷ lệ `qc-final` ĐẠT ngay vòng 1 trên 3 tập đầu áp dụng (mục tiêu ≥ 80%, điểm ≥ 88).
