@@ -19,3 +19,13 @@
   2. **Escalation có điều kiện cho `qc-chapter` (`chapter_high_escalation`):** tự động nâng `gemini-4-neon-high` khi (a) lượt cuối `3/3` (`--full`) sau 2 lượt trượt, (b) điểm Medium trong `[80, 86]` với `0 lỗi nặng` (xác nhận High ngay, không tính vượt trần `<= 3` vòng), hoặc (c) chương có cờ dự phòng F2 từ `gpt_review.py`.
   3. **Vá 4 lỗi kiến trúc & bất nhất:** `roles.py` tách `authors` (`claude-opus-5-5`) vs `mechanical_runner_ok` (`gemini-4-neon-medium`) vs `graders` bước `dung` (giữ `roles.py runner dung` = `gemini-4-neon-medium`); `rz.py allowed_by()` đọc động từ `roles_v5.gemini_roles` + tương thích lịch sử; `core/templates/briefs/qc-thumbnail.md` khớp `gemini-4-carbon-medium`; `gemini_run.py` đọc động tên kênh & ngôn ngữ từ `studio-profile.yaml` (`Spaceflight Archive` / tiếng Anh, bỏ hardcode `"Raumzeugen"`).
 - **Kiểm soát rủi ro:** theo dõi tỷ lệ `qc-final` ĐẠT ngay vòng 1 trên 3 tập đầu áp dụng (mục tiêu ≥ 80%, điểm ≥ 88).
+
+### 2026-12-17 — Cấm nhắc tên kênh chính xác trong kịch bản (`space-studio-core v1.6.1`)
+- **Người duyệt:** Sếp chốt trực tiếp (2026-12-17, đồng bộ cả DE & EN từ `space-studio-core v1.6.1`).
+- **Nội dung:**
+  - **TUYỆT ĐỐI KHÔNG nhắc chính xác tên kênh vào trong lời đọc kịch bản** (cấm *Spaceflight Archive* hoặc bất kỳ alias nào khai trong `studio-profile.yaml` `forbidden_channel_names`).
+  - Khi cần nhắc đến kênh (ở CTA Nhịp 1, Nhịp 3 hoặc bất kỳ chỗ nào trong lời đọc), **chỉ nói chung chung là kênh** (*this channel*, *the channel*).
+  - `script_check.py`: gỡ yêu cầu cũ bắt buộc có tên kênh trong 25 s cuối (`close_tail`), thêm chốt chặn cứng (`errs`) theo word-boundary (không phân biệt hoa thường) cho mọi tên/alias trong `rz.forbidden_channel_names()` xuất hiện trong lời đọc (không tính comment/metadata).
+  - `storytelling_v15.py`: cập nhật miễn trừ `brand` ở 25 s cuối (`close_n`) nhận diện bằng tín hiệu CTA kết (Like/Comment/kênh chung chung hoặc `cta_brand.signature` mới không chứa tên kênh).
+  - `studio-profile.yaml`: cập nhật `cta_brand.signature` bỏ hẳn tên kênh (*"Every mission leaves a paper trail. On this channel, we read it so the people in it aren't forgotten."*) và khai rõ `forbidden_channel_names: ["Spaceflight Archive"]`.
+- **Phạm vi áp dụng:** từ `E001+` (`cta_v6.from: 1`); không đụng `episodes/` lịch sử.

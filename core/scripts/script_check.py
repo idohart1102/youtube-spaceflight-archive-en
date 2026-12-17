@@ -10,7 +10,8 @@ cảnh báo khi chưa có câu mời đăng ký, câu mời dài hơn 3-5 s, ch�
 Bộ luật CTA 3 Nhịp Chuẩn Mới — CTA Standard v6.0 (Sếp duyệt 2026-12-16, từ config cta_v6.from: DE E013+, EN E001+):
 - Nhịp 1 (cuối Hook ~0:35-0:60, 1-2 câu ≤ 10 s): duy nhất 1 lần nhắc đăng ký; LỖI nếu nhắc trong 0-30 s đầu, nhắc lần 2, hoặc xin sub thô.
 - Nhịp 2 (nút thắt ~70-85%): 1 câu hỏi suy ngẫm trực diện, KHÔNG nhắc từ "comment/bình luận".
-- Nhịp 3 (10-15 s cuối): chữ ký nhớ tên kênh (`studio-profile.yaml cta_brand`) + mời Like & Comment nối Nhịp 2; bỏ cầu nối End Screen cũ; LỖI nếu có câu chào tạm biệt sáo rỗng.
+- Nhịp 3 (10-15 s cuối): dấu ấn/nhắc nhớ kênh chung chung (`diesen Kanal` / `hier auf dem Kanal` / `this channel`) + mời Like & Comment nối Nhịp 2; bỏ cầu nối End Screen cũ; LỖI nếu có câu chào tạm biệt sáo rỗng.
+- Cấm tên kênh (Sếp chốt 2026-12-17, v1.6.1): LỖI chặn nếu phát hiện tên kênh chính xác hoặc alias (`studio-profile.yaml` `channel_name` / `forbidden_channel_names`) xuất hiện ở bất kỳ đâu trong lời đọc kịch bản; chỉ nói chung chung là kênh.
 Bộ máy bản 5 (từ E003, config script.v5_from): LỖI khi 6 phút đầu không có [O-TON] nào (sổ lỗi 43, cần 1-2 tiếng gốc
 hoặc lời nhân chứng sớm); so độ giống với kịch bản các tập khác trong episodes/ (luật 8, chống "nội dung hàng loạt"):
 LỖI khi trùng nguyên câu dài (≥ 8 chữ) từ 3 câu trở lên hoặc chuỗi 5 chữ trùng trên 6%; cảnh báo từ 3%.
@@ -42,6 +43,7 @@ SIE = r'(?<![.!?„"]\s)(?<!^)\b(Sie|Ihnen|Ihr(e[mnrs]?)?)\b'
 SUBSCRIBE = r'\b(abonnier|Abo\b|Glocke|liked?\b|Daumen hoch|Kanal abonnieren)'
 SUBSCRIBE_ONLY = r'\b(abonnier\w*|Abo\b|Glocke|Kanal abonnieren)'
 LIKE_COMMENT = r'\b(like[nt]?\b|Daumen hoch|gefällt mir|kommentier\w*|Kommentar\w*)'
+CHANNEL_REF = r'\b(diesen\s+Kanal|diesem\s+Kanal|den\s+Kanal|auf\s+dem\s+Kanal|unserem?\s+Kanal|this\s+channel|the\s+channel)\b'
 COMMENT_WORD = r'\b(kommentier\w*|Kommentar\w*|in die Kommentare|schreib\w* unten)'
 RAW_SUB_BEG = r'\b(smash\s+(that\s+)?(like|subscribe)|hit\s+the\s+bell|notification\s+bell|vergiss\s+nicht\s+zu\s+abonnieren|lasst\s+ein\s+abo\s+da|drück\w*\s+die\s+glocke)'
 AMTSDEUTSCH_CTA = r'\bwer\b[^.!?]{0,60}\bkann\b[^.!?]{0,40}\babonnier\w*'
@@ -63,6 +65,7 @@ def load_rules() -> dict:
         'subscribe': SUBSCRIBE,
         'subscribe_only': SUBSCRIBE_ONLY,
         'like_comment': LIKE_COMMENT,
+        'channel_ref': CHANNEL_REF,
         'comment_word': COMMENT_WORD,
         'raw_sub_beg': RAW_SUB_BEG,
         'amtsdeutsch_cta': AMTSDEUTSCH_CTA,
@@ -284,11 +287,19 @@ def main():
                 warns.append(f'Nhịp 1 mời đăng ký ở mốc ~{ts0:.0f} s (CTA v6.0 khuyên đặt cuối Hook ~0:35-0:60 nối thẳng vào Chương 1)')
             if len(s0.split()) > n1_max_w:
                 warns.append(f'Nhịp 1 mời đăng ký dài {len(s0.split())} chữ (> {n1_max_w} chữ / ~10 s; CTA v6.0)')
+        # Luật 2026-12-17 (v1.6.1): CẤM nhắc tên kênh chính xác/alias ở BẤT KỲ ĐÂU trong lời đọc kịch bản
+        forbid_ch = rz.forbidden_channel_names()
         for _, s in sent_times:
             if raw_beg_re and re.search(raw_beg_re, s, re.I):
                 errs.append(f'xin đăng ký/like thô bị cấm (CTA v6.0): "{s[:80]}"')
             if amts_re and re.search(amts_re, s, re.I):
                 errs.append(f'giọng hành chính Amtsdeutsch bị cấm ở CTA (100% Native Spoken Documentary, dùng ngôi "du" tự nhiên): "{s[:80]}"')
+            for nm in forbid_ch:
+                if re.search(rf'\b{re.escape(nm)}\b', s, re.I):
+                    errs.append(
+                        f'cấm nhắc tên kênh "{nm}" trong lời đọc kịch bản (luật 2026-12-17: chỉ nói chung chung là kênh — '
+                        f'DE: "diesen Kanal" / "hier auf dem Kanal"; EN: "this channel"): "{s[:80]}"'
+                    )
         # Nhịp 2: 1 câu hỏi suy ngẫm trực diện tại nút thắt ~70-85%, KHÔNG nhắc từ "comment/bình luận"
         total_dur = max(t, 1.0)
         nhip2_sents = [(ts, s) for ts, s in sent_times if 0.65 * total_dur <= ts <= min(0.92 * total_dur, max(0.0, total_dur - tail_sec))]
@@ -298,23 +309,21 @@ def main():
         nhip2_cmt = [s for _, s in nhip2_sents if cmt_re and re.search(cmt_re, s, re.I)]
         if nhip2_cmt:
             warns.append(f'Nhịp 2 (~70-85%) nhắc từ "comment/bình luận" (CTA v6.0 cấm nhắc ở Nhịp 2 để không cắt mạch, chỉ mời Comment ở Nhịp 3): "{nhip2_cmt[0][:80]}"')
-        # Nhịp 3: 10-15 giây cuối — chữ ký nhớ tên kênh + Like & Comment; bỏ cầu nối End Screen cũ; cấm chào tạm biệt sáo rỗng
+        # Nhịp 3: 10-15 giây cuối — dấu ấn/nhắc kênh chung chung + Like & Comment; bỏ cầu nối End Screen cũ; cấm chào tạm biệt sáo rỗng
         tail_n = max(int(wpm * tail_sec / 60), 25)
         tail = ' '.join(' '.join(allsent).split()[-tail_n:])
         if fare_re and re.search(fare_re, tail, re.I):
             errs.append(f'10-15 s cuối có câu chào tạm biệt sáo rỗng bị cấm (CTA v6.0 Nhịp 3): "{tail[-90:]}"')
         close_n = max(int(wpm * 25 / 60), 40)
         close_tail = ' '.join(' '.join(allsent).split()[-close_n:])
-        ch_name = str((rz.cta_brand() or {}).get('channel_name') or '').strip()
-        has_brand = bool(ch_name and re.search(re.escape(ch_name), close_tail, re.I))
-        if ch_name and not has_brand:
-            warns.append(f'10-15 s cuối chưa thấy tên kênh "{ch_name}" trong chữ ký Nhịp 3 (CTA v6.0)')
+        ch_ref_re = rules.get('channel_ref') or CHANNEL_REF
+        has_ch_ref = bool(ch_ref_re and re.search(ch_ref_re, close_tail, re.I))
         has_lc = bool(lc_re and re.search(lc_re, close_tail, re.I))
         if not has_lc:
             warns.append('10-15 s cuối chưa thấy lời mời Like & Comment nối lại câu hỏi Nhịp 2 (CTA v6.0 Nhịp 3)')
         n1_lbl = f'{len(sub_hits)} lần' + (f' (~{sub_hits[0][0]:.0f}s)' if sub_hits else '')
         n2_lbl = f'{len(nhip2_qs)} câu hỏi' + (' (CÓ từ comment!)' if nhip2_cmt else '')
-        n3_lbl = f'tên kênh={"có" if has_brand else "thiếu"}, Like/Comment={"có" if has_lc else "thiếu"}'
+        n3_lbl = f'nhắc kênh chung={"có" if has_ch_ref else "không"}, Like/Comment={"có" if has_lc else "thiếu"}'
         rows.append(f'| CTA v6.0 (3 nhịp) | Nhịp 1 sub: {n1_lbl} · Nhịp 2 (70-85%): {n2_lbl} · Nhịp 3 (cuối): {n3_lbl} |')
     else:
         if sub_re and re.search(sub_re, ' '.join(first120), re.I):
@@ -384,7 +393,8 @@ def main():
     if v15:
         st15 = s15.run(ep, src, R15, C15, sent_times=sent_times, total_sec=t, wpm=wpm,
                        tail_sec=float((rz.CFG.get('cta_v6') or {}).get('nhip3_tail_sec', 15)),
-                       channel_name=str((rz.cta_brand() or {}).get('channel_name') or '').strip(),
+                       brand_signature=str((rz.cta_brand() or {}).get('signature') or '').strip(),
+                       close_cta_re=rules.get('like_comment') or '',
                        status=st, minutes=minutes, length_group=grp)
         warns += st15['warns']            # đã gộp theo câu, sắp ưu tiên, cắt trần warn_cap_to_reviewer
 

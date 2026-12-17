@@ -286,9 +286,19 @@ def parse(src, C):
     return sents, chs, hints
 
 
+# Tín hiệu nhận diện CTA Nhịp 3 ở 25 s cuối (v1.6.1: KHÔNG yêu cầu tên kênh; dùng Like/Comment/kênh chung chung hoặc chữ ký cta_brand)
+CLOSE_CTA_RE = re.compile(
+    r'\b(like[nt]?\b|daumen hoch|gefällt mir|kommentier\w*|kommentar\w*|'
+    r'comment\w*|drop\s+(a\s+)?comment|tell\s+us\s+below|'
+    r'diesen\s+kanal|diesem\s+kanal|den\s+kanal|auf\s+dem\s+kanal|unserem?\s+kanal|'
+    r'this\s+channel|the\s+channel)\b',
+    re.I,
+)
+
+
 # ---------- phân tích ----------
 def analyze(src, R, core=None, *, names=(), sent_times=(), total_sec=0.0, wpm=150, tail_sec=15.0,
-            channel_name='', status=None, minutes=0.0, length_group=''):
+            channel_name='', brand_signature='', close_cta_re='', status=None, minutes=0.0, length_group=''):
     core, status = core or {}, status or {}
     C = compile_rules(R)
     get = C.get
@@ -318,10 +328,17 @@ def analyze(src, R, core=None, *, names=(), sent_times=(), total_sec=0.0, wpm=15
         if s.ch in rt:
             s.zone = 'realtime'
 
-    # 2. Miễn trừ: brand (= close_tail của script_check), Nhịp 2 (= cửa sổ CTA v6.0)
+    # 2. Miễn trừ: brand (= close_tail của script_check, nhận diện CTA Nhịp 3 không cần tên kênh), Nhịp 2 (= cửa sổ CTA v6.0)
     close_n = max(int(wpm * core.get('close_sec', 25) / 60), int(core.get('close_min_words', 40)))
     tail = [s for s in sents if s.w0 + s.nw > total_w - close_n]
-    if channel_name and re.search(re.escape(channel_name), ' '.join(s.text for s in tail), re.I):
+    tail_txt = ' '.join(s.text for s in tail)
+    has_close_cta = bool(CLOSE_CTA_RE.search(tail_txt))
+    if not has_close_cta and close_cta_re:
+        has_close_cta = bool(re.search(close_cta_re, tail_txt, re.I))
+    if not has_close_cta and brand_signature:
+        sig_parts = [p.strip() for p in re.split(r'[.!?—–]+', brand_signature) if len(p.strip().split()) >= 4]
+        has_close_cta = any(p.lower() in tail_txt.lower() for p in sig_parts)
+    if has_close_cta:
         for s in tail:
             s.tags.add('brand')
     T = max(float(total_sec or 0), 1.0)

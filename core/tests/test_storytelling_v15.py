@@ -117,9 +117,19 @@ def test_ai07_blocked_by_oton(src, expect):
 
 def test_brand_tail_exempt_across_pause():
     src = ('[KAPITEL: Ende]\nLovell landet sicher im Pazifik, und die Bergung dauert keine Stunde.\n\n'
-           'Wir waren nicht dabei. Aber die Protokolle waren es.\n\n[PAUSE 1.0s]\n\nDas ist Raumzeugen.\n')
-    r = go(src, channel_name='Raumzeugen', wpm=150)
+           'Wir waren nicht dabei. Aber die Protokolle waren es.\n\n[PAUSE 1.0s]\n\n'
+           'Genau die holen wir hier auf dem Kanal wieder ans Licht. Lass gern ein Like da.\n')
+    r = go(src, wpm=150)
     assert 'brand' in {t: g for t, _, g in r['sents']}['Wir waren nicht dabei.']
+    assert not r['hits'] and not r['budget']
+
+
+def test_brand_tail_exempt_en_generic_channel():
+    src = ('[KAPITEL: Close]\nThe crew splashes down safely in the Pacific.\n\n'
+           "Every mission leaves a paper trail. On this channel, we read it so the people in it aren't forgotten.\n\n"
+           '[PAUSE 1.0s]\n\nHit like and drop a comment below.\n')
+    r = go(src, 'en', wpm=155)
+    assert 'brand' in {t: g for t, _, g in r['sents']}['Every mission leaves a paper trail.']
     assert not r['hits'] and not r['budget']
 
 

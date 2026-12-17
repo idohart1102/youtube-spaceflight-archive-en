@@ -208,7 +208,7 @@ def cta_v6_on(ep) -> bool:
 
 
 def cta_brand() -> dict:
-    """Chữ ký thương hiệu CTA Nhịp 3 riêng từng kênh: đọc từ studio-profile.yaml `cta_brand`,
+    """Chữ ký CTA Nhịp 3 riêng từng kênh (không chứa tên kênh, luật 2026-12-17): đọc từ studio-profile.yaml `cta_brand`,
     fallback `config.defaults.yaml cta_v6.brand_default`."""
     base = dict((CFG.get('cta_v6') or {}).get('brand_default') or {})
     prof_b = PROFILE.get('cta_brand')
@@ -217,6 +217,36 @@ def cta_brand() -> dict:
     if not base.get('channel_name'):
         base['channel_name'] = str(PROFILE.get('channel_name') or default_channel())
     return base
+
+
+def forbidden_channel_names() -> list[str]:
+    """Danh sách tên kênh & alias CẤM nhắc chính xác trong lời đọc kịch bản (luật 2026-12-17).
+    Đọc động từ studio-profile.yaml (`channel_name`, `forbidden_channel_names`, `cta_brand.*`),
+    chỉ fallback sang `config.defaults.yaml cta_v6.brand_default` khi không có hồ sơ kênh."""
+    raw: list[str] = []
+    if PROFILE:
+        prof_b = PROFILE.get('cta_brand') if isinstance(PROFILE.get('cta_brand'), dict) else {}
+        for src in (PROFILE, prof_b):
+            if src.get('channel_name'):
+                raw.append(str(src['channel_name']))
+            for nm in (src.get('forbidden_channel_names') or []):
+                if nm:
+                    raw.append(str(nm))
+    if not raw:
+        bd = (CFG.get('cta_v6') or {}).get('brand_default') or {}
+        if bd.get('channel_name'):
+            raw.append(str(bd['channel_name']))
+        for nm in (bd.get('forbidden_channel_names') or []):
+            if nm:
+                raw.append(str(nm))
+    out: list[str] = []
+    seen: set[str] = set()
+    for nm in raw:
+        s = nm.strip()
+        if s and s.lower() not in seen:
+            seen.add(s.lower())
+            out.append(s)
+    return out
 
 
 def native_voice() -> dict:

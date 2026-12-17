@@ -1,6 +1,7 @@
-# Hồ sơ Kênh (Profile Contract — Space Studio Core v1.4.0)
+# Hồ sơ Kênh (Profile Contract — Space Studio Core v1.6.1)
 channel_id: spaceflight_archive
 channel_name: Spaceflight Archive
+forbidden_channel_names: ["Spaceflight Archive"]
 language: en
 whisper_lang: en
 priority: secondary
@@ -49,9 +50,10 @@ thumb_brand:
 
 cta_brand:
   channel_name: "Spaceflight Archive"
-  signature: "Every mission leaves a paper trail. We read it so the people in it aren't forgotten. This is Spaceflight Archive."
+  forbidden_channel_names: ["Spaceflight Archive"]
+  signature: "Every mission leaves a paper trail. On this channel, we read it so the people in it aren't forgotten."
   pronoun: "you"
-  style_note: "100% Native American English, câu mời Like + Comment dạng bình chọn/góc nhìn như 'SCE to AUX, or abort?' nối lại câu hỏi Nhịp 2."
+  style_note: "100% Native American English; chỉ nói chung chung là kênh ('this channel', 'the channel'), TUYỆT ĐỐI KHÔNG nhắc tên kênh chính xác trong lời đọc kịch bản; câu mời Like + Comment dạng bình chọn/góc nhìn như 'SCE to AUX, or abort?' nối lại câu hỏi Nhịp 2."
 
 native_voice:
   standard: "100% Native American English (14 Native + 6 TTS)"
