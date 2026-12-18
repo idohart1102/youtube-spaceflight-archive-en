@@ -8,7 +8,9 @@ Tuân theo Hiến pháp Lõi (`core/rules/channel-dna.md`) và **Space Studio Th
 3. **Không clickbait / giật gân**: cấm `NASA CONFIRMS`, `SHOCKING`, `INSANE`, `BREAKING`, `Horror`, `corpses`, `real footage`, `made no sense`.
 4. **Không in hoa cả từ** (trừ viết tắt kỹ thuật hợp lệ như `NASA`, `ISS`, `SCE`, `AUX`, `CO2`, `JPL`, `CAPCOM`).
 5. **Không emoji**, không dấu `|` hai tập liên tiếp cùng bộ áo.
-6. **Mã kỹ thuật kèm chữ giải thích (`code_text_from: 1`)**: không để số/mã đứng trơ một mình (viết `Alarm 1202` thay vì `1202`, `Switch SCE to AUX` thay vì `SCE/AUX` không ngữ cảnh).
+6. **Luôn kèm ngữ cảnh — không tên riêng ít người biết, không mã kỹ thuật đứng trơ (`code_text_from: 1`; Sếp chốt 2026-12-07 và 2026-12-11)**: áp cho **cả tiêu đề lẫn chữ trên thumbnail (Hook text)**; người xem phải hiểu ngay đó là gì.
+   - **Tên riêng ít người biết** (người, dự án, thiết bị không phổ thông với khán giả Mỹ) không đứng trơ: kèm vai trò/ngữ cảnh (bài học E008 kênh Đức: viết `the woman behind Hubble`/`NASA's first chief astronomer` thay vì chỉ `Nancy Grace Roman`). Tên neo phổ thông (`APOLLO 13`, `HUBBLE`, `NASA`) vẫn được dùng như mục 2.3.1.
+   - **Mã kỹ thuật/số trơ** phải có chữ giải thích: viết `Alarm 1202` thay vì `1202`, `Switch SCE to AUX` thay vì `SCE/AUX` không ngữ cảnh.
 7. **Xoay vòng khuôn (`rotation_from: 1`)**: ghi mã khuôn `K1–K10` vào `research/so-dong-goi.md` ngay khi chốt; không lặp lại khuôn trong 2 tập gần nhất cùng kênh.
 8. **Duyệt đầu tập 2 bước (từ E001)**: Chốt Chủ đề → Chốt đồng thời **Tiêu đề (EN + nghĩa VI)**, **Hook text 2 dòng trên thumbnail (EN + nghĩa VI)** và **Khuôn dự kiến `T1–T5`** (kèm `portrait_approved` nếu dùng `T5`) với Sếp qua MrBeast trước khi viết kịch bản.
 

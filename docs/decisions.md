@@ -36,3 +36,7 @@
 - **Nội dung:** sổ tay A.4 **H1–H6** (cảnh cụ thể 0–7 s; khoảng trống trung tâm ≤ 35 s lời đọc ≈ 90 từ và trước Nhịp 1; con người ≤ 30 s / người có tên ≤ 90 s; hé 1–3 vật chứng trước Nhịp 1; neo lại mỗi 25–30%; bỏ hook dài 95–140 s). `qc-checklist.md` Mục 1 = H1 4 · H2 5 · H3 3 · H4 3; Mục 2 thêm `H5` (trong trần −6); Mục 4 giữ nguyên, EN giữ mốc trả hứa ≤ 72%. Máy `hook_v17.py` chỉ cảnh báo, **0 `errs`**; rollback `hook_v17.enabled`. Giữ CTA v6.0, L0–L7, AI-01…AI-15, Ad-Safety, cấm tên kênh.
 - **Phạm vi áp dụng:** EN từ **`E003+`** (`profile/config.yaml hook_v17.from: E003`); E001–E002 không bị chấm; không đụng `episodes/`.
 - **Hiệu lực:** thí nghiệm 3 tập; đo giữ chân 30 s / 60 s khi có số liệu; giữ hoặc bỏ sau 3 tập.
+
+### 2026-12-19 — Luật ngữ cảnh tiêu đề & thumbnail: không tên riêng ít người biết / mã kỹ thuật đứng trơ
+- **Người duyệt:** Sếp chốt 2026-12-07 (mã kỹ thuật, ví dụ `1202` → `alarm 1202`) và 2026-12-11 (tên riêng ít người biết, bài học E008 kênh Đức — Nancy Grace Roman), qua MrBeast.
+- **Nội dung:** tiêu đề và chữ trên thumbnail luôn kèm ngữ cảnh để người xem hiểu ngay; ghi tại `docs/title-thumbnail-rules.md` §2.1 mục 6.
