@@ -26,6 +26,7 @@ Dự phòng (mục 6.4): vai chấm lỗi → thử lại 1 lần; vẫn lỗi v
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -493,7 +494,130 @@ def vi_frame_problems(ep, text):
     return P
 
 
+CLAUDE_MODEL_RE = re.compile(r'^(claude-[a-z]+-\d+-\d+)(?:-(none|low|medium|high|xhigh|max))?$')
+CLAUDE_SHEET_COLS, CLAUDE_SHEET_ROWS, CLAUDE_SHEET_W = 4, 3, 480   # 1 khung/giây, 12 giây mỗi tờ, tờ 1920 px ngang
+
+
+def claude_spec(model: str):
+    """'claude-opus-5-5-medium' → ('claude-opus-5-5', 'medium'); model không phải Claude → None.
+    Sếp quyết 2026-12-19: thay gemini-4-neon bằng opus-5.5 medium (agy 1.6.0 gỡ gemini-4-neon-*, agy -p không chạy được Claude)."""
+    m = CLAUDE_MODEL_RE.match(str(model or '').strip())
+    return (m.group(1), m.group(2) or 'medium') if m else None
+
+
+def _fmt_ts(t: float) -> str:
+    return f'{int(t // 60)}:{t % 60:04.1f}'
+
+
+def _claude_transcript(audio: Path, out_md: Path) -> str:
+    """Whisper (mlx, tại máy) cho file tiếng → bảng lời có mốc giây. Lỗi thì ghi rõ, không chặn."""
+    import tempfile  # noqa: PLC0415
+    py = rz.HUB / rz.CFG['paths']['whisper_python']
+    lang = rz.CFG.get('whisper_lang') or (rz.profile() or {}).get('whisper_lang') or 'en'
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            subprocess.run([str(py), '-I', str(rz.CORE / 'scripts' / 'whisper_words.py'), rz.CFG['paths']['whisper_model'], td,
+                            str(audio)], check=True, capture_output=True, text=True, env={**os.environ, 'RZ_WHISPER_LANG': lang},
+                           timeout=1800)
+            words = json.loads((Path(td) / f'{audio.stem}.words.json').read_text(encoding='utf-8'))['words']
+    except Exception as ex:  # noqa: BLE001 — người chấm vẫn chấm hình, ghi rõ không có lời
+        out_md.write_text(f'(không chép được lời: {ex})\n', encoding='utf-8')
+        return out_md.name
+    lines, cur, t0 = [], [], None
+    for w in words:
+        if t0 is None:
+            t0 = w['s']
+        cur.append(w['w'])
+        if w['w'].rstrip().endswith(('.', '?', '!')) or w['e'] - t0 > 8:
+            lines.append(f"[{_fmt_ts(t0)}–{_fmt_ts(w['e'])}] {' '.join(cur)}")
+            cur, t0 = [], None
+    if cur:
+        lines.append(f"[{_fmt_ts(t0)}–{_fmt_ts(words[-1]['e'])}] {' '.join(cur)}")
+    out_md.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return out_md.name
+
+
+def _claude_audio_stats(audio: Path) -> str:
+    """Số đo tiếng bằng máy (thay cho tai nghe): độ to tích hợp, đỉnh thật, các đoạn im > 0,8 s."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(audio), '-af',
+                        'ebur128=peak=true,silencedetect=n=-45dB:d=0.8', '-f', 'null', '-'], capture_output=True, text=True)
+    err = r.stderr
+    I = re.findall(r'I:\s+(-?[\d.]+) LUFS', err)
+    LRA = re.findall(r'LRA:\s+(-?[\d.]+) LU', err)
+    peak = re.findall(r'Peak:\s+(-?[\d.]+) dBFS', err)
+    sil = re.findall(r'silence_start: (-?[\d.]+)[\s\S]*?silence_end: (-?[\d.]+)', err)
+    s = (f"Độ to tích hợp {I[-1] if I else '?'} LUFS; LRA {LRA[-1] if LRA else '?'} LU; đỉnh thật {peak[-1] if peak else '?'} dBFS. "
+         + ('Đoạn im (< -45 dB, > 0,8 s): ' + ', '.join(f'{_fmt_ts(float(a))}–{_fmt_ts(float(b))}' for a, b in sil[:40])
+            if sil else 'Không có đoạn im > 0,8 s.'))
+    return s
+
+
+def prepare_claude_media(cwd: Path) -> str:
+    """Claude không phát được video/tiếng: chuyển media trong thư mục chấm thành tờ khung hình có mốc + bản chép lời + số đo tiếng.
+    Trả đoạn mô tả để chèn vào lời nhắc. Chỉ đọc media, ghi vào cwd/_claude/."""
+    out = cwd / '_claude'
+    cache = out / 'notes.md'
+    if cache.is_file():  # lượt thử lại trong cùng thư mục: dùng lại tờ khung/bản chép đã làm
+        return cache.read_text(encoding='utf-8')
+    out.mkdir(exist_ok=True)
+    per = CLAUDE_SHEET_COLS * CLAUDE_SHEET_ROWS
+    notes = []
+    for v in sorted(cwd.glob('*.mp4')):
+        dur = float(rz.ff_dur(v)) if hasattr(rz, 'ff_dur') else float(subprocess.run(
+            ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(v)],
+            capture_output=True, text=True).stdout.strip() or 0)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(v), '-vf',
+                        f'fps=1,scale={CLAUDE_SHEET_W}:-2,tile={CLAUDE_SHEET_COLS}x{CLAUDE_SHEET_ROWS}', '-q:v', '3',
+                        str(out / f'{v.stem}_sheet_%03d.jpg')], check=True)
+        sheets = sorted(out.glob(f'{v.stem}_sheet_*.jpg'))
+        rows = [f'- _claude/{p.name}: giây {(k) * per}–{min((k + 1) * per, dur):.0f} của {v.name}' for k, p in enumerate(sheets)]
+        notes.append(f'Tờ khung hình của {v.name} (dài {dur:.1f} s; mỗi tờ {CLAUDE_SHEET_COLS}×{CLAUDE_SHEET_ROWS} ô, 1 ô = 1 giây, '
+                     f'đọc trái→phải rồi trên→dưới; ô thứ n của tờ k là giây k×{per}+n-1; khung lấy ở đầu mỗi giây nên cảnh/lóe '
+                     f'ngắn hơn 1 s có thể không thấy):\n' + '\n'.join(rows))
+    auds = sorted(cwd.glob('*.mp3')) or sorted(cwd.glob('*.mp4'))
+    for a in auds:
+        tname = _claude_transcript(a, out / f'{a.stem}_loi.txt')
+        notes.append(f'Lời nghe được trong {a.name} (Whisper chép tự động, mốc giây; Whisper có thể nghe sai tên riêng): _claude/{tname}\n'
+                     f'Số đo tiếng {a.name}: {_claude_audio_stats(a)}')
+    if not notes:
+        return ''
+    txt = ('\n\nCÁCH XEM/NGHE CHO NGƯỜI CHẤM CLAUDE: bạn không phát được video/tiếng trực tiếp. Máy đã chuyển sẵn: tờ khung hình có mốc '
+            '(mở bằng công cụ Read, đọc HẾT các tờ), bản chép lời có mốc, số đo tiếng. Chấm hình theo tờ khung, chấm lời và khớp '
+            'hình–lời theo bản chép lời + mốc; chất lượng giọng/trộn âm chỉ chấm được qua số đo, phần nào không kiểm được thì ghi rõ '
+            '"không kiểm được bằng tờ khung/bản chép", không đoán.\n\n' + '\n\n'.join(notes))
+    cache.write_text(txt, encoding='utf-8')
+    return txt
+
+
+def run_claude_grader(model, prompt, cwd, timeout):
+    """Người chấm Claude (claude -p, phiên mới, cách ly): chỉ đọc file trong thư mục chấm, không sửa, không MCP."""
+    import runner  # noqa: PLC0415
+    m, eff = claude_spec(model)
+    cwd = Path(cwd)
+    t0 = time.time()
+    try:
+        epm = re.search(r'/(E\d{3})_[^/]*/qa/', str(cwd))
+        with rz.heavy_slot(f'qc-media {cwd.name}', epm.group(1) if epm else ''):  # v1.7.2: ffmpeg + Whisper (2,8 GB/tiến trình)
+            prompt = prompt + prepare_claude_media(cwd)
+    except Exception as ex:  # noqa: BLE001
+        return 1, '', f'chuẩn bị media cho Claude lỗi: {ex}', round(time.time() - t0, 1)
+    cmd = ['claude', '--model', m, '--effort', eff, '--max-turns', '35', '--strict-mcp-config', '--mcp-config', runner.EMPTY_MCP,
+           '--setting-sources', 'user', '--allowedTools', 'Read', 'Glob', 'Grep', 'Bash(ffprobe:*)',
+           '--disallowedTools', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', '-p', prompt]
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout + 60)
+    except subprocess.TimeoutExpired:
+        return 124, '', 'timeout', round(time.time() - t0, 1)
+    info = runner.detect_weekly_limit((r.stdout or '') + (r.stderr or ''))
+    if info:  # chạm weekly limit Claude: dừng sạch, không tự đổi model (v5.4)
+        print(f"DỪNG SẠCH weekly limit Claude (người chấm {model}): {info.get('matched')}", file=sys.stderr)
+        sys.exit(runner.WEEKLY_LIMIT_EXIT)
+    return r.returncode, r.stdout, r.stderr, round(time.time() - t0, 1)
+
+
 def run_agy(model, prompt, cwd, timeout):
+    if claude_spec(model):  # Sếp quyết 2026-12-19: model claude-* chạy qua claude -p (agy -p không gọi được Claude)
+        return run_claude_grader(model, prompt, cwd, timeout)
     st = json.dumps({'permissions': {'allow': ['command(ffprobe *)']}})
     cmd = ['agy', '--model', model, '--settings', st, '--print-timeout', f'{timeout}s', '-p', prompt]
     t0 = time.time()
@@ -534,6 +658,7 @@ def run_parallel_chapters(a, chs: list[str]) -> int:
     max_par = int((rz.CFG.get('v53') or {}).get('parallel_chapters_max', 4))
     def_par = int((rz.CFG.get('v53') or {}).get('parallel_chapters_default', 3))
     workers = min(len(chs), max_par, a.parallel if a.parallel > 0 else def_par)
+    workers = min(workers, rz.heavy_max_slots())  # v1.7.2: không mở quá số slot việc nặng toàn máy (sự cố 2026-12-19: 5 × 2,8 GB)
     if len(chs) > max_par:
         sys.exit(f'qc-chapter song song tối đa {max_par} chương mỗi lô (v5.3; đang truyền {len(chs)}: {", ".join(chs)})')
 
@@ -694,7 +819,8 @@ def main():
     # trong qa/runs khi người chấm còn đang xem/nghe; tiến trình chết thì khóa tự hết (flock)
     with rz.review_lock(ep, f"{a.role}{'_' + a.chapter if a.chapter else ''}", run):
         run.mkdir(parents=True)
-        media_names = stage_media(ep, media, run, a.chapter) if media else []
+        with rz.heavy_slot(f'qc-stage {a.role} {a.chapter}'.strip(), rz.code_of(ep) if ep else ''):  # v1.7.2: ffmpeg cắt media chấm
+            media_names = stage_media(ep, media, run, a.chapter) if media else []
         text_block = inline(ep, specs)
         parts = [(None, media_names)]
         if media == 'final':

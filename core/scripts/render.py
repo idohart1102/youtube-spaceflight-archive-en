@@ -405,9 +405,10 @@ def make_parts(ep, chunks, audio, out, duration, n=3):
     rd.mkdir(parents=True, exist_ok=True)
     (rd / 'parts.json').unlink(missing_ok=True)
     cuts = [round(duration * k / n, 2) for k in range(n + 1)]
-    for k in range(n):
-        concat(chunks, audio, rd / f'part_{k + 1}.mp4', cuts[k], cuts[k + 1], scale=480, crf=28)
-        rz.ff('-ss', cuts[k], '-to', cuts[k + 1], '-i', audio, '-c:a', 'libmp3lame', '-b:a', '128k', rd / f'part_{k + 1}.mp3')
+    with rz.heavy_slot('review-parts', rz.code_of(ep)):  # v1.7.2: 3 đoạn 480p cho qc-final là ffmpeg dài
+        for k in range(n):
+            concat(chunks, audio, rd / f'part_{k + 1}.mp4', cuts[k], cuts[k + 1], scale=480, crf=28)
+            rz.ff('-ss', cuts[k], '-to', cuts[k + 1], '-i', audio, '-c:a', 'libmp3lame', '-b:a', '128k', rd / f'part_{k + 1}.mp3')
     rz.save_json(rd / 'parts.json', {'final_sha': rz.file_sha(out, 16), 'cuts': cuts, 'ts': rz.now()})
 
 
@@ -575,7 +576,8 @@ def main():
                 make_parts(ep, chunks, audio, out, epi['duration'])
                 print(f'tạo lại 3 đoạn 480p ở {rd}')
             return
-        concat(chunks, audio, out, 0, epi['duration'])
+        with rz.heavy_slot('final-concat', rz.code_of(ep)):  # v1.7.2: ghép bản cuối là ffmpeg dài
+            concat(chunks, audio, out, 0, epi['duration'])
         rz.save_json(ep / 'qa' / 'final_chunks.json', {'fps': FPS, 'final_sha': rz.file_sha(out, 16), 'ts': rz.now(),
                                                        'core_ver': rz.status(ep).get('core_ver'),
                                                        'audio_sha': rz.file_sha(Path(audio), 16),

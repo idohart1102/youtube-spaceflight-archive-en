@@ -626,14 +626,20 @@ def main():
         if not a.strict:
             return
     ms = rz.machine_state()
-    why = rz.heavy_ready(ms)
+    why = rz.heavy_ready({**ms, 'ram_free_gb': None})  # RAM + áp lực do heavy_slots kiểm (v1.7.2)
     print('== Máy')
     print(f"RAM trống {ms['ram_free_gb']} GB, swap {ms['swap_used_gb']} GB, ổ trống {ms['disk_free_gb']} GB; tiến trình {procs()}")
     low = ((rz.CFG.get('v4') or {}).get('heavy') or {}).get('disk_low_gb', 30)
     if ms['disk_free_gb'] < low:
         print(f'CẢNH BÁO ổ trống {ms["disk_free_gb"]} GB < {low} GB (A9): dọn media đến hạn' + (' (chạy thử)' if a.no_purge else ''))
         auto_purge(ms, dry=a.no_purge)
-    print(f"hàng đợi nặng: {rz.heavy_holder() or 'trống'}; việc nặng mới: {'CHỜ (' + why + ')' if why else 'chạy được'}")
+    import heavy_slots  # noqa: PLC0415  v1.7.2: slot việc nặng toàn máy
+    hsnap = heavy_slots.snapshot(heavy_slots.settings((rz.CFG.get('v4') or {}).get('heavy') or {}),
+                                 measure_fn=lambda: {'ram_free_gb': ms.get('ram_free_gb'), 'pressure': ms.get('pressure')})
+    hwhy = heavy_slots.admit_reason(hsnap['settings'], hsnap, {'pid': os.getpid(), 'ep': ''}, None)
+    why = '; '.join(x for x in (hwhy, why) if x)
+    print(heavy_slots.format_status(hsnap))
+    print(f"việc nặng mới: {'CHỜ (' + why + ')' if why else 'chạy được'}")
     if not a.no_board:
         print('\n== Bảng làn tập (mọi worktree)')
         today = dt.datetime.now().isoformat(timespec='minutes')

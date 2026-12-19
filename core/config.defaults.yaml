@@ -38,7 +38,13 @@ v3:            # luồng v3 (docs/decisions.md 2026-12-06; research/pipeline-v3-
 v4:
   from: 6
   heavy:                      # hàng đợi việc nặng toàn máy (heavy.py, rz.heavy_slot): render, Whisper, nén nguồn, chụp minh họa
-    ram_free_min_gb: 2.5      # RAM trống (gồm bộ nhớ lấy lại được) tối thiểu trước khi bắt đầu
+    ram_free_min_gb: 2.0      # v1.7.2 (Sếp chốt 2026-12-19, trước 2.5): RAM trống (vm_stat free+inactive+speculative+purgeable) tối thiểu để mở thêm 1 việc nặng
+    max_slots: 2              # v1.7.2: tối đa 2 việc nặng cùng lúc TOÀN MÁY (mọi tập, DE + EN; scripts/heavy_slots.py); env SS_HEAVY_MAX_SLOTS
+    slots_pressure_max: 1     # áp lực bộ nhớ macOS tối đa còn mở việc mới: 1 bình thường (vàng 2 / đỏ 4 thì chờ)
+    slots_night_hours: [22, 7]  # ban đêm chỉ slots_night_max_episodes tập nặng một lúc; "off" để tắt; env SS_HEAVY_NIGHT_HOURS="22-7"
+    slots_night_max_episodes: 1
+    slots_wait_max_min: 120   # chờ slot quá hạn thì thoát mã 76, KHÔNG chạy cố (khác wait_max_min cũ chỉ còn cho Priority Yield)
+    slots_ramp_s: 45          # việc vừa mở chưa đủ 45 s (Whisper nạp ~2,8 GB trong ~75 s) thì chưa đo RAM để mở việc kế
     swap_max_gb: 8.0          # nâng từ 4.0 -> 8.0 (2026-12-08): macOS Apple Silicon 16 GB thường giữ 5-6 GB swap nền dù còn 7-8 GB RAM trống; ram_free_min_gb + heavy.lock đã chống OOM, mức 8.0 vẫn chặn swap bão hòa
     disk_free_min_gb: 10      # A9 sau B7 (Sếp chốt 2026-12-08 hạ từ 20 GB xuống 10 GB, áp ngay cả E006 & E007): sau khi tự dọn vẫn dưới mức này thì hàng đợi nặng chặn cứng (không chạy cố)
     disk_low_gb: 30          # A9: dưới mức này doctor.py và hàng đợi nặng tự chạy deliver.py --purge-due; B7 (Sếp duyệt 2026-12-08): được xóa sớm hơn 12 giờ khi video trên Drive đã đối chiếu md5
@@ -386,6 +392,11 @@ models:
   image: cx/gpt-image-2.6-sunburst   # vai TẠO ẢNH AI (Sếp chốt 2026-12-07): 9router, gpt-image-2.6 sunburst; chỉ ở chỗ luật cho ảnh 9router (docs/pipeline.md mục 12)
   claude_opus: claude-opus-5-5
   claude_sonnet: claude-sonnet-5-5
+
+models_legacy:   # v1.6.3: model cũ của từng khóa — bản ghi cổng lịch sử do các model này chấm vẫn hợp lệ sau khi kênh đổi models.*
+  gemini_high: [gemini-4-neon-high]
+  gemini_med: [gemini-4-neon-medium]
+  gemini_low: [gemini-4-neon-low]
 
 roles_v5:        # phân vai model v5 (Sếp chốt 2026-12-07; research/model-roles-v5.md mục 11; docs/pipeline.md mục 12). Máy đọc qua core/scripts/roles.py
                  # (gemini_run.py, gpt_review.py, gen_images.py, pack.py, facts_xcheck.py); tập trước 'from' giữ bảng cũ (cùng model id).

@@ -79,7 +79,8 @@ check('2 ba tiến trình ghi song song: đủ 75 dòng sổ cổng, số lượ
 hv = f"""
 import os, sys, time; sys.path.insert(0, {str(REPO / 'core' / 'scripts')!r}); os.environ['RZ_CORE_ANY'] = '1'
 import rz
-rz.CFG.setdefault('v4', {{}})['heavy'] = {{'ram_free_min_gb': 0, 'swap_max_gb': 10 ** 6, 'disk_free_min_gb': 0, 'poll_s': 0.2}}
+rz.CFG.setdefault('v4', {{}})['heavy'] = {{'ram_free_min_gb': 0, 'swap_max_gb': 10 ** 6, 'disk_free_min_gb': 0, 'poll_s': 0.2,
+    'max_slots': 1, 'slots_poll_s': 0.2, 'slots_ramp_s': 0, 'slots_pressure_max': 4, 'slots_night_hours': 'off'}}  # v1.7.2: 1 slot = chạy lần lượt
 with rz.heavy_slot('thu', sys.argv[1]):
     open({str(SCR / 'heavy.log')!r}, 'a').write(f'{{sys.argv[1]}} vao {{time.time()}}\\n'); time.sleep(1.2)
     open({str(SCR / 'heavy.log')!r}, 'a').write(f'{{sys.argv[1]}} ra {{time.time()}}\\n')

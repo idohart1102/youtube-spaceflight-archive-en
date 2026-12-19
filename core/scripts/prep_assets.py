@@ -280,14 +280,15 @@ def main():
     rz.guard(ep)
     import sigs  # noqa: PLC0415
     # sổ lỗi 79: ghi cổng prep-assets theo đúng bản (edl.json + build/); contact_sheet và gpt_review sheet đòi cổng này ĐẠT
-    try:
-        run(a, ep)
-    except SystemExit as e:
-        if e.code not in (0, None):
-            rz.gate_log(ep, 'prep-assets', 'KHÔNG ĐẠT', 'prep_assets.py', note=str(e.code)[:300],
-                        in_sha=sigs.current(ep, 'prep-assets'))
-        raise
-    rz.gate_log(ep, 'prep-assets', 'ĐẠT', 'prep_assets.py', in_sha=sigs.current(ep, 'prep-assets'))
+    with rz.heavy_slot('prep-assets', rz.code_of(ep)):  # v1.7.2: cắt clip ffmpeg song song là việc nặng toàn máy
+        try:
+            run(a, ep)
+        except SystemExit as e:
+            if e.code not in (0, None):
+                rz.gate_log(ep, 'prep-assets', 'KHÔNG ĐẠT', 'prep_assets.py', note=str(e.code)[:300],
+                            in_sha=sigs.current(ep, 'prep-assets'))
+            raise
+        rz.gate_log(ep, 'prep-assets', 'ĐẠT', 'prep_assets.py', in_sha=sigs.current(ep, 'prep-assets'))
 
 
 def run(a, ep):

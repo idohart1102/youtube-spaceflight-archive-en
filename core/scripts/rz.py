@@ -818,7 +818,7 @@ def allowed_by(gate: str):
     # v1.6.0: đọc động từ roles_v5.gemini_roles; chapter hỗ trợ escalation 2 tầng (gemini_med + gemini_high);
     # lexicon & vs-reference dùng gemini_med (v1.6.0) + tương thích bản ghi lịch sử gemini_high;
     # script / voice / final giữ gemini_high.
-    return {
+    out = {
         'script-machine': ['script_check.py'], 'voice-machine': ['voice.py'], 'plan-lint': ['plan_lint.py'], 'prep-assets': ['prep_assets.py'],
         'audio-master': ['mix_audio.py'], 'frame-check': ['frame_check.py'], 'render-check': ['render.py'], 'meta': ['meta_check.py'],
         'script': [_gm('qc-script', 'gemini_high')],
@@ -835,6 +835,18 @@ def allowed_by(gate: str):
         'lexicon': list(dict.fromkeys([_gm('qc-lexicon', 'gemini_med'), m['gemini_high']])),
         'coverage': gpt, 'coverage-machine': ['coverage.py'],
     }.get(g, [])
+    return _with_legacy(out)
+
+
+def _with_legacy(ids: list) -> list:
+    """v1.6.3 (Sếp quyết 2026-12-19: thay gemini-4-neon bằng opus-5.5 medium): kênh override models.gemini_* sang model mới thì bản ghi
+    lịch sử do model cũ chấm (models_legacy.<khóa>) vẫn hợp lệ — đổi người chấm không xóa cổng đã ĐẠT."""
+    m, leg = CFG['models'], CFG.get('models_legacy') or {}
+    out = list(ids)
+    for key, olds in leg.items():
+        if m.get(key) in ids:
+            out += [o for o in (olds or []) if o not in out]
+    return out
 
 
 def _record_valid(ep: Path, g: dict) -> str:
@@ -1334,7 +1346,7 @@ def v59_dur(text: str, kind: str = 'card') -> float:
 
 def machine_state() -> dict:
     """RAM trống (gồm bộ nhớ có thể lấy lại), swap đã dùng, ổ trống của thư mục tập. Chỉ macOS; máy khác trả None."""
-    out = {'ram_free_gb': None, 'swap_used_gb': None, 'disk_free_gb': round(shutil.disk_usage(EPISODES if EPISODES.exists() else ROOT).free / 2 ** 30, 1)}
+    out = {'ram_free_gb': None, 'swap_used_gb': None, 'pressure': None, 'disk_free_gb': round(shutil.disk_usage(EPISODES if EPISODES.exists() else ROOT).free / 2 ** 30, 1)}
     try:
         vm = subprocess.run(['vm_stat'], capture_output=True, text=True, timeout=5).stdout
         page = int(re.search(r'page size of (\d+)', vm).group(1))
@@ -1344,6 +1356,8 @@ def machine_state() -> dict:
         sw = subprocess.run(['sysctl', '-n', 'vm.swapusage'], capture_output=True, text=True, timeout=5).stdout
         m = re.search(r'used = ([\d.]+)M', sw)
         out['swap_used_gb'] = round(float(m.group(1)) / 1024, 1) if m else None
+        import heavy_slots  # noqa: PLC0415  v1.7.2: mức áp lực bộ nhớ macOS (1 bình thường, 2 vàng, 4 đỏ)
+        out['pressure'] = heavy_slots.pressure_level()
     except (OSError, AttributeError, subprocess.SubprocessError, ValueError):
         pass
     return out
@@ -1483,6 +1497,14 @@ def primary_channel_busy(holder: dict | None = None, de_roots: list[Path] | None
     return ''
 
 
+def heavy_holders() -> list[dict]:
+    """Mọi việc đang giữ slot nặng (v1.7.2): [{slot, pid, what, ep, ts, ...}]."""
+    import heavy_slots  # noqa: PLC0415
+    snap = heavy_slots.snapshot(heavy_slots.settings((CFG.get('v4') or {}).get('heavy') or {}),
+                                measure_fn=lambda: {'ram_free_gb': None, 'pressure': None})
+    return [{'slot': r['slot'], **(r['holder'] or {'what': '? (lõi cũ, không ghi holder)'})} for r in snap['slots'] if r['held']]
+
+
 def heavy_holder() -> dict | None:
     for p in _holder_paths():
         h = load_json(p, None) if p.exists() else None
@@ -1503,9 +1525,9 @@ def heavy_ready(st: dict | None = None) -> str:
     k = (CFG.get('v4') or {}).get('heavy') or {}
     st = st or machine_state()
     why = []
-    if st['ram_free_gb'] is not None and st['ram_free_gb'] < k.get('ram_free_min_gb', 2.5):
-        why.append(f"RAM trống {st['ram_free_gb']} GB < {k.get('ram_free_min_gb', 2.5)}")
-    if st['swap_used_gb'] is not None and st['swap_used_gb'] > k.get('swap_max_gb', 8.0):
+    if st.get('ram_free_gb') is not None and st['ram_free_gb'] < k.get('ram_free_min_gb', 2.0):
+        why.append(f"RAM trống {st['ram_free_gb']} GB < {k.get('ram_free_min_gb', 2.0)}")
+    if st.get('swap_used_gb') is not None and st['swap_used_gb'] > k.get('swap_max_gb', 8.0):
         why.append(f"swap {st['swap_used_gb']} GB > {k.get('swap_max_gb', 8.0)}")
     if st['disk_free_gb'] < k.get('disk_free_min_gb', 10):
         why.append(f"ổ trống {st['disk_free_gb']} GB < {k.get('disk_free_min_gb', 10)}")
@@ -1524,13 +1546,13 @@ def disk_block(free_gb: float, k: dict, what: str) -> None:
 
 @contextlib.contextmanager
 def heavy_slot(what: str, ep_code: str = ''):
-    """Giữ hàng đợi việc nặng toàn máy trong lúc chạy (V12). Lồng nhau (RZ_HEAVY_HELD) thì không lấy lại."""
+    """Giữ một slot việc nặng TOÀN MÁY trong lúc chạy (V12; v1.7.2: tối đa 2 slot, RAM ≥ 2 GB, áp lực bình thường,
+    đêm 1 tập — scripts/heavy_slots.py). Lồng nhau (RZ_HEAVY_HELD) thì không lấy lại. Chờ quá hạn thì thoát mã 76."""
     if os.environ.get('RZ_HEAVY_HELD'):
         yield
         return
+    import heavy_slots  # noqa: PLC0415
     k = (CFG.get('v4') or {}).get('heavy') or {}
-    lp = heavy_lock_path()
-    lp.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     wait_max = k.get('wait_max_min', 60) * 60
     # Priority Yield (kênh phụ nhường kênh chính DE, read-only)
@@ -1540,50 +1562,43 @@ def heavy_slot(what: str, ep_code: str = ''):
             print(f'hàng đợi nặng (Priority Yield): nhường kênh chính ({pwhy})', flush=True)
             said_yield = True
         time.sleep(k.get('poll_s', 15))
-    with open(lp, 'a') as f:
-        said = False
-        while True:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if not said:
-                    print(f'hàng đợi nặng: đang chờ ({json.dumps(heavy_holder() or "việc khác đang giữ", ensure_ascii=False)})', flush=True)
-                    said = True
-                time.sleep(k.get('poll_s', 15))
+    if machine_state()['disk_free_gb'] < k.get('disk_low_gb', 30):  # A9: ổ thấp thì dọn media đến hạn trước khi chạy việc nặng
         try:
-            wait_max = k.get('wait_max_min', 60) * 60
-            if machine_state()['disk_free_gb'] < k.get('disk_low_gb', 30):  # A9: ổ thấp thì dọn media đến hạn trước khi chạy việc nặng
-                try:
-                    import doctor  # noqa: PLC0415
-                    doctor.auto_purge()
-                except Exception as e:  # noqa: BLE001  dọn hỏng không chặn việc
-                    print(f'tự dọn media lỗi: {e}', flush=True)
-            disk_block(machine_state()['disk_free_gb'], k, what)
-            while (why := heavy_ready()) and time.time() - t0 < wait_max:
-                print(f'hàng đợi nặng: máy chưa đủ chỗ ({why}), chờ', flush=True)
-                time.sleep(k.get('poll_s', 15) * 2)
-            if why:
-                print(f'CẢNH BÁO hàng đợi nặng: chờ quá {wait_max // 60} phút, vẫn chạy {what} ({why})', flush=True)
-            waited_s = time.time() - t0
-            if waited_s >= 30:  # F9 v5.2: ghi phút chờ hàng đợi nặng vào log.md của tập
-                wmin = round(waited_s / 60, 1)
-                print(f'hàng đợi nặng: đã chờ {wmin} phút trước khi chạy {what}', flush=True)
-                if ep_code:
-                    hits = sorted(EPISODES.glob(f'{str(ep_code).split("_")[0].upper()}_*')) + sorted(EPISODES.glob(str(ep_code).split('_')[0].upper()))
-                    if hits and hits[0].is_dir():
-                        log(hits[0], f'heavy_slot ({what}): chờ hàng đợi nặng {wmin} phút')
-            hp = lp.resolve().with_suffix('.holder.json')
-            hp.write_text(json.dumps({'pid': os.getpid(), 'what': what, 'ep': ep_code, 'ts': now(), 'root': str(ROOT)},
-                                     ensure_ascii=False), encoding='utf-8')
-            os.environ['RZ_HEAVY_HELD'] = '1'
-            try:
-                yield
-            finally:
-                os.environ.pop('RZ_HEAVY_HELD', None)
-                hp.unlink(missing_ok=True)
+            import doctor  # noqa: PLC0415
+            doctor.auto_purge()
+        except Exception as e:  # noqa: BLE001  dọn hỏng không chặn việc
+            print(f'tự dọn media lỗi: {e}', flush=True)
+    disk_block(machine_state()['disk_free_gb'], k, what)
+
+    def _measure() -> dict:
+        ms = machine_state()
+        return {'ram_free_gb': ms.get('ram_free_gb'), 'pressure': ms.get('pressure')}
+
+    def _swap_disk() -> str:  # RAM và áp lực do heavy_slots kiểm; ở đây chỉ còn swap + ổ
+        ms = machine_state()
+        return heavy_ready({**ms, 'ram_free_gb': None})
+
+    with heavy_slots.acquire(what, ep_code, channel=str(PROFILE.get('channel_id') or ROOT.name), root=str(ROOT),
+                             cfg_heavy=k, measure_fn=_measure, extra_check=_swap_disk):
+        waited_s = time.time() - t0
+        if waited_s >= 30:  # F9 v5.2: ghi phút chờ hàng đợi nặng vào log.md của tập
+            wmin = round(waited_s / 60, 1)
+            print(f'hàng đợi nặng: đã chờ {wmin} phút trước khi chạy {what}', flush=True)
+            if ep_code:
+                hits = sorted(EPISODES.glob(f'{str(ep_code).split("_")[0].upper()}_*')) + sorted(EPISODES.glob(str(ep_code).split('_')[0].upper()))
+                if hits and hits[0].is_dir():
+                    log(hits[0], f'heavy_slot ({what}): chờ hàng đợi nặng {wmin} phút')
+        os.environ['RZ_HEAVY_HELD'] = '1'
+        try:
+            yield
         finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
+            os.environ.pop('RZ_HEAVY_HELD', None)
+
+
+def heavy_max_slots() -> int:
+    """Số slot việc nặng toàn máy hiện hành (env SS_HEAVY_MAX_SLOTS > <state>/config.yaml > config v4.heavy.max_slots > 2)."""
+    import heavy_slots  # noqa: PLC0415
+    return heavy_slots.settings((CFG.get('v4') or {}).get('heavy') or {})['max_slots']
 
 
 def render_concurrency() -> int | None:

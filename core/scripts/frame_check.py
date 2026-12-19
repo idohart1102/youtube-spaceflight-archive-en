@@ -620,12 +620,13 @@ def main():
     max_par = int((rz.CFG.get('v53') or {}).get('parallel_chapters_max', 4))
     jobs = min(len(chs), max_par, a.jobs if a.jobs > 0 else (int((rz.CFG.get('v53') or {}).get('parallel_chapters_default', 3)) if len(chs) > 1 else 1))
     worst = 0
-    if jobs > 1:
-        from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
-        with ThreadPoolExecutor(max_workers=jobs) as ex:
-            results = list(ex.map(lambda ch: (ch, check_chapter(ep, ch, a.force, chunks, epi)), chs))
-    else:
-        results = [(ch, check_chapter(ep, ch, a.force, chunks, epi)) for ch in chs]
+    with rz.heavy_slot('frame-check ' + ','.join(chs), rz.code_of(ep)):  # v1.7.2: cả lô chương trong 1 slot việc nặng toàn máy
+        if jobs > 1:
+            from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+            with ThreadPoolExecutor(max_workers=jobs) as ex:
+                results = list(ex.map(lambda ch: (ch, check_chapter(ep, ch, a.force, chunks, epi)), chs))
+        else:
+            results = [(ch, check_chapter(ep, ch, a.force, chunks, epi)) for ch in chs]
     for ch, r in results:
         bad = [x for x in r['rows'] if x['issues']]
         print(f"{ch}: {'ĐẠT' if r['ok'] else 'KHÔNG ĐẠT'} ({len(r['rows'])} cảnh) → {r['page']}")

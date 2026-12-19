@@ -113,7 +113,7 @@ def sections(ep):
     out.append(('## 4. Lời đọc theo chương (kèm tiếng gốc trong video)', []))
     for ch in sc['chapters']:
         title = ch['title'] or (times[0][1] if times else 'Prolog')
-        at = stamp.get(title.strip(), '0:00' if ch['num'] == 0 else '')
+        at = stamp.get(title.strip()) or ('0:00' if ch['num'] == 0 else (times[ch['num']][0] if len(times) == len(sc['chapters']) and ch['num'] < len(times) else ''))
         if not at:
             sys.exit(f'chapters.txt không có mốc cho chương "{title}"')
         items = [f'[Tên chương] {title}'] if ch['title'] else []
