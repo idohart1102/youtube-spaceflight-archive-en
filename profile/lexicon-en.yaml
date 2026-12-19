@@ -12,5 +12,7 @@ entries:
   Baikonur: "Bye-koh-noor"
   Korolev: "Kor-oh-lyov"
   Tsiolkovsky: "Ts-yohl-kov-skee"
+  "0.05": "zero point zero five"
+  Nicollier: "Nickoliay"
 
 regex_entries: {}
