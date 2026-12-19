@@ -1,7 +1,7 @@
 {
   "tag": "v1.7.2",
-  "commit_sha": "ded3584d64736021526b253e1d1a61b8353afff9",
-  "synced_at": "2026-12-19T09:25:10",
+  "commit_sha": "1cdb15f4fc46670f62d5d4a56be7776fdc1c051c",
+  "synced_at": "2026-12-19T09:31:21",
   "source_repo": "space-studio-core",
   "excluded": [
     "lexicon*.yaml",
@@ -175,7 +175,7 @@
     "core/templates/episode/status.yaml": "5121174806b2b1772d5381122ba3b38e6bccc1cf86a2156e10d466381dcba691",
     "core/tests/fixtures/script_rules_de.yaml": "ba67af6fd77e344b4a53aedc54ae285734844d33abe230595beed56d7bcfe5ee",
     "core/tests/fixtures/script_rules_en.yaml": "0955a3088f3bf669cc0265ee8565dc4700778d3ded2654075e34ddd7126a865d",
-    "core/tests/run_all.py": "816734395045e761f02c143ef38226e20a5c78db87608e69a2e03594401ab23b",
+    "core/tests/run_all.py": "8ea243eb04904a2f4713ec2dbbc46b38573d12705ff5402674bb84f9c651ac3b",
     "core/tests/test_archive_floor.py": "27b1937a69f0c13593325974deeff39028ecfd91e4cea2e346091ea61dbc172f",
     "core/tests/test_audit_v54_fixes.py": "262567776419b14acf3f6ebbf26d7f2df4c1068b542232fb109d563da3c10df5",
     "core/tests/test_ban_dich.py": "00831af2d92bba1ed3589622fbcbac7776845b0921a13aed9b621fcedea7a43a",

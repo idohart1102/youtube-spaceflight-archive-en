@@ -95,6 +95,8 @@ def smoke_test_plan_lint_autofix(timeout: int = 120) -> tuple[int, str]:
             'F01_003': {'src': 'F01', 'start': 19.5, 'end': 30.0, 'vat': 'Orbit'},
         }), encoding='utf-8')
         env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'RZ_CORE_ANY': '1', 'TMPDIR': str(tmp)}
+        env.update({'RZ_HEAVY_LOCK': str(tmp / 'heavy.lock'), 'SS_HEAVY_STATE_DIR': str(tmp / 'heavy-state'),
+                    'SS_HEAVY_RAM_MIN_GB': '0', 'SS_HEAVY_PRESSURE_MAX': '4', 'SS_HEAVY_NIGHT_HOURS': 'off', 'SS_HEAVY_RAMP_S': '0'})
         # 1. --auto-fix --dry-run phải chạy sạch, không traceback
         r1 = subprocess.run([sys.executable, str(SCRIPTS / 'plan_lint.py'), str(ep), '--auto-fix', '--dry-run'],
                             cwd=REPO, capture_output=True, text=True, timeout=timeout, env=env)
@@ -128,6 +130,9 @@ def main() -> int:
         t0 = time.time()
         tmp = Path(tempfile.mkdtemp(prefix=f'rz-run-{f.stem}-'))
         env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'TMPDIR': str(tmp), 'RZ_TEST_NO_REAL_DRIVE': '1'}
+        # v1.7.2: slot việc nặng của test tách khỏi máy thật (không giữ heavy.lock thật, không chờ tập đang chạy / RAM / giờ đêm)
+        env.update({'RZ_HEAVY_LOCK': str(tmp / 'heavy.lock'), 'SS_HEAVY_STATE_DIR': str(tmp / 'heavy-state'),
+                    'SS_HEAVY_RAM_MIN_GB': '0', 'SS_HEAVY_PRESSURE_MAX': '4', 'SS_HEAVY_NIGHT_HOURS': 'off', 'SS_HEAVY_RAMP_S': '0'})
         # Các bộ test hồi quy lõi DE cũ kiểm giá trị mặc định DE (config.defaults.yaml);
         # test_profile_en_e001 và test_v4 (kiểm doctor --strict của repo hiện tại) chạy với profile thật của repo
         if f.name not in ('test_profile_en_e001.py', 'test_v4.py') and (REPO / 'studio-profile.yaml').exists() and not os.environ.get('RZ_PROFILE'):
