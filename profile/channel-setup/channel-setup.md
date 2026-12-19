@@ -1,10 +1,10 @@
-# Hồ sơ kênh YouTube — Spaceflight Archive (EN) · bản nháp
+# Hồ sơ kênh YouTube — Spaceflight Archive (EN) · bản nháp v2
 
-- **Trạng thái:** bản nháp để MrBeast chấm và trình Sếp. Chưa thao tác gì trên YouTube / YouTube Studio.
-- **Định vị đã chốt:** *"The Actual Mission Audio"*.
-- **Số liệu gốc:** `research.md` (vidIQ, 2026-12-19). **Ảnh:** `assets/` (bản gốc) và `assets/previews/` (bản thu nhỏ đúng cỡ hiển thị). Script dựng ảnh: `tools/make_brand.py`.
+- **Trạng thái:** bản nháp v2 để MrBeast chấm và trình Sếp. Chưa thao tác gì trên YouTube / YouTube Studio.
+- **Sửa ngày 19/12/2026 theo lệnh Sếp:** bỏ hẳn ý "audio" khỏi bộ nhận diện. Kênh là **kênh phim tài liệu lịch sử bay vũ trụ**, không phải kênh âm thanh. Logo, banner, watermark, slogan, mô tả, từ khóa, playlist và trailer đã làm lại; bản v1 (sóng âm, "The Actual Mission Audio") đã gỡ khỏi thư mục, xem lại trong lịch sử Git (commit e7fc768).
+- **Số liệu gốc:** `research.md` (vidIQ, 2026-12-19). **Ảnh:** `assets/` (bản gốc) và `assets/previews/` (bản thu nhỏ, bản thử trên khung hình). Script dựng ảnh: `tools/make_brand.py`.
 - **Quy ước:** mọi chữ tiếng Anh có bản dịch tiếng Việt ngay dưới, đánh dấu *VI:*.
-- **Luật kênh đã đối chiếu:** không nhắc tên kênh trong lời đọc (v1.6.1) và trong metadata video (`meta_rules.yaml` cấm `channel_names`); không logo NASA (meatball/worm); không link web trong mô tả; minh bạch AI ở mục `Transparency`; CC-BY ghi thuần chữ, không URL.
+- **Luật kênh đã đối chiếu:** không nhắc tên kênh trong lời đọc (v1.6.1) và trong metadata video (`meta_rules.yaml` cấm `channel_names`); không logo, phông hay màu nhận diện của NASA; không link web trong mô tả; minh bạch AI ở mục `Transparency`; CC-BY ghi thuần chữ, không URL.
 
 ---
 
@@ -12,13 +12,14 @@
 
 | Hạng mục | Đề xuất (PA1) | Dự phòng |
 |---|---|---|
-| Tên hiển thị | **Spaceflight Archive** | Flight Loop Archive · Air-to-Ground Archive · Capcom Tapes |
+| Tên hiển thị | **Spaceflight Archive** | Spaceflight Dossier · Spaceflight Casebook · Spaceflight Chronicles |
 | Handle | **@TheSpaceflightArchive** | @SpaceflightArchiveHQ · @SpaceflightArchiveTV |
-| 3 từ khóa chính | **NASA history** · **space disaster** · **NASA documentary** | phụ: Apollo documentary, space shuttle documentary |
-| Logo | **PA1** nền xanh đêm, chữ SA trắng, sóng âm hổ phách, viền xanh băng | PA2 đĩa hổ phách, SA xanh đêm, quỹ đạo |
-| Banner | **PA1** tự dựng: nền sao, cột sóng âm hổ phách, tên kênh + slogan | PA2 ảnh Earthrise (Apollo 8, NASA, public domain) |
+| Slogan | **SPACEFLIGHT HISTORY DOCUMENTARIES** | The True Stories Behind the Missions · Every Mission Leaves a Paper Trail |
+| 3 từ khóa chính | **NASA history** · **space disaster** · **NASA documentary** | phụ: spaceflight history, Apollo documentary, space shuttle documentary |
+| Logo | **PA1 "khung ngắm"**: SA trắng trong 4 góc khung xanh băng, gạch hổ phách | PA2 "quỹ đạo phóng": SA trắng, đường bay lên hổ phách |
+| Banner | **PA1 ảnh lưu trữ NASA** sts061-73-040 (Hubble trước khi được bắt về, STS-61, 12/1993, public domain) | PA2 tự dựng kiểu điện ảnh: rìa Trái Đất lúc bình minh, khung chữ ở giữa |
 | Danh mục | **Science & Technology** | Education |
-| Cảnh báo lớn | Handle **@SpaceflightArchive đã có chủ** (kênh rỗng, 0 video, mở 27/3/2025); có 1 kênh khác trùng tên hiển thị "Spaceflight Archive" (5 sub, 8 video) | Sếp kiểm xem kênh rỗng kia có phải của Sếp không (mục 1.3) |
+| Cảnh báo | Handle **@SpaceflightArchive đã có chủ** (kênh rỗng, 0 video, mở 27/3/2025); 1 kênh khác trùng tên hiển thị (5 sub) | Sếp kiểm xem kênh rỗng kia có phải của Sếp không (mục 1.3) |
 
 ---
 
@@ -29,8 +30,8 @@
 
 *VI:* Kho Lưu Trữ Bay Vũ Trụ.
 
-- Ưu: đúng hồ sơ `studio-profile.yaml`, đã gắn với bộ áo `spaceflight_archive`, E002 đã vào kho dưới tên này; chữ "Archive" khớp định vị băng gốc.
-- Rủi ro: tên hiển thị YouTube **không độc quyền**. Đã có 2 kênh cùng tên (cả hai rất nhỏ, xem `research.md` mục 6). Kiểu tên "… Archive / … Files" đang đông kênh mới giọng AI từ quý 4/2026 (Orbit Files, Spaceflight Files, Orbit Archive, Liftoff Archive…). Banner + logo + slogan "The Actual Mission Audio" là thứ tách mình khỏi đám đó.
+- Ưu: đúng hồ sơ `studio-profile.yaml`, gắn với bộ áo `spaceflight_archive`; E002 đã vào kho dưới tên này. Chữ "Archive" khớp kênh phim tài liệu dựng từ tư liệu lưu trữ thật (sàn ≥ 75%).
+- Rủi ro: tên hiển thị YouTube **không độc quyền**. Đã có 2 kênh cùng tên (đều rất nhỏ, xem `research.md` mục 6). Kiểu tên "… Archive / … Files" đang đông kênh mới từ quý 4/2026; logo + banner + slogan là thứ tách mình ra.
 
 ### 1.2 Handle
 
@@ -42,46 +43,64 @@
 | ✗ | @SpaceflightArchive | **200 – đã có chủ** (UCdUs6SArwBbsfRlvpI4FIKg, 0 video) | đã dùng |
 | ✗ | @SpaceflightArchives | 200 – kênh "Space flight archives" | đã dùng |
 
-Lý do chọn PA1: đọc lên giống hệt tên kênh ("the spaceflight archive"), không thêm đuôi lạ như HQ/TV. Tránh @SpaceflightArchiveFiles (dễ nhầm với kênh "Spaceflight Files") và @SpaceflightArchiveEN (đuôi ngôn ngữ thừa với khán giả Mỹ).
+Lý do chọn PA1: đọc lên giống hệt tên kênh ("the spaceflight archive"), không thêm đuôi lạ. Tránh @SpaceflightArchiveFiles (dễ nhầm kênh "Spaceflight Files") và @SpaceflightArchiveEN (đuôi ngôn ngữ thừa với khán giả Mỹ).
 
-**Mức chắc chắn:** 404 = hiện không có kênh công khai nào dùng handle. Không loại trừ handle bị YouTube giữ chỗ/khóa. Ô chọn handle trong YouTube Studio là phép thử cuối, nó báo còn trống hay không ngay khi gõ.
+**Mức chắc chắn:** 404 = hiện không có kênh công khai nào dùng handle. Không loại trừ handle bị YouTube giữ chỗ/khóa. Ô chọn handle trong YouTube Studio là phép thử cuối.
 
 ### 1.3 Việc cần Sếp kiểm
-Kênh UCdUs6SArwBbsfRlvpI4FIKg (tên "Spaceflight Archive", handle @SpaceflightArchive, mở 27/3/2025, 0 video) có thể là kênh Sếp tạo sẵn trước đây. Nếu đúng là của Sếp: dùng luôn kênh đó và handle @SpaceflightArchive (tốt nhất). Nếu không: dùng @TheSpaceflightArchive.
+Kênh UCdUs6SArwBbsfRlvpI4FIKg (tên "Spaceflight Archive", handle @SpaceflightArchive, mở 27/3/2025, 0 video) có thể là kênh Sếp tạo sẵn trước đây. Nếu đúng: dùng luôn kênh đó và handle @SpaceflightArchive. Nếu không: dùng @TheSpaceflightArchive.
 
-### 1.4 Tên dự phòng (nếu Sếp muốn tên ít trùng hơn)
+### 1.4 Tên dự phòng kiểu phim tài liệu (bỏ các tên mang nghĩa âm thanh của bản v1)
 
-| Tên | Handle (404 = chưa thấy ai dùng) | Ý nghĩa / lý do |
-|---|---|---|
-| **Flight Loop Archive** | @FlightLoopArchive (404) | "Flight loop" là kênh liên lạc nội bộ trong Mission Control, nơi có băng gốc; đúng định vị, chưa ai dùng |
-| **Air-to-Ground Archive** | @AirToGroundArchive (404) | "Air-to-ground" là tên chính thức của băng liên lạc tàu–mặt đất NASA |
-| **Capcom Tapes** | @CapcomTapes (404) | CAPCOM là người duy nhất nói chuyện với phi hành gia; ngắn, dễ nhớ. Nhược: "Tapes" gần "Mission Tapes" (kênh Canada 251 sub) |
+| Tên | Handle | Trùng tên (vidIQ `youtube_search`, 19/12) | Ý nghĩa / lý do |
+|---|---|---|---|
+| **Spaceflight Dossier** | @SpaceflightDossier (404) | không thấy kênh nào cùng tên | "Dossier" = hồ sơ điều tra; hợp kiểu kể chuyện điều tra sự cố, ít đụng hàng nhất |
+| **Spaceflight Casebook** | @SpaceflightCasebook (404) | chưa tra vidIQ | "Casebook" = sổ ghi các vụ việc; hợp loạt thảm họa/giải cứu |
+| **Spaceflight Chronicles** | @SpaceflightChronicles (404) | có "Space Chronicles" (4 sub), "Space Chronicles US" (67 sub), "Mars Chronicles" (6,8K sub) | Dễ hiểu nhất nhưng chữ "Chronicles" đã đông |
 
-*VI (tên):* Kho Băng Kênh Điều Hành Bay · Kho Băng Không Đối Đất · Băng Của CAPCOM.
+*VI (tên):* Hồ Sơ Bay Vũ Trụ · Sổ Vụ Việc Bay Vũ Trụ · Biên Niên Bay Vũ Trụ.
 
 Đổi tên kênh thì phải sửa `studio-profile.yaml` (`channel_name`, `forbidden_channel_names`, `cta_brand`) và `meta_rules.yaml` (`channel_names`); việc này ngoài phạm vi bản nháp.
 
 ---
 
-## 2. Mô tả kênh (SEO, 990 ký tự, không link)
+## 2. Slogan (thay "THE ACTUAL MISSION AUDIO")
+
+| # | Slogan (EN) | *VI* | Nhận xét |
+|---|---|---|---|
+| 1 | **Spaceflight History Documentaries** — **khuyên dùng** | Phim tài liệu lịch sử bay vũ trụ | Người lạ hiểu kênh làm gì trong 1 giây; gần cụm tìm kiếm "space history documentary" và "spaceflight history"; trung tính, hợp mọi tập (thảm họa, giải cứu, kỹ thuật) |
+| 2 | The True Stories Behind the Missions | Những câu chuyện có thật đằng sau các sứ mệnh | Gợi tò mò, giọng phim tài liệu; nhưng không nói rõ là vũ trụ nếu đứng một mình |
+| 3 | Every Mission Leaves a Paper Trail | Mỗi sứ mệnh đều để lại dấu vết hồ sơ | Khớp chữ ký cuối video trong `studio-profile.yaml` (`cta_brand.signature`), giàu cảm xúc; hợp làm câu kết trailer hơn là slogan banner |
+
+Banner dùng slogan 1, dòng phụ:
 
 ```text
-Original NASA mission audio, real archive film, and the calls that decided each flight. This channel tells NASA history the way it sounded: the flight loops, the air-to-ground calls, the voices in Mission Control when things went wrong.
+Archive film · Mission records · The decisions behind every flight
+```
 
-Every NASA documentary here follows one mission from drawing board to moment of truth: Apollo, Skylab, the Space Shuttle, Hubble and the rest of NASA history. We cover space disasters, near misses and rescues in orbit, with the engineering explained in plain English and 3D models.
+*VI:* Phim lưu trữ · Hồ sơ sứ mệnh · Những quyết định đằng sau mỗi chuyến bay
 
-Most space disaster stories are told with stock animation. Here, every NASA documentary starts with the tape. Quotes match the original transcripts, archive film is public domain from NASA and the National Archives, and sources are listed under every video.
+---
+
+## 3. Mô tả kênh (SEO, 986 ký tự, không link)
+
+```text
+Spaceflight history documentaries built from NASA archive film, mission records and the decisions behind each flight. This channel tells NASA history one mission at a time: who made the call, what the engineers knew, and what happened next.
+
+Every NASA documentary here follows one mission from drawing board to moment of truth: Apollo, Skylab, the Space Shuttle, Hubble and the rest of NASA history. We cover space disasters, near misses and rescues in orbit, with the engineering explained in plain English.
+
+Most space disaster stories are told with stock animation. Here, every NASA documentary starts with the archive. Quotes match the original transcripts, film and photos are public domain from NASA and the National Archives, and sources are listed under every video.
 
 If you want NASA history without the hype, a NASA documentary built on real evidence, or a space disaster explained step by step, subscribe and open the archive.
 
 Independent channel, not affiliated with NASA.
 ```
 
-*VI:* Băng ghi âm gốc các sứ mệnh NASA, phim lưu trữ thật, và những quyết định đã định đoạt từng chuyến bay. Kênh này kể lịch sử NASA đúng như nó đã vang lên: các kênh liên lạc điều hành bay, các cuộc gọi tàu–mặt đất, những giọng nói trong Trung tâm Điều khiển Sứ mệnh khi mọi thứ trục trặc.
+*VI:* Phim tài liệu lịch sử bay vũ trụ dựng từ phim lưu trữ của NASA, hồ sơ sứ mệnh và những quyết định đằng sau từng chuyến bay. Kênh này kể lịch sử NASA từng sứ mệnh một: ai ra quyết định, các kỹ sư đã biết gì, và chuyện gì xảy ra tiếp theo.
 
-Mỗi phim tài liệu NASA ở đây theo một sứ mệnh từ bàn vẽ tới khoảnh khắc quyết định: Apollo, Skylab, Tàu con thoi, Hubble và phần còn lại của lịch sử NASA. Kênh kể về các thảm họa vũ trụ, những lần suýt chết và các cuộc giải cứu trên quỹ đạo, phần kỹ thuật được giải thích bằng tiếng Anh dễ hiểu và mô hình 3D.
+Mỗi phim tài liệu NASA ở đây theo một sứ mệnh từ bàn vẽ tới khoảnh khắc quyết định: Apollo, Skylab, Tàu con thoi, Hubble và phần còn lại của lịch sử NASA. Kênh kể về các thảm họa vũ trụ, những lần suýt chết và các cuộc giải cứu trên quỹ đạo, phần kỹ thuật được giải thích bằng tiếng Anh dễ hiểu.
 
-Phần lớn chuyện thảm họa vũ trụ được kể bằng hoạt hình dựng sẵn. Ở đây, mỗi phim tài liệu NASA bắt đầu bằng cuộn băng. Lời trích khớp bản ghi gốc, phim lưu trữ là tư liệu công cộng của NASA và Cục Lưu trữ Quốc gia Mỹ, và nguồn được ghi dưới mỗi video.
+Phần lớn chuyện thảm họa vũ trụ được kể bằng hoạt hình dựng sẵn. Ở đây, mỗi phim tài liệu NASA bắt đầu từ kho lưu trữ. Lời trích khớp bản ghi gốc, phim và ảnh là tư liệu công cộng của NASA và Cục Lưu trữ Quốc gia Mỹ, và nguồn được ghi dưới mỗi video.
 
 Nếu bạn muốn lịch sử NASA không thổi phồng, một phim tài liệu NASA dựa trên bằng chứng thật, hay một thảm họa vũ trụ được giải thích từng bước, hãy đăng ký và mở kho lưu trữ.
 
@@ -94,139 +113,148 @@ Kênh độc lập, không liên kết với NASA.
 | NASA history | **3** | đoạn 1, đoạn 2, đoạn 4 |
 | NASA documentary | **3** | đoạn 2, đoạn 3, đoạn 4 |
 | space disaster (gồm "space disasters") | **3** | đoạn 2, đoạn 3, đoạn 4 |
-| Phụ: Apollo / Space Shuttle / Mission Control / mission audio | 1 mỗi từ | — |
+| Phụ: spaceflight history / Apollo / Space Shuttle | 1 mỗi từ | đoạn 1, 2 |
 
-- Độ dài: **990 / 1000** ký tự. Không có URL, email hay "www".
-- Không nhắc tên kênh trong mô tả (tên đã hiện ở đầu trang kênh; tránh nhồi).
-- 150 ký tự đầu (phần hiện trong kết quả tìm kiếm) chứa "NASA mission audio" + "archive film" = lời hứa định vị.
+- Độ dài: **986 / 1000** ký tự. Không URL, email hay "www". Không còn chữ "audio" hay "tape".
+- 150 ký tự đầu (phần hiện trong kết quả tìm kiếm) mở bằng "Spaceflight history documentaries" = đúng slogan và thể loại.
 
 ---
 
-## 3. Từ khóa kênh (Channel keywords, 450/500 ký tự khi YouTube tự thêm ngoặc kép)
-
-Dán vào YouTube Studio → Settings → Channel → Basic info → Keywords (gõ từng cụm, Enter):
+## 4. Từ khóa kênh (Channel keywords, 420/500 ký tự theo cách YouTube đếm)
 
 ```text
-NASA history, space disaster, NASA documentary, space disasters, Apollo documentary, space shuttle documentary, space history documentary, NASA mission audio, mission control audio, Apollo mission audio, original NASA audio, Apollo program, Skylab, Hubble Space Telescope, space shuttle, space race, spaceflight history, space documentary, moon landing, Challenger disaster, Columbia disaster, space rescue, NASA archive footage
+NASA history, space disaster, NASA documentary, space disasters, spaceflight history, space history documentary, Apollo documentary, space shuttle documentary, spaceflight documentary, NASA archive footage, Apollo program, Apollo missions, Skylab, Hubble Space Telescope, space shuttle, space race, space documentary, moon landing, Challenger disaster, Columbia disaster, space rescue, NASA missions
 ```
 
-*VI:* lịch sử NASA, thảm họa vũ trụ, phim tài liệu NASA, các thảm họa vũ trụ, phim tài liệu Apollo, phim tài liệu tàu con thoi, phim tài liệu lịch sử vũ trụ, băng sứ mệnh NASA, băng Trung tâm Điều khiển, băng sứ mệnh Apollo, băng gốc NASA, chương trình Apollo, Skylab, Kính viễn vọng Hubble, tàu con thoi, cuộc đua vào vũ trụ, lịch sử bay vũ trụ, phim tài liệu vũ trụ, đổ bộ Mặt Trăng, thảm họa Challenger, thảm họa Columbia, giải cứu vũ trụ, phim lưu trữ NASA.
+*VI:* lịch sử NASA, thảm họa vũ trụ, phim tài liệu NASA, các thảm họa vũ trụ, lịch sử bay vũ trụ, phim tài liệu lịch sử vũ trụ, phim tài liệu Apollo, phim tài liệu tàu con thoi, phim tài liệu bay vũ trụ, phim lưu trữ NASA, chương trình Apollo, các sứ mệnh Apollo, Skylab, Kính viễn vọng Hubble, tàu con thoi, cuộc đua vào vũ trụ, phim tài liệu vũ trụ, đổ bộ Mặt Trăng, thảm họa Challenger, thảm họa Columbia, giải cứu vũ trụ, các sứ mệnh NASA.
 
-- 23 cụm · 406 ký tự khi nối bằng dấu phẩy · **450 ký tự** theo cách YouTube đếm (cụm có khoảng trắng bị bọc ngoặc kép) → dưới trần 500.
-- Không đưa tên kênh đối thủ vào từ khóa (vi phạm chính sách metadata gây hiểu nhầm).
-
----
-
-## 4. Logo "SA" (800×800 PNG, đọc rõ ở 98 px)
-
-| | PA1 — **khuyên dùng** | PA2 |
-|---|---|---|
-| File | `assets/logo-pa1-800.png` | `assets/logo-pa2-800.png` |
-| Mô tả | Nền xanh đêm (#0B1220→#14203A), chữ **SA** trắng Barlow Condensed ExtraBold, dải sóng âm hổ phách #FF9F1C dưới chữ, viền tròn xanh băng #7DD3FC | Nền hổ phách #FF9F1C, chữ **SA** xanh đêm, elip quỹ đạo nghiêng + chấm vệ tinh trắng |
-| Ở 98 px / 48 px | SA rõ, tương phản cao nhất; sóng âm còn thấy ở 98 px, ở 48 px thành vạch nhỏ | SA rõ ở 98 px; ở 24–32 px quỹ đạo cắt chữ làm rối |
-| Vì sao | Sóng âm = "mission audio" ngay trên avatar; cùng bảng màu `thumb_brand` (hổ phách + xanh băng) nên thumbnail và avatar nhận ra nhau; nền tối nổi bật trên cả nền trắng lẫn chế độ tối của YouTube | Nổi bật trong feed nhờ màu cam, nhưng kiểu "huy hiệu quỹ đạo" rất phổ biến ở kênh vũ trụ, không nói gì về băng gốc |
-
-Bản xem cỡ thật (cắt tròn như YouTube, 176/98/48/32/24 px): `assets/previews/logo-sizes-light.png`, `assets/previews/logo-sizes-dark.png`.
-
-Chữ duy nhất trên logo là **SA** (viết tắt tên kênh, không phải câu cần dịch). Font Barlow Condensed (giấy phép SIL OFL). Không dùng biểu tượng, phông hay màu của NASA.
+- 22 cụm · 399 ký tự nối bằng dấu phẩy · **420 ký tự** khi YouTube bọc ngoặc kép cụm có khoảng trắng → dưới trần 500.
+- Đã bỏ các cụm mission audio / mission control audio / Apollo mission audio / original NASA audio của bản v1. Không đưa tên kênh đối thủ vào từ khóa.
 
 ---
 
-## 5. Banner (2560×1440, vùng an toàn 1546×423 ở giữa)
+## 5. Logo "SA"
+
+Mỗi phương án có 3 file: avatar 800×800 (nền xanh đêm, YouTube tự cắt tròn), logo bug nền trong suốt **256 px** và **512 px** để chèn góc trên bên phải video. Bản bug có viền tối + bóng mờ nên đọc được trên cả cảnh sáng lẫn tối. Chữ duy nhất là **SA** (viết tắt tên kênh). Font Barlow Condensed ExtraBold (SIL OFL). Màu theo `thumb_brand` của kênh: trắng, xanh băng #7DD3FC, hổ phách #FF9F1C, nền xanh đêm #0B1220. Không dùng logo, phông hay màu nhận diện của NASA (không meatball đỏ–xanh, không chữ "worm"). Không có sóng âm hay biểu tượng âm thanh.
 
 | | PA1 — **khuyên dùng** | PA2 |
 |---|---|---|
-| File | `assets/banner-pa1-2560x1440.png` | `assets/banner-pa2-2560x1440.jpg` |
-| Nền | **Tự dựng 100% bằng code**: nền xanh đêm chuyển sắc, sao ngẫu nhiên, lưới mờ kiểu màn hình console, cột sóng âm hổ phách (minh họa, không phải băng thật), khung 4 góc xanh băng #38BDF8 quanh vùng an toàn | Ảnh **Earthrise**, Apollo 8, 24/12/1968, chụp bởi William Anders, NASA, mã AS08-14-2383 (**public domain**; tải từ kho ảnh NASA, cắt 2400×1350 rồi phóng 2560×1440, làm tối bên trái để đặt chữ) |
-| Rủi ro bản quyền | 0 | Thấp: ảnh NASA là public domain; không có logo NASA trong ảnh |
-| Vì sao | Chữ + slogan + sóng âm nằm gọn trong vùng an toàn → điện thoại, máy tính, TV đều đọc đủ; nói rõ định vị "băng gốc". Màu khớp logo PA1 và thumbnail | Cảm xúc mạnh, nhưng Earthrise là ảnh vũ trụ bị dùng nhiều nhất; trên máy tính đỉnh Trái Đất bị cắt; không có tín hiệu "âm thanh" |
-| Lưu ý | Kênh Radio-Active cũng dùng nền tối + đường sóng âm + slogan "REAL AUDIO · REAL MOMENTS". PA1 đã tách khác: cột sóng âm dày màu hổ phách (họ: đường sine mảnh xanh lá), chữ condensed đậm, khung góc xanh băng, nền sao. MrBeast cân nhắc nếu muốn khác hẳn thì chọn PA2 | — |
+| Ý tưởng | **Khung ngắm máy quay**: SA trắng nằm trong 4 góc khung xanh băng, gạch ngang hổ phách dưới chữ (kiểu nhãn phim tài liệu) | **Quỹ đạo phóng**: SA trắng, đường bay lên màu hổ phách từ dưới trái vượt qua chữ A, kết thúc bằng chấm trắng |
+| Avatar 800 | `assets/logo-pa1-avatar-800.png` | `assets/logo-pa2-avatar-800.png` |
+| Bug 256 / 512 | `assets/logo-pa1-bug-256.png`, `assets/logo-pa1-bug-512.png` | `assets/logo-pa2-bug-256.png`, `assets/logo-pa2-bug-512.png` |
+| Ở 98 / 48 / 24 px | SA rõ ở mọi cỡ; 4 góc khung còn thấy tới 48 px | SA rõ; đường bay mảnh dần mất ở 32–24 px |
+| Trên video (88 px, đậm 80%) | Khung xanh băng + viền tối nổi trên cả nền trắng phòng sạch lẫn nền đen vũ trụ | Đọc được, nhưng đường bay mảnh khó thấy trên nền sáng |
+| Vì sao chọn | 4 góc khung chính là phụ kiện nhận diện đã có của kênh (`thumb_brand.accessory_color` #38BDF8, khung 4 góc trên thumbnail) → avatar, logo trong video và thumbnail nhận ra nhau; khung ngắm = "nhìn tận mắt tư liệu", đúng tinh thần phim tài liệu; hình khối đơn giản, cân đối nên bền ở cỡ nhỏ | Năng động, gợi "phóng tàu", nhưng đường cong bay lên rất phổ biến ở logo không gian; nét mảnh yếu ở cỡ nhỏ và trên cảnh sáng |
 
-Bản xem theo thiết bị: `assets/previews/banner-pa1-zones.png` (khung vàng = vùng máy tính 2560×423, khung xanh lá = vùng an toàn/điện thoại 1546×423), `…-desktop-view.png`, `…-mobile-view.png`; tương tự cho PA2.
+**Previews:**
+- Avatar cắt tròn 176 / 98 / 48 / 32 / 24 px: `assets/previews/logo-avatar-sizes-light.png`, `assets/previews/logo-avatar-sizes-dark.png`.
+- Logo bug đặt đúng thông số bộ áo (`core/remotion/src/skins.extra.ts`: cỡ 88 px, cách phải 52, cách trên 44, đậm 80%) lên 2 khung hình 1920×1080, kèm ô phóng to 2× góc trên bên phải:
+  - khung tối: `assets/previews/logo-pa1-bug-on-dark-1920.jpg`, `assets/previews/logo-pa2-bug-on-dark-1920.jpg` (ảnh NASA **sts061-73-040**, Hubble trước khi được Endeavour bắt về, STS-61, 12/1993, public domain);
+  - khung sáng: `assets/previews/logo-pa1-bug-on-bright-1920.jpg`, `assets/previews/logo-pa2-bug-on-bright-1920.jpg` (ảnh NASA/MSFC **8552025**, lắp ráp Hubble trong phòng sạch Lockheed, 1985, public domain).
+  - Hai ảnh lấy từ tư liệu đã khai giấy phép của E002 (`footage.yaml`, workspace crinoid), chỉ đọc.
 
-### Chữ trên banner
+Việc kèm theo (ngoài phạm vi bản nháp): khi Sếp chọn logo, chép bug 256 của phương án đó đè lên `profile/brand/logo-sa/sa-bug-256.png` (hiện là placeholder) để logo trong video khớp avatar. Chưa làm vì đổi file này sẽ đổi hình các tập dựng sau.
 
-PA1 và PA2 dùng cùng 3 dòng:
+---
+
+## 6. Banner (2560×1440, vùng an toàn 1546×423 ở giữa)
+
+| | PA1 — **khuyên dùng** | PA2 |
+|---|---|---|
+| File | `assets/banner-pa1-2560x1440.jpg` | `assets/banner-pa2-2560x1440.jpg` |
+| Nền | Ảnh lưu trữ NASA **sts061-73-040** (Hubble Space Telescope nears Shuttle Endeavour, STS-61, 12/1993), **public domain**, tải từ images.nasa.gov (bản gốc dùng trong E002). Đặt Hubble bên trái trên nền đen vũ trụ của chính ảnh, làm tối dần sang phải để đặt chữ, hạt phim nhẹ | **Tự dựng 100% bằng code** kiểu điện ảnh: rìa Trái Đất ban đêm lúc bình minh, quầng sáng mặt trời, nền sao, hạt phim, hai dải đen letterbox, 4 góc khung xanh băng quanh chữ |
+| Chữ | Trái tên kênh, slogan, dòng phụ căn trái bên phải ảnh; dòng ghi nguồn nhỏ "Photo: NASA archive sts061-73-040 · STS-61, December 1993" | Ba dòng căn giữa |
+| Rủi ro bản quyền | Thấp: ảnh NASA public domain, không có logo NASA trong khung | 0 |
+| Vì sao | Kênh hứa ≥ 75% tư liệu thật, banner là ảnh lưu trữ thật ghi rõ mã nguồn → nói đúng "phim tài liệu từ kho lưu trữ" ngay khi nhìn; Hubble là hình ảnh dễ nhận ra với khán giả Mỹ; trên điện thoại vẫn thấy nửa thân Hubble cạnh chữ | Sạch, chữ to dễ đọc nhất, hợp mọi chủ đề; nhưng là nền vũ trụ chung chung, không có tư liệu thật nên kém "chất lưu trữ" |
+| Lưu ý | Hubble gắn với E002; nếu muốn banner trung tính hơn về chủ đề thì PA2 | — |
+
+**Previews:** `assets/previews/banner-pa1-zones.png` (khung vàng = vùng máy tính 2560×423, khung xanh lá = vùng an toàn/điện thoại 1546×423), `assets/previews/banner-pa1-desktop-view.png`, `assets/previews/banner-pa1-mobile-view.png`; tương tự cho `banner-pa2-*`.
+
+### Chữ trên banner (cả hai phương án)
 
 ```text
 SPACEFLIGHT ARCHIVE
-THE ACTUAL MISSION AUDIO
-Original NASA tapes · Archive film · The calls that decided each mission
+SPACEFLIGHT HISTORY DOCUMENTARIES
+Archive film · Mission records · The decisions behind every flight
 ```
 
 *VI:*
 KHO LƯU TRỮ BAY VŨ TRỤ
-ÂM THANH THẬT CỦA SỨ MỆNH
-Băng gốc NASA · Phim lưu trữ · Những quyết định đã định đoạt từng sứ mệnh
+PHIM TÀI LIỆU LỊCH SỬ BAY VŨ TRỤ
+Phim lưu trữ · Hồ sơ sứ mệnh · Những quyết định đằng sau mỗi chuyến bay
 
-Không ghi lịch đăng ("new video every…") trên banner vì chưa chốt nhịp đăng; khi Sếp chốt có thể thêm một dòng.
+Riêng PA1 có thêm dòng ghi nguồn:
 
----
+```text
+Photo: NASA archive sts061-73-040 · STS-61, December 1993
+```
 
-## 6. Watermark (150×150 PNG nền trong)
-
-- File: `assets/watermark-150.png`. Chữ **SA** trắng, viền tối mờ để đọc được cả trên cảnh sáng, dải sóng âm hổ phách. Xem trên nền tối và sáng: `assets/previews/watermark-on-dark-and-light.png`.
-- **Thời điểm hiển thị đề xuất: "End of video"** (cuối video). Lý do: video của kênh đã đóng sẵn logo góc phải trên (bộ áo `spaceflight_archive`, `logo.src: brand/logo-sa/sa-bug-256.png`, đậm 80%); watermark YouTube nằm góc phải dưới nên hiện suốt video sẽ thành hai logo cùng lúc. Watermark cuối video vẫn cho người xem trên máy tính bấm đăng ký.
-- Việc kèm theo (ngoài phạm vi bản nháp): khi Sếp chọn logo, thay `profile/brand/logo-sa/sa-bug-256.png` (hiện là placeholder) bằng bản 256 px của logo đã chọn để logo trong video khớp avatar.
+*VI:* Ảnh: kho lưu trữ NASA sts061-73-040 · STS-61, tháng 12/1993
 
 ---
 
-## 7. Danh sách phát (playlist)
+## 7. Watermark (150×150 PNG nền trong)
 
-Đặt theo loạt đang có: E001 Apollo 12 bị sét đánh (SCE to AUX), E002 gương Hubble + STS-61, E003 cứu Skylab (đang dừng theo lệnh Sếp; playlist tạo sẵn, chỉ thêm video khi tập được đăng).
+- File: `assets/watermark-150.png`, làm theo logo PA1 (SA trắng trong 4 góc khung xanh băng, gạch hổ phách, viền tối + bóng mờ). Xem trên nền tối và sáng: `assets/previews/watermark-on-dark-and-light.png`.
+- **Thời điểm hiển thị đề xuất: "End of video".** Video đã đóng sẵn logo góc phải trên (bộ áo `spaceflight_archive`), watermark YouTube nằm góc phải dưới nên bật suốt video sẽ thành hai logo cùng lúc.
+- Nếu Sếp chọn logo PA2, dựng lại watermark bằng `tools/make_brand.py` (đổi `mark_pa1` thành `mark_pa2` ở dòng tạo watermark).
+
+---
+
+## 8. Danh sách phát (playlist)
+
+Đặt theo loạt đang có: E001 Apollo 12 bị sét đánh, E002 gương Hubble + STS-61, E003 cứu Skylab (đang dừng theo lệnh Sếp; playlist tạo sẵn, chỉ thêm video khi tập được đăng).
 
 | # | Tên playlist | Mô tả SEO ngắn | Tập |
 |---|---|---|---|
-| 1 | **Apollo on the Original Mission Tapes** | `Apollo documentaries built on the original NASA mission audio: the air-to-ground calls, the flight loops and the decisions made in seconds. NASA history from Apollo 1 to Apollo 17, told the way it sounded.` | E001 |
+| 1 | **Apollo Documentaries: Inside the Missions** | `Apollo documentaries built from NASA archive film and mission records: the launches, the emergencies and the decisions made in seconds. NASA history from Apollo 1 to Apollo 17, one mission at a time.` | E001 |
 | 2 | **Saved in Orbit: Space Rescue Missions** | `The missions NASA almost lost and the crews who saved them in orbit. From Skylab to the Hubble repair on STS-61, every NASA documentary in this playlist follows one rescue from the first warning to the last spacewalk.` | E002, E003 |
-| 3 | **Space Disasters and Near Misses, Explained** | `Space disasters and near misses explained step by step, with original NASA audio, archive film and 3D models. What went wrong, who made the call, and what NASA changed afterwards.` | E001, E002, E003 |
-| 4 | **Space Shuttle Missions: The Untold Calls** | `Space Shuttle documentaries on the original mission tapes: launches, repairs and the decisions behind 30 years of shuttle flights. NASA history from STS-1 to STS-135.` | E002 |
-| 5 | **All NASA History Documentaries** | `Every NASA history documentary on this channel, newest first. Original mission audio, public-domain archive film and the engineering behind each flight.` | tất cả |
+| 3 | **Space Disasters and Near Misses, Explained** | `Space disasters and near misses explained step by step, with NASA archive film, mission records and 3D models. What went wrong, who made the call, and what NASA changed afterwards.` | E001, E002, E003 |
+| 4 | **Space Shuttle Documentaries** | `Space Shuttle documentaries from the archive: launches, repairs in orbit and the decisions behind 30 years of shuttle flights. NASA history from STS-1 to STS-135.` | E002 |
+| 5 | **All NASA History Documentaries** | `Every NASA history documentary on this channel, newest first. Public-domain archive film, mission records and the engineering behind each flight.` | tất cả |
 
 *VI (tên và mô tả):*
-1. **Apollo qua Băng Gốc của Sứ Mệnh** — Phim tài liệu Apollo dựng trên băng gốc của NASA: các cuộc gọi tàu–mặt đất, kênh điều hành bay và những quyết định đưa ra trong vài giây. Lịch sử NASA từ Apollo 1 tới Apollo 17, kể đúng như nó đã vang lên.
+1. **Phim Tài Liệu Apollo: Bên Trong Các Sứ Mệnh** — Phim tài liệu Apollo dựng từ phim lưu trữ và hồ sơ sứ mệnh của NASA: các lần phóng, các tình huống khẩn cấp và những quyết định đưa ra trong vài giây. Lịch sử NASA từ Apollo 1 tới Apollo 17, từng sứ mệnh một.
 2. **Được Cứu Trên Quỹ Đạo: Các Sứ Mệnh Giải Cứu** — Những sứ mệnh NASA suýt mất và các phi hành đoàn đã cứu chúng trên quỹ đạo. Từ Skylab tới chuyến sửa Hubble STS-61, mỗi phim tài liệu NASA trong danh sách này theo một cuộc giải cứu từ cảnh báo đầu tiên tới lần đi bộ ngoài không gian cuối cùng.
-3. **Thảm Họa và Suýt Thảm Họa Vũ Trụ, Giải Thích Rõ** — Thảm họa vũ trụ và những lần suýt xảy ra được giải thích từng bước, với băng gốc NASA, phim lưu trữ và mô hình 3D. Điều gì đã hỏng, ai ra quyết định, và NASA đã thay đổi gì sau đó.
-4. **Các Sứ Mệnh Tàu Con Thoi: Những Quyết Định Chưa Kể** — Phim tài liệu tàu con thoi trên băng gốc: phóng, sửa chữa và những quyết định đằng sau 30 năm bay tàu con thoi. Lịch sử NASA từ STS-1 tới STS-135.
-5. **Toàn Bộ Phim Tài Liệu Lịch Sử NASA** — Mọi phim tài liệu lịch sử NASA trên kênh, mới nhất trước. Băng gốc sứ mệnh, phim lưu trữ công cộng và phần kỹ thuật đằng sau mỗi chuyến bay.
+3. **Thảm Họa và Suýt Thảm Họa Vũ Trụ, Giải Thích Rõ** — Thảm họa vũ trụ và những lần suýt xảy ra được giải thích từng bước, với phim lưu trữ NASA, hồ sơ sứ mệnh và mô hình 3D. Điều gì đã hỏng, ai ra quyết định, và NASA đã thay đổi gì sau đó.
+4. **Phim Tài Liệu Tàu Con Thoi** — Phim tài liệu tàu con thoi từ kho lưu trữ: các lần phóng, sửa chữa trên quỹ đạo và những quyết định đằng sau 30 năm bay tàu con thoi. Lịch sử NASA từ STS-1 tới STS-135.
+5. **Toàn Bộ Phim Tài Liệu Lịch Sử NASA** — Mọi phim tài liệu lịch sử NASA trên kênh, mới nhất trước. Phim lưu trữ công cộng, hồ sơ sứ mệnh và phần kỹ thuật đằng sau mỗi chuyến bay.
 
-Ghi chú: playlist 4 chỉ có 1 tập (E002) lúc ra mắt; có thể để riêng tư tới khi có ≥ 3 tập Shuttle. Playlist 2 "Skylab" chỉ đúng khi E003 được đăng. Tên playlist có từ khóa vidIQ: Apollo documentary, space disasters, NASA history, space shuttle documentary.
+Ghi chú: playlist 4 chỉ có 1 tập (E002) lúc ra mắt; có thể để riêng tư tới khi có ≥ 3 tập Shuttle. Playlist 2 nhắc Skylab chỉ đúng khi E003 được đăng. Tên playlist chứa từ khóa vidIQ: Apollo documentary, space disasters, space shuttle documentary, NASA history.
 
 ---
 
-## 8. Kịch bản trailer kênh (≈ 55 giây, giọng Brian)
+## 9. Kịch bản trailer kênh (≈ 52 giây, giọng Brian)
 
 - **Giọng:** Brian (`nPczCjzI2devNBz1zQrb`, KingCong TTS `elevenlabs`/`eleven_multilingual_v2`, stability 0.45, similarity 0.80, style 0.15, speed 0.99), ~155 WPM.
 - **Luật:** không nhắc tên kênh trong lời đọc; không nhãn AI trên hình/lời; không xin sub thô.
-- **Băng gốc (public domain):** NASA, Apollo 12 air-to-ground, 14/11/1969, ngay sau hai lần sét đánh lúc T+36,5 s và T+52 s. Lấy từ bản ghi NASA (Apollo 12 air-to-ground / Apollo Flight Journal). **Phải đối chiếu nguyên văn và mốc giờ với Apollo 12 Flight Journal trước khi dựng** (câu dưới đây là bản trích phổ biến, chưa nghe lại từ băng).
-- Hình: ≥ 75% phim lưu trữ thật (phóng Apollo 12, phòng MOCR, Hubble trong khoang tàu, Skylab trên quỹ đạo), phần còn lại mô hình 3D kỹ thuật; 0% SVG.
+- **Mở bằng hình và sự kiện**, không lấy băng âm thanh làm trọng tâm. Tiếng gốc của phim lưu trữ (tiếng động cơ lúc phóng) chỉ làm nền nhỏ dưới lời dẫn.
+- **Hình:** 100% phim/ảnh lưu trữ NASA public domain (phim phóng Apollo 12 ngày 14/11/1969 vào mây mưa, phòng điều khiển MOCR, Hubble trong khoang Endeavour STS-61, Skylab trên quỹ đạo 1973), có thể chèn 1 mô hình 3D kỹ thuật; 0% SVG. Mã từng cảnh chọn ở bước tư liệu (`footage.yaml`).
 
-| Thời gian | Âm thanh | Lời |
+| Thời gian | Hình | Lời (Brian) |
 |---|---|---|
-| 0:00–0:07 | **[O-TON]** Pete Conrad, Apollo 12, phát nguyên bản 1.00x, phụ đề sạch | "Okay, we just lost the platform, gang. I don't know what happened here. We had everything in the world drop out." |
-| 0:07–0:14 | Brian | "Thirty-six seconds after liftoff, lightning hit Apollo 12. Then it hit again. Warning lights filled the panel." |
-| 0:14–0:18 | **[O-TON]** CAPCOM Gerald Carr | "Apollo 12, Houston. Try SCE to Auxiliary. Over." |
-| 0:18–0:27 | Brian | "One flight controller remembered a switch almost nobody knew. That single call saved the mission." |
-| 0:27–0:40 | Brian | "This is spaceflight history the way it actually sounded. The original NASA mission tapes. The archive film. And the decisions made in seconds, in Mission Control and in orbit." |
-| 0:40–0:50 | Brian | "A telescope launched with a flaw thinner than a human hair. A space station that tore off its own sunshield on the way up. And the people who refused to give up on them." |
-| 0:50–0:55 | Brian, nhạc lắng | "Every story starts with the tape. Subscribe, and we'll play you the next one." |
+| 0:00–0:06 | Phim lưu trữ: Saturn V của Apollo 12 rời bệ, lao vào tầng mây xám (tiếng động cơ gốc rất nhỏ) | "November 14, 1969. Apollo 12 lifts off into a storm." |
+| 0:06–0:13 | Phim lưu trữ: tên lửa khuất trong mây; cắt ảnh bảng điều khiển khoang chỉ huy | "Thirty-six seconds later, lightning hits the rocket. Then it hits again. Warning lights fill the panel." |
+| 0:13–0:21 | Phim lưu trữ phòng MOCR, các kiểm soát viên bên bàn điều khiển | "In Mission Control, one flight controller remembers a switch almost nobody knew. One call saves the mission." |
+| 0:21–0:33 | Dựng nhanh: phim lưu trữ, trang hồ sơ sứ mệnh có chuyển động máy chậm, mô hình 3D kỹ thuật | "This is spaceflight history, told from the archive. The original film. The mission records. And the decisions made in seconds, on the ground and in orbit." |
+| 0:33–0:45 | Hubble trong khoang tàu (STS-61); Skylab trên quỹ đạo với tấm che tạm | "A telescope launched with a flaw thinner than a human hair. A space station that tore off its own sunshield on the way up. And the people who refused to give up on them." |
+| 0:45–0:52 | Ảnh lưu trữ chậm dần; màn cuối logo + thẻ đăng ký, nhạc lắng | "Every mission leaves a paper trail. Subscribe, and follow the next one." |
 
 *VI:*
 | Thời gian | Lời dịch |
 |---|---|
-| 0:00–0:07 | [Băng gốc, Pete Conrad] "Rồi, mình vừa mất nền quán tính, anh em. Tôi không biết chuyện gì vừa xảy ra. Mọi thứ trên đời vừa tắt ngúm." |
-| 0:07–0:14 | "Ba mươi sáu giây sau khi rời bệ, sét đánh trúng Apollo 12. Rồi đánh thêm lần nữa. Đèn cảnh báo sáng kín bảng điều khiển." |
-| 0:14–0:18 | [Băng gốc, CAPCOM Gerald Carr] "Apollo 12, Houston đây. Thử gạt SCE sang Auxiliary. Hết." |
-| 0:18–0:27 | "Một kiểm soát viên bay nhớ ra một công tắc gần như không ai biết. Chỉ một câu đó đã cứu cả sứ mệnh." |
-| 0:27–0:40 | "Đây là lịch sử bay vũ trụ đúng như nó đã vang lên. Băng gốc các sứ mệnh NASA. Phim lưu trữ. Và những quyết định đưa ra trong vài giây, ở Trung tâm Điều khiển và trên quỹ đạo." |
-| 0:40–0:50 | "Một kính viễn vọng được phóng lên với lỗi mỏng hơn sợi tóc. Một trạm vũ trụ tự xé mất tấm che nắng trên đường lên quỹ đạo. Và những con người không chịu bỏ cuộc." |
-| 0:50–0:55 | "Mỗi câu chuyện bắt đầu bằng cuộn băng. Hãy đăng ký, và chúng tôi sẽ mở cho bạn nghe cuộn tiếp theo." |
+| 0:00–0:06 | "Ngày 14 tháng 11 năm 1969. Apollo 12 cất cánh vào giữa cơn bão." |
+| 0:06–0:13 | "Ba mươi sáu giây sau, sét đánh trúng tên lửa. Rồi đánh thêm lần nữa. Đèn cảnh báo sáng kín bảng điều khiển." |
+| 0:13–0:21 | "Ở Trung tâm Điều khiển, một kiểm soát viên bay nhớ ra một công tắc gần như không ai biết. Một quyết định cứu cả sứ mệnh." |
+| 0:21–0:33 | "Đây là lịch sử bay vũ trụ, kể từ kho lưu trữ. Phim gốc. Hồ sơ sứ mệnh. Và những quyết định đưa ra trong vài giây, dưới mặt đất và trên quỹ đạo." |
+| 0:33–0:45 | "Một kính viễn vọng được phóng lên với lỗi mỏng hơn sợi tóc. Một trạm vũ trụ tự xé mất tấm che nắng trên đường lên quỹ đạo. Và những con người không chịu bỏ cuộc." |
+| 0:45–0:52 | "Mỗi sứ mệnh đều để lại dấu vết hồ sơ. Hãy đăng ký, và theo dõi sứ mệnh tiếp theo." |
 
-Kiểm sự thật: sét đánh Apollo 12 lúc T+36,5 s và T+52 s (14/11/1969); John Aaron (EECOM) đề xuất "SCE to AUX", Gerald Carr (CAPCOM) chuyển lời, Alan Bean gạt công tắc. Lỗi gương Hubble ≈ 2,2 micromet, khoảng 1/50 sợi tóc (khớp E002). Skylab mất tấm chắn thiên thạch/che nhiệt khi phóng 14/5/1973 (khớp đề E003; trailer chỉ nhắc một câu, không đụng file E003). Lời đọc ≈ 105 từ ≈ 41 giây + 11 giây băng gốc + 3 giây đệm.
+Kiểm sự thật: Apollo 12 phóng 14/11/1969 trong thời tiết mưa mây; bị sét đánh lúc T+36,5 s và T+52 s; John Aaron (EECOM) đề xuất "SCE to AUX", Alan Bean gạt công tắc. Lỗi gương Hubble ≈ 2,2 micromet, khoảng 1/50 sợi tóc (khớp E002). Skylab mất tấm chắn thiên thạch/che nhiệt khi phóng 14/5/1973 (trailer chỉ nhắc một câu, không đụng file E003). Lời đọc ≈ 112 từ ≈ 44 giây + khoảng nghỉ ≈ 52 giây.
 
 ---
 
-## 9. Cài đặt mặc định khi đăng (Upload defaults và cài đặt kênh)
+## 10. Cài đặt mặc định khi đăng (Upload defaults và cài đặt kênh)
 
 | Ô trong YouTube Studio (EN) | *VI* | Giá trị đề xuất | Lý do |
 |---|---|---|---|
@@ -242,7 +270,7 @@ Kiểm sự thật: sét đánh Apollo 12 lúc T+36,5 s và T+52 s (14/11/1969);
 | Distribution | Phân phối | Everywhere | — |
 | Allow embedding | Cho phép nhúng | Yes | Tăng lượt xem ngoài YouTube (forum, blog lịch sử vũ trụ) |
 | Publish to Subscriptions feed and notify subscribers | Đăng lên feed và báo người đăng ký | Yes | — |
-| Shorts remixing | Phối lại Shorts | Allow video and audio remixing | Remix giúp phát hiện kênh; băng NASA vốn public domain |
+| Shorts remixing | Phối lại Shorts | Allow video and audio remixing | Remix giúp phát hiện kênh; tư liệu NASA vốn public domain |
 | Comments | Bình luận | **On — Hold potentially inappropriate comments for review** | Mặc định an toàn; kênh cần bình luận cho câu hỏi bình chọn ở CTA ("SCE to AUX, or abort?") |
 | Sort by | Sắp xếp bình luận | Top | — |
 | Show how many viewers like this video | Hiện số lượt thích | Yes | — |
@@ -250,8 +278,8 @@ Kiểm sự thật: sét đánh Apollo 12 lúc T+36,5 s và T+52 s (14/11/1969);
 | Featured places / Automatic concepts | Địa điểm nổi bật / Khái niệm tự động | On | Vô hại, có thể tăng hiển thị |
 | Visibility at upload | Chế độ hiển thị khi tải lên | Private → Schedule | Kiểm lại trước khi công khai |
 | Recording date / location | Ngày, nơi quay | Bỏ trống | Phim lưu trữ, không có ngày quay chung |
-| Description (default) | Mô tả mặc định | Dán khung mục 10 | — |
-| Tags (default) | Thẻ mặc định | `NASA history, space disaster, NASA documentary, NASA mission audio, space history documentary` | Thẻ chung; mỗi tập thêm thẻ riêng |
+| Description (default) | Mô tả mặc định | Dán khung mục 11 | — |
+| Tags (default) | Thẻ mặc định | `NASA history, space disaster, NASA documentary, spaceflight history, space history documentary` | Thẻ chung; mỗi tập thêm thẻ riêng |
 
 ### Quy tắc khai "Altered or synthetic content"
 
@@ -259,7 +287,7 @@ YouTube yêu cầu khai khi video có nội dung **thực tế** có thể bị 
 
 | Tình huống trong tập | Khai? |
 |---|---|
-| Chỉ có phim/ảnh/băng NASA thật + giọng Brian + mô hình 3D kỹ thuật rõ là mô hình | **No** |
+| Chỉ có phim/ảnh/tiếng gốc NASA thật + giọng Brian + mô hình 3D kỹ thuật rõ là mô hình | **No** |
 | Có ảnh nền/background plate AI trông như ảnh chụp thật của nơi chốn, sự kiện thật (ví dụ E002 có "background plates created with AI tools") | **Yes** (khuyên bật) |
 | Giả giọng hoặc dựng hình người thật (phi hành gia, kiểm soát viên) | **Yes** bắt buộc. Kênh không làm việc này |
 
@@ -268,20 +296,20 @@ Khi phân vân thì bật: nhãn chỉ hiện trong phần mô tả mở rộng 
 ### Cài đặt cấp kênh khác
 - **Country of residence:** Sếp chọn theo tài khoản AdSense (ảnh hưởng kiếm tiền; không đoán thay).
 - **Content ID:** không claim chéo giữa kênh DE ↔ EN (luật cứng 2).
-- **Channel keywords:** mục 3. **Channel description:** mục 2.
+- **Channel keywords:** mục 4. **Channel description:** mục 3.
 
 ---
 
-## 10. Mẫu mô tả video (khớp `profile/templates/episode/goi-dang/metadata.md` và `meta_rules.yaml`)
+## 11. Mẫu mô tả video (khớp `profile/templates/episode/goi-dang/metadata.md` và `meta_rules.yaml`)
 
 Luật mẫu: không link web; không tên kênh; 3 từ khóa chính **của tập** (lấy từ vidIQ ở bước đóng gói), mỗi từ ≥ 3 lần, từ khóa 1 nằm trong 150 ký tự đầu; đủ 4 mục bắt buộc `Chapters`, `Sources`, `Visual and Audio Material`, `Transparency`; tránh từ cấm trong `meta_rules.yaml` (ví dụ "real footage", "shocking").
 
-### 10.1 Khung
+### 11.1 Khung
 
 ```text
 [Date and place]: [one concrete moment with KW1, in the first 150 characters]. [The central question, under 18 words?]
 
-[Paragraph 2: how this documentary traces the story, with KW1 + KW2, original NASA mission audio, archive film, 3D technical models.]
+[Paragraph 2: how this documentary traces the story, with KW1 + KW2, NASA archive film, mission records, 3D technical models.]
 
 [Paragraph 3: the turning point and stakes, with KW2 + KW3. Do not give away the answer.]
 
@@ -299,7 +327,7 @@ Quotes
 [Name, role, source, date] · [Name, role, source, date]
 
 Visual and Audio Material
-Original mission audio: NASA, [mission] air-to-ground and flight loop recordings, [date] (Public Domain).
+[Only if the episode uses it] Original mission audio: NASA, [mission] air-to-ground recordings, [date] (Public Domain).
 Archival film and photographs: NASA / NARA, [IDs] (Public Domain).
 [CC BY items: Author, Title, license name, modified if edited. Text only, no URL.]
 Music: YouTube Audio Library (Attribution not required).
@@ -312,34 +340,34 @@ Archival film, photographs and NASA mission audio are authentic historical recor
 
 *VI (khung):*
 [Ngày và nơi]: [một khoảnh khắc cụ thể có từ khóa 1, trong 150 ký tự đầu]. [Câu hỏi trung tâm, dưới 18 từ?]
-[Đoạn 2: phim lần theo câu chuyện thế nào, có từ khóa 1 + 2, băng gốc NASA, phim lưu trữ, mô hình 3D kỹ thuật.]
+[Đoạn 2: phim lần theo câu chuyện thế nào, có từ khóa 1 + 2, phim lưu trữ NASA, hồ sơ sứ mệnh, mô hình 3D kỹ thuật.]
 [Đoạn 3: bước ngoặt và cái giá phải trả, có từ khóa 2 + 3. Không tiết lộ đáp án.]
 [KÊNH]
-Chương · Nguồn · Lời trích · Tư liệu hình và tiếng: "Băng gốc sứ mệnh: NASA, băng tàu–mặt đất và kênh điều hành bay của [sứ mệnh], [ngày] (Public Domain). Phim và ảnh lưu trữ: NASA / NARA, [mã] (Public Domain). [Mục CC BY: tác giả, tên, giấy phép, ghi 'modified' nếu có sửa; chỉ chữ, không URL.] Nhạc: YouTube Audio Library (không cần ghi công)."
+Chương · Nguồn · Lời trích · Tư liệu hình và tiếng: "[Chỉ khi tập có dùng] Tiếng gốc sứ mệnh: NASA, bản ghi tàu–mặt đất của [sứ mệnh], [ngày] (Public Domain). Phim và ảnh lưu trữ: NASA / NARA, [mã] (Public Domain). [Mục CC BY: tác giả, tên, giấy phép, ghi 'modified' nếu có sửa; chỉ chữ, không URL.] Nhạc: YouTube Audio Library (không cần ghi công)."
 Minh bạch: "Phim, ảnh lưu trữ và băng sứ mệnh NASA là tư liệu lịch sử xác thực, không do AI tạo. Video dùng giọng đọc tổng hợp do AI tạo để dẫn chuyện. [Một số mô hình kỹ thuật 3D / ảnh nền] được tạo bằng công cụ AI chỉ để minh họa cho rõ. Sự kiện và mốc thời gian được đối chiếu với hồ sơ NASA. Sản xuất độc lập, không liên kết hay được NASA bảo trợ."
 
-### 10.2 Khối `[KANAL]` của kênh (gắn lúc đăng)
+### 11.2 Khối `[KANAL]` của kênh (gắn lúc đăng)
 
 ```text
-Every NASA documentary on this channel starts with the original mission tape. New NASA history documentaries are built on mission audio, archive film and the calls that decided each flight. If you like a NASA documentary that shows its sources, subscribe for the next mission.
+Every NASA documentary on this channel is built from the archive: original film, mission records and the decisions behind each flight. New NASA history documentaries follow one mission at a time. If you like a NASA documentary that shows its sources, subscribe for the next mission.
 ```
 
-*VI:* Mỗi phim tài liệu NASA trên kênh này đều bắt đầu bằng cuộn băng gốc của sứ mệnh. Các phim tài liệu lịch sử NASA mới được dựng trên băng sứ mệnh, phim lưu trữ và những quyết định đã định đoạt từng chuyến bay. Nếu bạn thích một phim tài liệu NASA có ghi nguồn rõ ràng, hãy đăng ký để xem sứ mệnh tiếp theo.
+*VI:* Mỗi phim tài liệu NASA trên kênh này đều dựng từ kho lưu trữ: phim gốc, hồ sơ sứ mệnh và những quyết định đằng sau từng chuyến bay. Các phim tài liệu lịch sử NASA mới đi theo từng sứ mệnh một. Nếu bạn thích một phim tài liệu NASA có ghi nguồn rõ ràng, hãy đăng ký để xem sứ mệnh tiếp theo.
 
 Khối này tự cộng **"NASA documentary" ×2** và **"NASA history" ×1** vào mọi mô tả, không nhắc tên kênh.
 
-### 10.3 Ví dụ điền sẵn (minh họa cách đạt luật từ khóa; không thay metadata thật của E001)
+### 11.3 Ví dụ điền sẵn (minh họa cách đạt luật từ khóa; không thay metadata thật của E001)
 
 Từ khóa tập (giả định để minh họa): **Apollo 12** · **lightning strike** · **NASA documentary**.
 
 ```text
 November 14, 1969: 36 seconds after liftoff, a lightning strike hit Apollo 12 and warning lights filled the panel. How did one obscure switch save the mission?
 
-Using original NASA mission audio, archival film and 3D technical models, this NASA documentary follows the Apollo 12 lightning strike from the launch pad at Kennedy Space Center to the back row of Mission Control, where the telemetry on one console stopped making sense.
+Using NASA archive film, mission transcripts and 3D technical models, this NASA documentary follows the Apollo 12 lightning strike from the launch pad at Kennedy Space Center to the back row of Mission Control, where the telemetry on one console stopped making sense.
 
 Then came the second lightning strike, at 52 seconds. With the platform tumbling and the crew still climbing, one flight controller had seconds to decide whether Apollo 12 would go to the Moon or abort over the Atlantic.
 
-Every NASA documentary on this channel starts with the original mission tape. New NASA history documentaries are built on mission audio, archive film and the calls that decided each flight. If you like a NASA documentary that shows its sources, subscribe for the next mission.
+Every NASA documentary on this channel is built from the archive: original film, mission records and the decisions behind each flight. New NASA history documentaries follow one mission at a time. If you like a NASA documentary that shows its sources, subscribe for the next mission.
 
 Chapters
 0:00 Struck Twice
@@ -366,16 +394,16 @@ Archival film, photographs and NASA mission audio are authentic historical recor
 ```
 
 *VI:* 14/11/1969: 36 giây sau khi rời bệ, một tia sét đánh trúng Apollo 12 và đèn cảnh báo sáng kín bảng điều khiển. Một công tắc ít ai biết đã cứu sứ mệnh bằng cách nào?
-Dùng băng gốc NASA, phim lưu trữ và mô hình kỹ thuật 3D, phim tài liệu NASA này lần theo cú sét đánh Apollo 12 từ bệ phóng ở Trung tâm Vũ trụ Kennedy tới dãy bàn cuối của Trung tâm Điều khiển, nơi dữ liệu đo xa trên một màn hình bỗng vô nghĩa.
+Dùng phim lưu trữ, bản ghi sứ mệnh của NASA và mô hình kỹ thuật 3D, phim tài liệu NASA này lần theo cú sét đánh Apollo 12 từ bệ phóng ở Trung tâm Vũ trụ Kennedy tới dãy bàn cuối của Trung tâm Điều khiển, nơi dữ liệu đo xa trên một màn hình bỗng vô nghĩa.
 Rồi tới cú sét thứ hai, ở giây 52. Nền quán tính quay loạn và tàu vẫn đang lên, một kiểm soát viên bay chỉ có vài giây để quyết định Apollo 12 sẽ bay tới Mặt Trăng hay hủy chuyến trên Đại Tây Dương.
-[Khối KÊNH như 10.2.]
-Chương · Nguồn: NASA, Báo cáo sứ mệnh Apollo 12 (MSC-01855, 3/1970); NASA, bản ghi tàu–mặt đất Apollo 12; NASA, Phân tích sự cố sét đánh Apollo 12 (MSC-01540, 2/1970), đều Public Domain. Lời trích: Pete Conrad, chỉ huy; Gerald Carr, CAPCOM, băng tàu–mặt đất 14/11/1969. Tư liệu hình và tiếng; Minh bạch như khung 10.1.
+[Khối KÊNH như 11.2.]
+Chương · Nguồn: NASA, Báo cáo sứ mệnh Apollo 12 (MSC-01855, 3/1970); NASA, bản ghi tàu–mặt đất Apollo 12; NASA, Phân tích sự cố sét đánh Apollo 12 (MSC-01540, 2/1970), đều Public Domain. Lời trích: Pete Conrad, chỉ huy; Gerald Carr, CAPCOM, băng tàu–mặt đất 14/11/1969. Tư liệu hình và tiếng; Minh bạch như khung 11.1.
 
 **Đếm ví dụ (đếm bằng script):** Apollo 12 = 3 trong phần thân (9 cả mục Sources/Quotes) · lightning strike = 3 · NASA documentary = 3 (1 ở đoạn 2 + 2 trong khối KANAL). Mã tài liệu nguồn (MSC-01855, MSC-01540) cần kiểm lại trong NASA Technical Reports Server khi làm metadata thật.
 
 ---
 
-## 11. Liên hệ và liên kết (để trống chờ Sếp)
+## 12. Liên hệ và liên kết (để trống chờ Sếp)
 
 | Ô trong YouTube Studio | *VI* | Giá trị |
 |---|---|---|
@@ -385,12 +413,13 @@ Chương · Nguồn: NASA, Báo cáo sứ mệnh Apollo 12 (MSC-01855, 3/1970); 
 
 ---
 
-## 12. Điều chưa chắc / việc cho MrBeast và Sếp
+## 13. Điều chưa chắc / việc cho MrBeast và Sếp
 
 1. **Handle:** @SpaceflightArchive đã có chủ. Sếp kiểm kênh UCdUs6SArwBbsfRlvpI4FIKg có phải của mình không; nếu không, dùng @TheSpaceflightArchive (404, khả năng trống trung bình–cao, xác nhận bằng ô handle trong Studio).
-2. **Tên trùng:** có 1 kênh khác tên "Spaceflight Archive" (5 sub). Không chặn được, nhưng nếu muốn tên riêng thì xem 3 tên dự phòng mục 1.4.
-3. **Banner PA1 vs Radio-Active:** cùng ý "sóng âm + slogan". Đã tách khác về hình; nếu MrBeast muốn khác hẳn thì chọn PA2.
-4. **Trailer:** nguyên văn hai câu băng Apollo 12 phải nghe lại và đối chiếu Apollo 12 Flight Journal trước khi dựng.
-5. **Altered content:** quy tắc mục 9 là cách đọc chính sách YouTube hiện hành; MrBeast chốt có bật mặc định cho tập dùng ảnh nền AI hay không.
-6. **Từ khóa:** "NASA history" đang giảm theo mùa (−49%); xem lại sau 3 tháng hoặc khi kênh có số liệu riêng.
-7. **Playlist đối thủ:** vidIQ không trả kết quả, nên phần playlist dựa trên loạt E001–E003 và từ khóa, không có đối chứng từ đối thủ.
+2. **Tên trùng:** có 1 kênh khác tên "Spaceflight Archive" (5 sub). Nếu muốn tên riêng, xem 3 tên dự phòng kiểu phim tài liệu ở mục 1.4 (Spaceflight Dossier ít đụng hàng nhất).
+3. **Banner PA1 dùng Hubble** (gắn với E002). Nếu muốn banner trung tính về chủ đề thì chọn PA2, hoặc thay ảnh nền PA1 bằng một ảnh lưu trữ NASA khác (chạy lại `tools/make_brand.py` với ảnh mới, nhớ ghi mã nguồn).
+4. **Logo trong video:** `profile/brand/logo-sa/sa-bug-256.png` vẫn là placeholder; thay bằng bug 256 của logo được chọn khi Sếp chốt.
+5. **Trailer:** mốc giờ và chi tiết Apollo 12 cần đối chiếu Apollo 12 Mission Report / Flight Journal khi dựng; mã cảnh chọn ở bước tư liệu.
+6. **Altered content:** quy tắc mục 10 là cách đọc chính sách YouTube hiện hành; MrBeast chốt có bật mặc định cho tập dùng ảnh nền AI hay không.
+7. **Mẫu mô tả video:** mục `Visual and Audio Material` vẫn ghi nguồn tiếng gốc NASA khi tập có dùng (bắt buộc theo `meta_rules.yaml` và để ghi công); đây là ghi nguồn, không phải định vị kênh.
+8. **Từ khóa:** "NASA history" đang giảm theo mùa (−49%); xem lại sau 3 tháng hoặc khi kênh có số liệu riêng.

@@ -1,5 +1,7 @@
 # Nghiên cứu kênh — Spaceflight Archive (EN) · số liệu vidIQ
 
+> **Cập nhật 19/12/2026 (v2):** Sếp bỏ hẳn ý "audio" khỏi bộ nhận diện; kênh định vị là **kênh phim tài liệu lịch sử bay vũ trụ**. Các nhận xét về "băng gốc" bên dưới chỉ còn là bối cảnh đối thủ, không còn là định vị kênh. Lượt v2 dùng thêm **10 credit** vidIQ (2 lệnh `youtube_search` tra trùng tên "Spaceflight Chronicles" và "Spaceflight Dossier"): số dư lúc bắt đầu v2 **492** (tài khoản đã được nạp thêm sau v1), lúc kết thúc v2 đọc được **487** (lệch 5 so với phép trừ, có thể do phiên khác dùng hoặc nạp song song).
+
 - **Ngày lấy số:** 2026-12-19 (vidIQ MCP qua connector claude.ai; MCP `vidiq` trong Orca không kết nối được nên dùng connector này).
 - **Số dư vidIQ:** trước **502** → sau **397** credit. **Đã dùng 105 credit** (ngân sách 180; sàn dừng 320 chưa chạm).
 - **Chi tiết tiêu credit (21 lệnh × 5):** `channel_search` ×5 (2 tìm ngách, 1 tìm kênh thảm họa vũ trụ, 2 tra handle Primal Space / Curious Droid), `similar_channels` ×1, `get_channels_by_ids` ×2, `keyword_research` ×8, `youtube_search` ×3 (1 tra tên trùng, 2 tra playlist; 2 lệnh tra playlist **không trả kết quả**, tốn 10 credit vô ích), `channel_videos` ×2. `vidiq_balance` miễn phí.
@@ -93,7 +95,7 @@ Thang `volume`/`competition`/`overall` 0–100 của vidIQ (overall cao = dễ t
 2. **space disaster(s)** — overall 70, cạnh tranh 39, nhu cầu tăng (+35% / +100% số nhiều); khớp E001 (sét đánh Apollo 12), E002 (gương Hubble), E003 (cứu Skylab).
 3. **NASA documentary** — lượng tìm lớn nhất (130K) và tăng mạnh nhất (+127,6%); cạnh tranh trung bình (55).
 
-**Từ khóa phụ:** Apollo documentary, space shuttle documentary, space history documentary, Apollo program. **Từ khóa định vị** (lượng tìm < 750 nhưng là chữ ký kênh, dùng trong slogan/tag, không dựa vào để kéo traffic): mission audio, mission control audio, original NASA audio.
+**Từ khóa phụ:** spaceflight history, Apollo documentary, space shuttle documentary, space history documentary, Apollo program. (Bản v1 có nhóm "từ khóa định vị" mission audio / mission control audio; đã bỏ ở v2 theo lệnh Sếp. Các cụm này cũng có lượng tìm < 750.)
 
 ## 6. Kiểm tên & handle
 

@@ -1,315 +1,269 @@
-"""Build Spaceflight Archive channel art (logo x2, banner x2, watermark, previews)."""
-import math, random, sys
+"""Spaceflight Archive channel art v2 (documentary identity, no audio motifs).
+
+Usage: python make_brand_v2.py <assets_dir> <fonts_dir> <barlow_xb.ttf> <dark_frame.jpg> <bright_frame.jpg> <banner_photo.jpg>
+"""
+import random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-OUT = Path(sys.argv[1])
-PREV = OUT / "previews"
-FONT_XB = "/tmp/sa-build/BarlowCondensed-ExtraBold.ttf"
-FONTS = Path(sys.argv[2])  # core/remotion/public/fonts
-MONO = str(FONTS / "IBMPlexMono-Bold.ttf")
-MONO_M = str(FONTS / "IBMPlexMono-Medium.ttf")
-EARTHRISE = sys.argv[3]
+OUT = Path(sys.argv[1]); PREV = OUT / "previews"; PREV.mkdir(parents=True, exist_ok=True)
+FONTS = Path(sys.argv[2]); FONT_XB = sys.argv[3]
+DARK_SRC, BRIGHT_SRC, BANNER_SRC = sys.argv[4], sys.argv[5], sys.argv[6]
+MONO = str(FONTS / "IBMPlexMono-Bold.ttf"); MONO_M = str(FONTS / "IBMPlexMono-Medium.ttf")
+SERIF_I = str(FONTS / "IBMPlexSerif-MediumItalic.ttf")
 
-NAVY = (11, 18, 32)
-NAVY2 = (20, 32, 54)
-AMBER = (255, 159, 28)
-ICE = (125, 211, 252)
-SKY = (56, 189, 248)
-WHITE = (255, 255, 255)
-
+NAVY = (11, 18, 32); NAVY2 = (22, 34, 58)
+AMBER = (255, 159, 28); ICE = (125, 211, 252); SKY = (56, 189, 248); WHITE = (255, 255, 255)
 random.seed(7)
-np.random.seed(7)
+
+SLOGAN = "SPACEFLIGHT HISTORY DOCUMENTARIES"
+LINE3 = "Archive film  ·  Mission records  ·  The decisions behind every flight"
 
 
-def font(path, size):
-    return ImageFont.truetype(path, size)
-
-
-def waveform(n, seed=3):
-    """Speech-like envelope: bursts of syllables with pauses (illustrative only)."""
-    rng = np.random.default_rng(seed)
-    x = np.linspace(0, 1, n)
-    env = np.zeros(n)
-    t = 0.0
-    while t < 1:
-        dur = rng.uniform(0.03, 0.09)
-        amp = rng.uniform(0.35, 1.0)
-        c = t + dur / 2
-        env += amp * np.exp(-((x - c) ** 2) / (2 * (dur / 3.2) ** 2))
-        t += dur + rng.uniform(0.0, 0.05)
-    env = np.clip(env, 0, 1)
-    jitter = rng.uniform(0.55, 1.0, n)
-    return env * jitter
-
-
-def draw_bars(d, x0, x1, yc, hmax, color, bar_w, gap, seed=3, minh=2):
-    n = int((x1 - x0) // (bar_w + gap))
-    w = waveform(n, seed)
-    for i, a in enumerate(w):
-        h = max(minh, a * hmax)
-        x = x0 + i * (bar_w + gap)
-        d.rounded_rectangle([x, yc - h / 2, x + bar_w, yc + h / 2], radius=bar_w / 2, fill=color)
-
-
-def text_w(d, s, f, spacing=0):
-    if spacing == 0:
-        b = d.textbbox((0, 0), s, font=f)
-        return b[2] - b[0]
-    return sum(d.textbbox((0, 0), ch, font=f)[2] - d.textbbox((0, 0), ch, font=f)[0] for ch in s) + spacing * (len(s) - 1)
-
-
-def draw_spaced(d, xy, s, f, fill, spacing):
-    x, y = xy
-    for ch in s:
-        d.text((x, y), ch, font=f, fill=fill)
-        b = d.textbbox((0, 0), ch, font=f)
-        x += (b[2] - b[0]) + spacing if ch != " " else f.size * 0.35 + spacing
+def font(p, s):
+    return ImageFont.truetype(p, s)
 
 
 def radial_bg(w, h, c_in, c_out, cx=0.5, cy=0.5, r=0.75):
     yy, xx = np.mgrid[0:h, 0:w]
-    dist = np.sqrt(((xx - cx * w) / w) ** 2 + ((yy - cy * h) / h) ** 2) / r
-    dist = np.clip(dist, 0, 1)[..., None]
+    dist = np.clip(np.sqrt(((xx - cx * w) / w) ** 2 + ((yy - cy * h) / h) ** 2) / r, 0, 1)[..., None]
     arr = np.array(c_in) * (1 - dist) + np.array(c_out) * dist
     return Image.fromarray(arr.astype(np.uint8), "RGB")
 
 
-def stars(img, count, maxr=1.6, alpha=(60, 220)):
-    d = ImageDraw.Draw(img, "RGBA")
-    w, h = img.size
-    for _ in range(count):
-        x, y = random.uniform(0, w), random.uniform(0, h)
-        r = random.choice([0.6, 0.8, 1.0, 1.2, maxr])
-        a = random.randint(*alpha)
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, a))
-
-
-# ---------------------------------------------------------------- LOGOS
-def logo_pa1(size=800):
-    """Navy disc, big white SA, amber waveform underline, ice ring."""
-    S = size * 2  # supersample
-    img = radial_bg(S, S, NAVY2, NAVY, r=0.7)
-    d = ImageDraw.Draw(img)
-    # ice ring (inside YouTube circle crop)
-    m = int(S * 0.045)
-    d.ellipse([m, m, S - m, S - m], outline=ICE, width=int(S * 0.018))
-    f = font(FONT_XB, int(S * 0.56))
-    s = "SA"
+def centered_text(d, cx, cy, s, f, **kw):
     b = d.textbbox((0, 0), s, font=f)
-    tw, th = b[2] - b[0], b[3] - b[1]
-    x = (S - tw) / 2 - b[0]
-    y = S * 0.43 - th / 2 - b[1]
-    d.text((x, y), s, font=f, fill=WHITE)
-    # amber waveform under the letters
-    draw_bars(d, S * 0.25, S * 0.75, S * 0.735, S * 0.11, AMBER, bar_w=S * 0.014, gap=S * 0.009, seed=11, minh=S * 0.012)
-    return img.resize((size, size), Image.LANCZOS)
+    d.text((cx - (b[2] - b[0]) / 2 - b[0], cy - (b[3] - b[1]) / 2 - b[1]), s, font=f, **kw)
+    return b
 
 
-def logo_pa2(size=800):
-    """Amber disc, navy SA, orbit ellipse crossing with ice dot (mission-patch feel)."""
-    S = size * 2
-    img = Image.new("RGB", (S, S), AMBER)
-    d = ImageDraw.Draw(img)
-    f = font(FONT_XB, int(S * 0.58))
-    s = "SA"
-    b = d.textbbox((0, 0), s, font=f)
-    tw, th = b[2] - b[0], b[3] - b[1]
-    x = (S - tw) / 2 - b[0]
-    y = S * 0.5 - th / 2 - b[1]
-    # orbit ellipse behind letters (tilted)
-    orb = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    od = ImageDraw.Draw(orb)
-    od.ellipse([S * 0.1, S * 0.36, S * 0.9, S * 0.64], outline=NAVY + (255,), width=int(S * 0.02))
-    orb = orb.rotate(-18, resample=Image.BICUBIC, center=(S / 2, S / 2))
-    img.paste(orb, (0, 0), orb)
-    d = ImageDraw.Draw(img)
-    d.text((x, y), s, font=f, fill=NAVY, stroke_width=int(S * 0.018), stroke_fill=AMBER)
-    # satellite dot on orbit (upper right)
-    ang = math.radians(-18)
-    px, py = S / 2 + S * 0.4 * math.cos(math.radians(-35)), S / 2 + S * 0.14 * math.sin(math.radians(-35))
-    rx = S / 2 + (px - S / 2) * math.cos(ang) - (py - S / 2) * math.sin(ang)
-    ry = S / 2 + (px - S / 2) * math.sin(ang) + (py - S / 2) * math.cos(ang)
-    r = S * 0.04
-    d.ellipse([rx - r, ry - r, rx + r, ry + r], fill=WHITE, outline=NAVY, width=int(S * 0.012))
-    return img.resize((size, size), Image.LANCZOS)
+def brackets(d, box, k, w, color):
+    L, T, R, B = box
+    for cx, cy, sx, sy in [(L, T, 1, 1), (R, T, -1, 1), (L, B, 1, -1), (R, B, -1, -1)]:
+        d.line([(cx, cy), (cx + sx * k, cy)], fill=color, width=w)
+        d.line([(cx, cy), (cx, cy + sy * k)], fill=color, width=w)
 
 
-def watermark(size=150):
-    S = size * 4
+# ------------------------------------------------------------------ marks
+def mark_pa1(S, bug=False):
+    """Viewfinder mark: white SA framed by 4 ice-blue corner brackets, amber underline bar."""
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    f = font(FONT_XB, int(S * 0.62))
-    s = "SA"
-    b = d.textbbox((0, 0), s, font=f)
-    tw, th = b[2] - b[0], b[3] - b[1]
-    x = (S - tw) / 2 - b[0]
-    y = S * 0.40 - th / 2 - b[1]
-    d.text((x, y), s, font=f, fill=WHITE + (255,), stroke_width=int(S * 0.025), stroke_fill=(0, 0, 0, 150))
-    draw_bars(d, S * 0.16, S * 0.84, S * 0.80, S * 0.16, AMBER + (255,), bar_w=S * 0.022, gap=S * 0.014, seed=11, minh=S * 0.02)
-    return img.resize((size, size), Image.LANCZOS)
+    f = font(FONT_XB, int(S * (0.50 if not bug else 0.56)))
+    cy = S * (0.47 if not bug else 0.46)
+    m = S * (0.22 if not bug else 0.12)
+    box = (m, S * (0.25 if not bug else 0.16), S - m, S * (0.75 if not bug else 0.80))
+    brackets(d, box, int(S * 0.11), int(S * (0.026 if not bug else 0.04)), ICE + (255,))
+    centered_text(d, S / 2, cy, "SA", f, fill=WHITE + (255,))
+    bw, bh = S * (0.20 if not bug else 0.26), S * (0.022 if not bug else 0.036)
+    yb = S * (0.665 if not bug else 0.715)
+    d.rectangle([S / 2 - bw / 2, yb, S / 2 + bw / 2, yb + bh], fill=AMBER + (255,))
+    return img
 
 
-# ---------------------------------------------------------------- BANNERS
+def mark_pa2(S, bug=False):
+    """Trajectory mark: white SA with an amber ascent arc rising from lower-left over the A."""
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f = font(FONT_XB, int(S * (0.52 if not bug else 0.60)))
+    cy = S * (0.53 if not bug else 0.55)
+    centered_text(d, S / 2, cy, "SA", f, fill=WHITE + (255,))
+    # ascent arc: quadratic curve
+    w = int(S * (0.03 if not bug else 0.045))
+    p0 = np.array([S * 0.16, S * (0.80 if not bug else 0.86)])
+    p1 = np.array([S * 0.70, S * 0.80])
+    p2 = np.array([S * 0.82, S * (0.24 if not bug else 0.14)])
+    pts = [tuple((1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t ** 2 * p2) for t in np.linspace(0, 1, 120)]
+    for i in range(len(pts) - 1):
+        a = i / len(pts)
+        d.line([pts[i], pts[i + 1]], fill=AMBER + (int(90 + 165 * a),), width=max(2, int(w * (0.45 + 0.55 * a))))
+    x, y = p2; r = S * (0.035 if not bug else 0.05)
+    d.ellipse([x - r, y - r, x + r, y + r], fill=WHITE + (255,))
+    return img
+
+
+def avatar(mark_fn, size=800):
+    S = size * 2
+    bg = radial_bg(S, S, NAVY2, NAVY, r=0.7).convert("RGBA")
+    bg.alpha_composite(mark_fn(S))
+    return bg.convert("RGB").resize((size, size), Image.LANCZOS)
+
+
+def bug(mark_fn, size):
+    """Transparent overlay: mark + dark outline + soft drop shadow for any background."""
+    S = size * 4
+    m = mark_fn(S, bug=True)
+    a = m.split()[3]
+    outline = a.filter(ImageFilter.MaxFilter(int(S * 0.025) | 1))
+    shadow = a.filter(ImageFilter.MaxFilter(int(S * 0.02) | 1)).filter(ImageFilter.GaussianBlur(S * 0.035))
+    base = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    sh = Image.new("RGBA", (S, S), (0, 0, 0, 0)); sh.putalpha(shadow.point(lambda v: int(v * 0.55)))
+    ol = Image.new("RGBA", (S, S), (5, 9, 16, 0)); ol.putalpha(outline.point(lambda v: int(v * 0.85)))
+    base.alpha_composite(sh); base.alpha_composite(ol); base.alpha_composite(m)
+    return base.resize((size, size), Image.LANCZOS)
+
+
+# ------------------------------------------------------------------ frames
+def frame_1920(src, box):
+    im = Image.open(src).convert("RGB").crop(box)
+    return im.resize((1920, 1080), Image.LANCZOS)
+
+
+def bug_on_frame(frame, bug_img, label):
+    """Skin spec (core/remotion/src/skins.extra.ts): size 88, right 52, top 44, opacity 0.8."""
+    fr = frame.convert("RGBA")
+    b = bug_img.resize((88, 88), Image.LANCZOS)
+    b.putalpha(b.split()[3].point(lambda v: int(v * 0.8)))
+    fr.alpha_composite(b, (1920 - 52 - 88, 44))
+    # zoom inset of the corner (2x), bottom-left
+    corner = fr.crop((1920 - 360, 0, 1920, 200)).resize((720, 400), Image.LANCZOS)
+    d = ImageDraw.Draw(fr)
+    fr.alpha_composite(corner, (24, 1080 - 424))
+    d.rectangle([24, 1080 - 424, 24 + 720, 1080 - 24], outline=(255, 255, 0, 255), width=3)
+    d.text((32, 1080 - 456), label + "  |  inset: top-right corner at 2x", font=font(MONO_M, 22), fill=(255, 255, 0, 255))
+    return fr.convert("RGB")
+
+
+# ------------------------------------------------------------------ banners
 W, H = 2560, 1440
-SAFE = (507, 508, 2053, 931)  # 1546 x 423 centred
+SAFE = (507, 508, 2053, 931)
 
 
-def banner_text(img, x_left, x_right, align="center"):
+def grain(img, amt=10):
+    arr = np.array(img).astype(np.int16)
+    n = np.random.default_rng(3).normal(0, amt, arr.shape[:2])[..., None]
+    return Image.fromarray(np.clip(arr + n, 0, 255).astype(np.uint8))
+
+
+def banner_text(img, x, y1, align_left=True, size1=150):
     d = ImageDraw.Draw(img, "RGBA")
-    f1 = font(FONT_XB, 168)
-    f2 = font(MONO, 50)
-    f3 = font(MONO_M, 30)
+    f1, f2, f3 = font(FONT_XB, size1), font(MONO, int(size1 * 0.28)), font(MONO_M, int(size1 * 0.19))
     t1 = "SPACEFLIGHT ARCHIVE"
-    t2 = "THE ACTUAL MISSION AUDIO"
-    t3 = "Original NASA tapes  ·  Archive film  ·  The calls that decided each mission"
-    sp2 = 9
-    w1 = text_w(d, t1, f1)
-    w2 = text_w(d, t2, f2, sp2)
-    w3 = text_w(d, t3, f3)
-    def xpos(w):
-        return (x_left + x_right - w) / 2 if align == "center" else x_left
-    y1 = 548
     b1 = d.textbbox((0, 0), t1, font=f1)
-    d.text((xpos(w1) - b1[0], y1 - b1[1]), t1, font=f1, fill=WHITE)
-    y2 = y1 + (b1[3] - b1[1]) + 34
-    draw_spaced(d, (xpos(w2), y2), t2, f2, AMBER, sp2)
-    y3 = y2 + 86
-    d.text((xpos(w3), y3), t3, font=f3, fill=(214, 230, 245, 235))
-    return d
+    w1 = b1[2] - b1[0]
+    if not align_left:
+        x = (SAFE[0] + SAFE[2] - w1) / 2
+    d.text((x - b1[0], y1 - b1[1]), t1, font=f1, fill=WHITE)
+    y2 = y1 + (b1[3] - b1[1]) + int(size1 * 0.2)
+    # amber rule + slogan
+    sp = int(size1 * 0.05)
+    sw = sum(d.textbbox((0, 0), c, font=f2)[2] for c in SLOGAN) + sp * len(SLOGAN)
+    xs = x if align_left else (SAFE[0] + SAFE[2] - sw) / 2
+    cx = xs
+    for c in SLOGAN:
+        d.text((cx, y2), c, font=f2, fill=AMBER)
+        cx += (d.textbbox((0, 0), c, font=f2)[2] if c != " " else f2.size * 0.45) + sp
+    y3 = y2 + int(size1 * 0.5)
+    w3 = d.textbbox((0, 0), LINE3, font=f3)[2]
+    x3 = x if align_left else (SAFE[0] + SAFE[2] - w3) / 2
+    d.text((x3, y3), LINE3, font=f3, fill=(214, 230, 245, 235))
 
 
 def banner_pa1():
-    img = radial_bg(W, H, (24, 38, 64), (6, 10, 20), cx=0.5, cy=0.52, r=0.62)
-    stars(img, 900)
+    """NASA archive photo sts061-73-040 (Hubble nears Endeavour, STS-61, Dec 1993), public domain.
+    Photo placed on a black canvas (the frame's own background is space-black) so Hubble sits left
+    and the title sits on clean black on the right."""
+    src = Image.open(BANNER_SRC).convert("RGB")
+    k = 0.45
+    sm = src.resize((int(src.width * k), int(src.height * k)), Image.LANCZOS)
+    canvas = Image.new("RGB", (W, H), (0, 0, 0))
+    ox, oy = int(640 - 2449 * k), int(720 - 2698 * k)
+    canvas.paste(sm, (ox, oy))
+    arr = np.array(canvas).astype(np.float32)
+    # feather the photo's right edge into black and darken behind the text
+    xx = np.arange(W)
+    edge = ox + sm.width
+    fade = np.clip((edge - xx) / 260.0, 0, 1)
+    textshade = np.clip(1 - (xx - 1050) / 300.0, 0.25, 1)
+    arr *= (fade * textshade)[None, :, None]
+    yy = np.linspace(-1, 1, H)[:, None]
+    arr *= np.clip(1.1 - 0.3 * yy ** 2, 0, 1)[..., None]
+    img = grain(Image.fromarray(arr.clip(0, 255).astype(np.uint8)), 5)
     d = ImageDraw.Draw(img, "RGBA")
-    # faint console grid (flight-loop monitor feel)
-    for x in range(0, W, 64):
-        d.line([(x, 0), (x, H)], fill=(125, 211, 252, 10))
-    for y in range(0, H, 64):
-        d.line([(0, y), (W, y)], fill=(125, 211, 252, 10))
-    # big amber waveform behind the safe area, fading at edges
-    wave = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    wd = ImageDraw.Draw(wave)
-    draw_bars(wd, 0, W, 720, 520, AMBER + (70,), bar_w=10, gap=8, seed=5, minh=4)
-    draw_bars(wd, 0, W, 720, 120, AMBER + (150,), bar_w=10, gap=8, seed=9, minh=4)
-    mask = Image.new("L", (W, H), 0)
-    md = np.array(mask, dtype=np.float32)
-    xx = np.linspace(-1, 1, W)
-    fade = np.clip(1.35 - np.abs(xx) * 1.0, 0, 1)
-    md[:] = fade[None, :] * 255
-    wave.putalpha(Image.fromarray(np.minimum(np.array(wave.split()[3], dtype=np.float32), md).astype(np.uint8)))
-    img.paste(wave, (0, 0), wave)
-    # dark plate behind text for legibility
-    plate = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(plate)
-    pd.rounded_rectangle([SAFE[0] + 40, SAFE[1] + 10, SAFE[2] - 40, SAFE[3] - 10], radius=24, fill=(6, 10, 20, 150))
-    plate = plate.filter(ImageFilter.GaussianBlur(18))
-    img.paste(plate, (0, 0), plate)
-    # ice corner brackets around safe area (brand accessory)
-    d = ImageDraw.Draw(img, "RGBA")
-    L, T, R, B = SAFE[0] + 20, SAFE[1] - 4, SAFE[2] - 20, SAFE[3] + 4
-    k, wdt = 46, 5
-    for (cx, cy, sx, sy) in [(L, T, 1, 1), (R, T, -1, 1), (L, B, 1, -1), (R, B, -1, -1)]:
-        d.line([(cx, cy), (cx + sx * k, cy)], fill=SKY, width=wdt)
-        d.line([(cx, cy), (cx, cy + sy * k)], fill=SKY, width=wdt)
-    banner_text(img, SAFE[0], SAFE[2])
+    banner_text(img, 1150, 590, size1=106)
+    d.text((1150, SAFE[3] - 40), "Photo: NASA archive sts061-73-040  \u00b7  STS-61, December 1993", font=font(MONO_M, 19), fill=(190, 200, 215, 170))
     return img
 
 
 def banner_pa2():
-    er = Image.open(EARTHRISE).convert("RGB")
-    crop = er.crop((0, 1000, 2400, 2350))  # 2400x1350 (16:9)
-    img = crop.resize((W, H), Image.LANCZOS)
-    # darken left for text
-    arr = np.array(img).astype(np.float32)
-    xx = np.linspace(0, 1, W)
-    shade = np.clip(1.0 - (0.62 - xx) * 0.9, 0.55, 1.0)
-    arr *= shade[None, :, None]
-    img = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
+    """Self-built cinematic plate: night-side Earth limb at sunrise, stars, film grain, letterbox."""
+    img = radial_bg(W, H, (14, 22, 40), (3, 5, 10), cx=0.5, cy=0.9, r=0.9)
+    dr = ImageDraw.Draw(img, "RGBA")
+    for _ in range(1100):
+        x, y = random.uniform(0, W), random.uniform(0, H * 0.75)
+        r = random.choice([0.6, 0.8, 1.0, 1.3]); a = random.randint(50, 210)
+        dr.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, a))
+    # earth limb: big circle centred far below
+    R = 3600; cx, cy = W * 0.5, H + R - 330
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
+    for i, (col, wdt) in enumerate([((255, 170, 70, 120), 70), ((125, 211, 252, 90), 40), ((200, 235, 255, 200), 8)]):
+        g.ellipse([cx - R - wdt / 2, cy - R - wdt / 2, cx + R + wdt / 2, cy + R + wdt / 2], outline=col, width=wdt)
+    glow = glow.filter(ImageFilter.GaussianBlur(22))
+    img = img.convert("RGBA"); img.alpha_composite(glow)
+    dr = ImageDraw.Draw(img)
+    dr.ellipse([cx - R, cy - R, cx + R, cy + R], fill=(6, 12, 22, 255))
+    # sunrise flare at right of limb
+    fl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); fd = ImageDraw.Draw(fl)
+    fx, fy = W * 0.78, H - 330 + 60
+    for rr, a in [(420, 40), (220, 80), (90, 170), (30, 255)]:
+        fd.ellipse([fx - rr, fy - rr * 0.35, fx + rr, fy + rr * 0.35], fill=(255, 196, 120, a))
+    fl = fl.filter(ImageFilter.GaussianBlur(30)); img.alpha_composite(fl)
+    img = grain(img.convert("RGB"), 7)
     d = ImageDraw.Draw(img, "RGBA")
-    f1 = font(FONT_XB, 124)
-    f2 = font(MONO, 38)
-    f3 = font(MONO_M, 26)
-    x = SAFE[0] + 30
-    t1 = "SPACEFLIGHT ARCHIVE"
-    b1 = d.textbbox((0, 0), t1, font=f1)
-    y1 = 580
-    d.text((x - b1[0], y1 - b1[1]), t1, font=f1, fill=WHITE)
-    y2 = y1 + (b1[3] - b1[1]) + 30
-    draw_spaced(d, (x, y2), "THE ACTUAL MISSION AUDIO", f2, AMBER, 7)
-    # small waveform under tagline
-    draw_bars(d, x, x + 560, y2 + 92, 36, AMBER + (230,), bar_w=7, gap=6, seed=11, minh=4)
-    d.text((x, y2 + 150), "Original NASA tapes  ·  Archive film  ·  The calls that decided each mission", font=f3, fill=(214, 230, 245, 235))
+    # thin letterbox bars on TV view
+    d.rectangle([0, 0, W, 90], fill=(0, 0, 0, 255)); d.rectangle([0, H - 90, W, H], fill=(0, 0, 0, 255))
+    brackets(d, (SAFE[0] + 20, SAFE[1] - 4, SAFE[2] - 20, SAFE[3] + 4), 46, 5, SKY)
+    banner_text(img, 0, 575, align_left=False, size1=150)
     return img
 
 
-# ---------------------------------------------------------------- PREVIEWS
-def circle_crop(img, px):
-    im = img.resize((px, px), Image.LANCZOS).convert("RGBA")
-    m = Image.new("L", (px * 4, px * 4), 0)
-    ImageDraw.Draw(m).ellipse([0, 0, px * 4 - 1, px * 4 - 1], fill=255)
-    im.putalpha(m.resize((px, px), Image.LANCZOS))
-    return im
-
-
-def logo_preview(logos):
-    sheet = Image.new("RGB", (900, 500), (255, 255, 255))
-    dark = Image.new("RGB", (900, 500), (15, 15, 15))
-    for bg, name in [(sheet, "light"), (dark, "dark")]:
-        d = ImageDraw.Draw(bg)
-        f = font(MONO_M, 18)
-        fg = (20, 20, 20) if name == "light" else (235, 235, 235)
-        for row, (label, lg) in enumerate(logos):
-            y = 20 + row * 240
-            d.text((20, y), label, font=f, fill=fg)
-            x = 20
-            for px in (176, 98, 48, 32, 24):
-                c = circle_crop(lg, px)
-                bg.paste(c, (x, y + 30), c)
-                d.text((x, y + 30 + px + 4), f"{px}px", font=f, fill=fg)
-                x += px + 60
-        bg.save(PREV / f"logo-sizes-{name}.png")
-
-
-def banner_preview(banner, name):
-    """Show what each device sees: TV full, desktop strip, mobile safe area."""
-    pw = 1280
-    full = banner.resize((pw, int(pw * H / W)), Image.LANCZOS)
-    d = ImageDraw.Draw(full, "RGBA")
-    s = pw / W
-    # desktop visible strip 2560x423 centred
-    d.rectangle([0, 508 * s, pw - 1, 931 * s], outline=(255, 255, 0, 255), width=2)
-    d.rectangle([SAFE[0] * s, SAFE[1] * s, SAFE[2] * s, SAFE[3] * s], outline=(0, 255, 120, 255), width=2)
+def banner_previews(b, name):
+    pw = 1280; s = pw / W
+    full = b.resize((pw, int(pw * H / W)), Image.LANCZOS); d = ImageDraw.Draw(full)
+    d.rectangle([0, 508 * s, pw - 1, 931 * s], outline=(255, 255, 0), width=2)
+    d.rectangle([SAFE[0] * s, SAFE[1] * s, SAFE[2] * s, SAFE[3] * s], outline=(0, 255, 120), width=2)
     f = font(MONO_M, 16)
-    d.text((8, 508 * s - 22), "desktop (2560x423)", font=f, fill=(255, 255, 0, 255))
-    d.text((SAFE[0] * s + 6, SAFE[3] * s + 6), "safe area / mobile (1546x423)", font=f, fill=(0, 255, 120, 255))
+    d.text((8, 508 * s - 22), "desktop (2560x423)", font=f, fill=(255, 255, 0))
+    d.text((SAFE[0] * s + 6, SAFE[3] * s + 6), "safe area / mobile (1546x423)", font=f, fill=(0, 255, 120))
     full.save(PREV / f"{name}-zones.png")
-    desk = banner.crop((0, 508, W, 931)).resize((1280, int(1280 * 423 / W)), Image.LANCZOS)
-    desk.save(PREV / f"{name}-desktop-view.png")
-    mob = banner.crop(SAFE).resize((773, int(773 * 423 / 1546)), Image.LANCZOS)
-    mob.save(PREV / f"{name}-mobile-view.png")
+    b.crop((0, 508, W, 931)).resize((1280, 212), Image.LANCZOS).save(PREV / f"{name}-desktop-view.png")
+    b.crop(SAFE).resize((773, 211), Image.LANCZOS).save(PREV / f"{name}-mobile-view.png")
+
+
+def circle(img, px):
+    im = img.resize((px, px), Image.LANCZOS).convert("RGBA")
+    m = Image.new("L", (px * 4, px * 4), 0); ImageDraw.Draw(m).ellipse([0, 0, px * 4 - 1, px * 4 - 1], fill=255)
+    im.putalpha(m.resize((px, px), Image.LANCZOS)); return im
+
+
+def avatar_sheet(items):
+    for mode, bgc, fg in [("light", (255, 255, 255), (20, 20, 20)), ("dark", (15, 15, 15), (235, 235, 235))]:
+        sh = Image.new("RGB", (900, 500), bgc); d = ImageDraw.Draw(sh); f = font(MONO_M, 18)
+        for row, (label, av) in enumerate(items):
+            y = 20 + row * 240; d.text((20, y), label, font=f, fill=fg); x = 20
+            for px in (176, 98, 48, 32, 24):
+                c = circle(av, px); sh.paste(c, (x, y + 30), c); d.text((x, y + 34 + px), f"{px}px", font=f, fill=fg); x += px + 60
+        sh.save(PREV / f"logo-avatar-sizes-{mode}.png")
 
 
 def main():
-    l1, l2 = logo_pa1(), logo_pa2()
-    l1.save(OUT / "logo-pa1-800.png")
-    l2.save(OUT / "logo-pa2-800.png")
-    logo_preview([("PA1 (recommended)", l1), ("PA2", l2)])
-    wm = watermark()
-    wm.save(OUT / "watermark-150.png")
-    # watermark preview on dark/bright frames at real size
-    pv = Image.new("RGB", (600, 200), (30, 30, 30))
-    pv.paste(Image.new("RGB", (300, 200), (225, 225, 225)), (300, 0))
-    pv.paste(wm, (75, 25), wm)
-    pv.paste(wm, (375, 25), wm)
-    pv.save(PREV / "watermark-on-dark-and-light.png")
+    dark = frame_1920(DARK_SRC, (0, 1100, 4779, 1100 + 2688))
+    bright = frame_1920(BRIGHT_SRC, (0, 0, 2387, 1343))
+    av = []
+    for tag, fn in [("pa1", mark_pa1), ("pa2", mark_pa2)]:
+        a = avatar(fn); a.save(OUT / f"logo-{tag}-avatar-800.png"); av.append(a)
+        b512 = bug(fn, 512); b512.save(OUT / f"logo-{tag}-bug-512.png")
+        b256 = bug(fn, 256); b256.save(OUT / f"logo-{tag}-bug-256.png")
+        bug_on_frame(dark, b512, f"{tag.upper()} bug on dark NASA frame sts061-73-040").save(PREV / f"logo-{tag}-bug-on-dark-1920.jpg", quality=90)
+        bug_on_frame(bright, b512, f"{tag.upper()} bug on bright NASA frame 8552025").save(PREV / f"logo-{tag}-bug-on-bright-1920.jpg", quality=90)
+    avatar_sheet([("PA1 (recommended)", av[0]), ("PA2", av[1])])
+    wm = bug(mark_pa1, 150); wm.save(OUT / "watermark-150.png")
+    pv = Image.new("RGB", (600, 200), (30, 30, 30)); pv.paste(Image.new("RGB", (300, 200), (225, 225, 225)), (300, 0))
+    pv.paste(wm, (75, 25), wm); pv.paste(wm, (375, 25), wm); pv.save(PREV / "watermark-on-dark-and-light.png")
     b1, b2 = banner_pa1(), banner_pa2()
-    b1.save(OUT / "banner-pa1-2560x1440.png", optimize=True)
-    b2.save(OUT / "banner-pa2-2560x1440.jpg", quality=92)
-    banner_preview(b1, "banner-pa1")
-    banner_preview(b2, "banner-pa2")
+    b1.save(OUT / "banner-pa1-2560x1440.jpg", quality=92); b2.save(OUT / "banner-pa2-2560x1440.jpg", quality=92)
+    banner_previews(b1, "banner-pa1"); banner_previews(b2, "banner-pa2")
 
 
 main()
