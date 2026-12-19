@@ -63,22 +63,39 @@ def mark_pa1(S, bug=False):
 
 
 def mark_pa2(S, bug=False):
-    """Trajectory mark: white SA with an amber ascent arc rising from lower-left over the A."""
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    """Trajectory mark (PA2, chosen by Seep 2026-12-19): white SA with a BOLD amber ascent arc rising
+    from lower-left past the A, ending in a white satellite dot. v3: arc and dot thickened so they read
+    at 48 px and on bright scenes; a clear gap is cut out of the letters where the arc crosses them."""
+    def arc_pts(n=240):
+        p0 = np.array([S * 0.08, S * (0.82 if not bug else 0.86)])
+        p1 = np.array([S * (0.80 if not bug else 0.86), S * (0.86 if not bug else 0.92)])
+        p2 = np.array([S * (0.80 if not bug else 0.86), S * (0.24 if not bug else 0.12)])
+        return [tuple((1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t ** 2 * p2) for t in np.linspace(0, 1, n)], p2
+    pts, p2 = arc_pts()
+    w = S * (0.060 if not bug else 0.080)        # arc stroke (v2: 0.03 / 0.045)
+    gap = S * (0.030 if not bug else 0.035)      # clearance cut into letters
+    r = S * (0.068 if not bug else 0.088)        # satellite dot (v2: 0.035 / 0.05)
+    def stroke(draw, width, fill, taper=True):
+        n = len(pts)
+        for i in range(n - 1):
+            k = (0.55 + 0.45 * i / n) if taper else 1.0
+            ww = width * k
+            draw.line([pts[i], pts[i + 1]], fill=fill, width=max(2, int(ww)))
+            x, y = pts[i]; draw.ellipse([x - ww / 2, y - ww / 2, x + ww / 2, y + ww / 2], fill=fill)
+    # letters
+    letters = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(letters)
+    f = font(FONT_XB, int(S * (0.48 if not bug else 0.52)))
+    centered_text(ld, S * (0.42 if not bug else 0.39), S * (0.47 if not bug else 0.45), "SA", f, fill=WHITE + (255,))
+    # cut a gap in the letters along the arc and around the dot
+    cut = Image.new("L", (S, S), 0); cd = ImageDraw.Draw(cut)
+    stroke(cd, w + 2 * gap, 255, taper=False)
+    x, y = p2; R = r + gap; cd.ellipse([x - R, y - R, x + R, y + R], fill=255)
+    la = np.array(letters.split()[3]).astype(np.int32) - np.array(cut).astype(np.int32)
+    letters.putalpha(Image.fromarray(np.clip(la, 0, 255).astype(np.uint8)))
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0)); img.alpha_composite(letters)
     d = ImageDraw.Draw(img)
-    f = font(FONT_XB, int(S * (0.52 if not bug else 0.60)))
-    cy = S * (0.53 if not bug else 0.55)
-    centered_text(d, S / 2, cy, "SA", f, fill=WHITE + (255,))
-    # ascent arc: quadratic curve
-    w = int(S * (0.03 if not bug else 0.045))
-    p0 = np.array([S * 0.16, S * (0.80 if not bug else 0.86)])
-    p1 = np.array([S * 0.70, S * 0.80])
-    p2 = np.array([S * 0.82, S * (0.24 if not bug else 0.14)])
-    pts = [tuple((1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t ** 2 * p2) for t in np.linspace(0, 1, 120)]
-    for i in range(len(pts) - 1):
-        a = i / len(pts)
-        d.line([pts[i], pts[i + 1]], fill=AMBER + (int(90 + 165 * a),), width=max(2, int(w * (0.45 + 0.55 * a))))
-    x, y = p2; r = S * (0.035 if not bug else 0.05)
+    stroke(d, w, AMBER + (255,))
     d.ellipse([x - r, y - r, x + r, y + r], fill=WHITE + (255,))
     return img
 
@@ -248,22 +265,28 @@ def avatar_sheet(items):
 
 
 def main():
+    global PREV
     dark = frame_1920(DARK_SRC, (0, 1100, 4779, 1100 + 2688))
     bright = frame_1920(BRIGHT_SRC, (0, 0, 2387, 1343))
-    av = []
-    for tag, fn in [("pa1", mark_pa1), ("pa2", mark_pa2)]:
-        a = avatar(fn); a.save(OUT / f"logo-{tag}-avatar-800.png"); av.append(a)
-        b512 = bug(fn, 512); b512.save(OUT / f"logo-{tag}-bug-512.png")
-        b256 = bug(fn, 256); b256.save(OUT / f"logo-{tag}-bug-256.png")
-        bug_on_frame(dark, b512, f"{tag.upper()} bug on dark NASA frame sts061-73-040").save(PREV / f"logo-{tag}-bug-on-dark-1920.jpg", quality=90)
-        bug_on_frame(bright, b512, f"{tag.upper()} bug on bright NASA frame 8552025").save(PREV / f"logo-{tag}-bug-on-bright-1920.jpg", quality=90)
-    avatar_sheet([("PA1 (recommended)", av[0]), ("PA2", av[1])])
-    wm = bug(mark_pa1, 150); wm.save(OUT / "watermark-150.png")
+    ARCH = OUT / "archive-pa1"; (ARCH / "previews").mkdir(parents=True, exist_ok=True)
+    out = {}
+    for tag, fn, dst in [("pa2", mark_pa2, OUT), ("pa1", mark_pa1, ARCH)]:
+        pv = dst / "previews"
+        a = avatar(fn); a.save(dst / f"logo-{tag}-avatar-800.png"); out[tag] = a
+        b512 = bug(fn, 512); b512.save(dst / f"logo-{tag}-bug-512.png")
+        b256 = bug(fn, 256); b256.save(dst / f"logo-{tag}-bug-256.png")
+        bug_on_frame(dark, b512, f"{tag.upper()} bug on dark NASA frame sts061-73-040").save(pv / f"logo-{tag}-bug-on-dark-1920.jpg", quality=90)
+        bug_on_frame(bright, b512, f"{tag.upper()} bug on bright NASA frame 8552025").save(pv / f"logo-{tag}-bug-on-bright-1920.jpg", quality=90)
+    avatar_sheet([("PA2 (chosen 2026-12-19, bold arc v3)", out["pa2"]), ("PA1 (archived)", out["pa1"])])
+    wm = bug(mark_pa2, 150); wm.save(OUT / "watermark-150.png")
     pv = Image.new("RGB", (600, 200), (30, 30, 30)); pv.paste(Image.new("RGB", (300, 200), (225, 225, 225)), (300, 0))
     pv.paste(wm, (75, 25), wm); pv.paste(wm, (375, 25), wm); pv.save(PREV / "watermark-on-dark-and-light.png")
     b1, b2 = banner_pa1(), banner_pa2()
-    b1.save(OUT / "banner-pa1-2560x1440.jpg", quality=92); b2.save(OUT / "banner-pa2-2560x1440.jpg", quality=92)
-    banner_previews(b1, "banner-pa1"); banner_previews(b2, "banner-pa2")
+    b2.save(OUT / "banner-pa2-2560x1440.jpg", quality=92); banner_previews(b2, "banner-pa2")
+
+    keep = PREV; PREV = ARCH / "previews"
+    b1.save(ARCH / "banner-pa1-2560x1440.jpg", quality=92); banner_previews(b1, "banner-pa1")
+    PREV = keep
 
 
 main()

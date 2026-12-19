@@ -102,7 +102,7 @@ Thang `volume`/`competition`/`overall` 0–100 của vidIQ (overall cao = dễ t
 | Kiểm | Kết quả | Nguồn |
 |---|---|---|
 | Kênh tên "Spaceflight Archive" (UC2icIev7TKZwVCopfouI91A) | **Đã tồn tại**: 5 sub, 8 video, 97 view, mở 23/6/2025, mô tả "Spaceflight Media & Content Archive." | vidIQ `youtube_search` |
-| Handle **@SpaceflightArchive** | **Đã có chủ** (HTTP 200): kênh UCdUs6SArwBbsfRlvpI4FIKg, tên "Spaceflight Archive", 0 video, 0 sub, mở 27/3/2025 | youtube.com + vidIQ `get_channels_by_ids` |
+| Handle **@SpaceflightArchive** | **Đã có chủ** (HTTP 200): kênh UCdUs6SArwBbsfRlvpI4FIKg, tên "Spaceflight Archive", 0 video, 0 sub, mở 27/3/2025. Sếp xác nhận 19/12: không phải kênh của Sếp | youtube.com + vidIQ `get_channels_by_ids` |
 | @SpaceflightArchives | Có chủ: "Space flight archives" (Uganda, 1 sub, 6 video) | youtube.com + vidIQ |
 | @MissionTapes | Có chủ: "Mission Tapes" (Canada, 251 sub, 424 video) | youtube.com + vidIQ |
 | @LoopTapes | Có chủ | youtube.com |

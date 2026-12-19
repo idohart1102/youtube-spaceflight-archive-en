@@ -1,6 +1,7 @@
-# Hồ sơ kênh YouTube — Spaceflight Archive (EN) · bản nháp v2
+# Hồ sơ kênh YouTube — Spaceflight Archive (EN) · v3 (Sếp đã chốt logo, banner, handle)
 
-- **Trạng thái:** bản nháp v2 để MrBeast chấm và trình Sếp. Chưa thao tác gì trên YouTube / YouTube Studio.
+- **Trạng thái:** v3, 19/12/2026. Sếp đã chốt **logo PA2**, **banner PA2** và handle **@TheSpaceflightArchive** (dự phòng @SpaceflightArchiveHQ). Chưa thao tác gì trên YouTube / YouTube Studio.
+- **Sửa v3 (19/12/2026):** làm đậm đường quỹ đạo và chấm vệ tinh của logo PA2 để đọc được ở 48 px và trên cảnh sáng; dựng lại watermark từ PA2; thay logo trong video `profile/brand/logo-sa/sa-bug-256.png` bằng bug 256 PA2; chuyển PA1 vào `assets/archive-pa1/` (mục 14). @SpaceflightArchive **không phải kênh của Sếp**.
 - **Sửa ngày 19/12/2026 theo lệnh Sếp:** bỏ hẳn ý "audio" khỏi bộ nhận diện. Kênh là **kênh phim tài liệu lịch sử bay vũ trụ**, không phải kênh âm thanh. Logo, banner, watermark, slogan, mô tả, từ khóa, playlist và trailer đã làm lại; bản v1 (sóng âm, "The Actual Mission Audio") đã gỡ khỏi thư mục, xem lại trong lịch sử Git (commit e7fc768).
 - **Số liệu gốc:** `research.md` (vidIQ, 2026-12-19). **Ảnh:** `assets/` (bản gốc) và `assets/previews/` (bản thu nhỏ, bản thử trên khung hình). Script dựng ảnh: `tools/make_brand.py`.
 - **Quy ước:** mọi chữ tiếng Anh có bản dịch tiếng Việt ngay dưới, đánh dấu *VI:*.
@@ -10,16 +11,16 @@
 
 ## 0. Tóm tắt đề xuất
 
-| Hạng mục | Đề xuất (PA1) | Dự phòng |
+| Hạng mục | Đã chốt / đề xuất | Dự phòng |
 |---|---|---|
 | Tên hiển thị | **Spaceflight Archive** | Spaceflight Dossier · Spaceflight Casebook · Spaceflight Chronicles |
-| Handle | **@TheSpaceflightArchive** | @SpaceflightArchiveHQ · @SpaceflightArchiveTV |
+| Handle | **@TheSpaceflightArchive** (Sếp chốt) | @SpaceflightArchiveHQ (Sếp chốt làm dự phòng) |
 | Slogan | **SPACEFLIGHT HISTORY DOCUMENTARIES** | The True Stories Behind the Missions · Every Mission Leaves a Paper Trail |
 | 3 từ khóa chính | **NASA history** · **space disaster** · **NASA documentary** | phụ: spaceflight history, Apollo documentary, space shuttle documentary |
-| Logo | **PA1 "khung ngắm"**: SA trắng trong 4 góc khung xanh băng, gạch hổ phách | PA2 "quỹ đạo phóng": SA trắng, đường bay lên hổ phách |
-| Banner | **PA1 ảnh lưu trữ NASA** sts061-73-040 (Hubble trước khi được bắt về, STS-61, 12/1993, public domain) | PA2 tự dựng kiểu điện ảnh: rìa Trái Đất lúc bình minh, khung chữ ở giữa |
+| Logo | **PA2 "quỹ đạo phóng" (Sếp chốt)**: SA trắng, đường quỹ đạo hổ phách nét đậm, chấm vệ tinh trắng | PA1 "khung ngắm" đã lưu trữ (mục 14) |
+| Banner | **PA2 tự dựng kiểu điện ảnh (Sếp chốt)**: rìa Trái Đất lúc bình minh, khung chữ ở giữa | PA1 ảnh NASA sts061-73-040 đã lưu trữ (mục 14) |
 | Danh mục | **Science & Technology** | Education |
-| Cảnh báo | Handle **@SpaceflightArchive đã có chủ** (kênh rỗng, 0 video, mở 27/3/2025); 1 kênh khác trùng tên hiển thị (5 sub) | Sếp kiểm xem kênh rỗng kia có phải của Sếp không (mục 1.3) |
+| Cảnh báo | Handle **@SpaceflightArchive đã có chủ và không phải của Sếp**; 1 kênh khác trùng tên hiển thị (5 sub) | Dùng @TheSpaceflightArchive |
 
 ---
 
@@ -37,18 +38,18 @@
 
 | Thứ tự | Handle | Kết quả kiểm (2026-12-19) | Mức chắc chắn còn trống |
 |---|---|---|---|
-| PA1 | **@TheSpaceflightArchive** | youtube.com/@TheSpaceflightArchive → 404 | trung bình–cao |
-| PA2 | @SpaceflightArchiveHQ | 404 | trung bình–cao |
-| PA3 | @SpaceflightArchiveTV | 404 | trung bình–cao |
-| ✗ | @SpaceflightArchive | **200 – đã có chủ** (UCdUs6SArwBbsfRlvpI4FIKg, 0 video) | đã dùng |
+| **Chốt** | **@TheSpaceflightArchive** | youtube.com/@TheSpaceflightArchive → 404 | trung bình–cao |
+| Dự phòng (chốt) | @SpaceflightArchiveHQ | 404 | trung bình–cao |
+| (bỏ) | @SpaceflightArchiveTV | 404 | không dùng |
+| ✗ | @SpaceflightArchive | **200 – đã có chủ** (UCdUs6SArwBbsfRlvpI4FIKg, 0 video), **không phải kênh của Sếp** | đã dùng |
 | ✗ | @SpaceflightArchives | 200 – kênh "Space flight archives" | đã dùng |
 
-Lý do chọn PA1: đọc lên giống hệt tên kênh ("the spaceflight archive"), không thêm đuôi lạ. Tránh @SpaceflightArchiveFiles (dễ nhầm kênh "Spaceflight Files") và @SpaceflightArchiveEN (đuôi ngôn ngữ thừa với khán giả Mỹ).
+Lý do chọn: đọc lên giống hệt tên kênh ("the spaceflight archive"), không thêm đuôi lạ. Tránh @SpaceflightArchiveFiles (dễ nhầm kênh "Spaceflight Files") và @SpaceflightArchiveEN (đuôi ngôn ngữ thừa với khán giả Mỹ).
 
 **Mức chắc chắn:** 404 = hiện không có kênh công khai nào dùng handle. Không loại trừ handle bị YouTube giữ chỗ/khóa. Ô chọn handle trong YouTube Studio là phép thử cuối.
 
-### 1.3 Việc cần Sếp kiểm
-Kênh UCdUs6SArwBbsfRlvpI4FIKg (tên "Spaceflight Archive", handle @SpaceflightArchive, mở 27/3/2025, 0 video) có thể là kênh Sếp tạo sẵn trước đây. Nếu đúng: dùng luôn kênh đó và handle @SpaceflightArchive. Nếu không: dùng @TheSpaceflightArchive.
+### 1.3 Quyết định của Sếp (19/12/2026)
+Kênh UCdUs6SArwBbsfRlvpI4FIKg (tên "Spaceflight Archive", handle @SpaceflightArchive, mở 27/3/2025, 0 video) **không phải kênh của Sếp**. Kênh EN dùng handle **@TheSpaceflightArchive**; nếu ô handle trong YouTube Studio báo đã bị giữ thì dùng **@SpaceflightArchiveHQ**. Bỏ phương án @SpaceflightArchiveTV.
 
 ### 1.4 Tên dự phòng kiểu phim tài liệu (bỏ các tên mang nghĩa âm thanh của bản v1)
 
@@ -133,44 +134,45 @@ NASA history, space disaster, NASA documentary, space disasters, spaceflight his
 
 ---
 
-## 5. Logo "SA"
+## 5. Logo "SA" — Sếp chốt PA2 "quỹ đạo phóng" (19/12/2026)
 
-Mỗi phương án có 3 file: avatar 800×800 (nền xanh đêm, YouTube tự cắt tròn), logo bug nền trong suốt **256 px** và **512 px** để chèn góc trên bên phải video. Bản bug có viền tối + bóng mờ nên đọc được trên cả cảnh sáng lẫn tối. Chữ duy nhất là **SA** (viết tắt tên kênh). Font Barlow Condensed ExtraBold (SIL OFL). Màu theo `thumb_brand` của kênh: trắng, xanh băng #7DD3FC, hổ phách #FF9F1C, nền xanh đêm #0B1220. Không dùng logo, phông hay màu nhận diện của NASA (không meatball đỏ–xanh, không chữ "worm"). Không có sóng âm hay biểu tượng âm thanh.
+Bộ logo có 3 file: avatar 800×800 (nền xanh đêm, YouTube tự cắt tròn), logo bug nền trong suốt **256 px** và **512 px** để chèn góc trên bên phải video. Bản bug có viền tối + bóng mờ nên đọc được trên cả cảnh sáng lẫn tối. Chữ duy nhất là **SA** (viết tắt tên kênh). Font Barlow Condensed ExtraBold (SIL OFL). Màu theo `thumb_brand` của kênh: trắng, hổ phách #FF9F1C, nền xanh đêm #0B1220. Không dùng logo, phông hay màu nhận diện của NASA (không meatball đỏ–xanh, không chữ "worm"). Không có sóng âm hay biểu tượng âm thanh.
 
-| | PA1 — **khuyên dùng** | PA2 |
-|---|---|---|
-| Ý tưởng | **Khung ngắm máy quay**: SA trắng nằm trong 4 góc khung xanh băng, gạch ngang hổ phách dưới chữ (kiểu nhãn phim tài liệu) | **Quỹ đạo phóng**: SA trắng, đường bay lên màu hổ phách từ dưới trái vượt qua chữ A, kết thúc bằng chấm trắng |
-| Avatar 800 | `assets/logo-pa1-avatar-800.png` | `assets/logo-pa2-avatar-800.png` |
-| Bug 256 / 512 | `assets/logo-pa1-bug-256.png`, `assets/logo-pa1-bug-512.png` | `assets/logo-pa2-bug-256.png`, `assets/logo-pa2-bug-512.png` |
-| Ở 98 / 48 / 24 px | SA rõ ở mọi cỡ; 4 góc khung còn thấy tới 48 px | SA rõ; đường bay mảnh dần mất ở 32–24 px |
-| Trên video (88 px, đậm 80%) | Khung xanh băng + viền tối nổi trên cả nền trắng phòng sạch lẫn nền đen vũ trụ | Đọc được, nhưng đường bay mảnh khó thấy trên nền sáng |
-| Vì sao chọn | 4 góc khung chính là phụ kiện nhận diện đã có của kênh (`thumb_brand.accessory_color` #38BDF8, khung 4 góc trên thumbnail) → avatar, logo trong video và thumbnail nhận ra nhau; khung ngắm = "nhìn tận mắt tư liệu", đúng tinh thần phim tài liệu; hình khối đơn giản, cân đối nên bền ở cỡ nhỏ | Năng động, gợi "phóng tàu", nhưng đường cong bay lên rất phổ biến ở logo không gian; nét mảnh yếu ở cỡ nhỏ và trên cảnh sáng |
+| Hạng mục | PA2 — **Sếp chốt** |
+|---|---|
+| Ý tưởng | **Quỹ đạo phóng**: SA trắng, đường quỹ đạo hổ phách từ dưới trái vòng lên bên phải chữ A, kết thúc bằng chấm vệ tinh trắng |
+| Avatar 800 | `assets/logo-pa2-avatar-800.png` |
+| Bug 256 / 512 | `assets/logo-pa2-bug-256.png`, `assets/logo-pa2-bug-512.png` |
+| Sửa v3 | Nét quỹ đạo dày gấp ~2 lần (6% cạnh avatar, 8% cạnh bug; thon dần từ 55% lên 100%); chấm vệ tinh to hơn (bán kính 6,8% / 8,8%); khoét khe hở quanh nét và chấm để không dính vào chữ; dời chữ SA sang trái để đường quỹ đạo đi bên phải chữ A, không cắt qua chữ; chấm nằm trong vòng cắt tròn của avatar |
+| Ở 98 / 48 / 24 px | SA rõ ở mọi cỡ; đường quỹ đạo và chấm còn thấy rõ ở 48 px, còn nhận ra ở 32 px |
+| Trên video (88 px, đậm 80%) | Đường hổ phách + viền tối đọc được trên cả nền trắng phòng sạch lẫn nền đen vũ trụ |
+| Logo trong video | Đã chép `logo-pa2-bug-256.png` đè lên `profile/brand/logo-sa/sa-bug-256.png` (bộ áo `spaceflight_archive` chỉ dùng cỡ 256) |
 
 **Previews:**
-- Avatar cắt tròn 176 / 98 / 48 / 32 / 24 px: `assets/previews/logo-avatar-sizes-light.png`, `assets/previews/logo-avatar-sizes-dark.png`.
+- Avatar cắt tròn 176 / 98 / 48 / 32 / 24 px (PA2 ở hàng trên, PA1 lưu trữ ở hàng dưới để so): `assets/previews/logo-avatar-sizes-light.png`, `assets/previews/logo-avatar-sizes-dark.png`.
 - Logo bug đặt đúng thông số bộ áo (`core/remotion/src/skins.extra.ts`: cỡ 88 px, cách phải 52, cách trên 44, đậm 80%) lên 2 khung hình 1920×1080, kèm ô phóng to 2× góc trên bên phải:
-  - khung tối: `assets/previews/logo-pa1-bug-on-dark-1920.jpg`, `assets/previews/logo-pa2-bug-on-dark-1920.jpg` (ảnh NASA **sts061-73-040**, Hubble trước khi được Endeavour bắt về, STS-61, 12/1993, public domain);
-  - khung sáng: `assets/previews/logo-pa1-bug-on-bright-1920.jpg`, `assets/previews/logo-pa2-bug-on-bright-1920.jpg` (ảnh NASA/MSFC **8552025**, lắp ráp Hubble trong phòng sạch Lockheed, 1985, public domain).
+  - khung tối: `assets/previews/logo-pa2-bug-on-dark-1920.jpg` (ảnh NASA **sts061-73-040**, Hubble trước khi được Endeavour bắt về, STS-61, 12/1993, public domain);
+  - khung sáng: `assets/previews/logo-pa2-bug-on-bright-1920.jpg` (ảnh NASA/MSFC **8552025**, lắp ráp Hubble trong phòng sạch Lockheed, 1985, public domain).
   - Hai ảnh lấy từ tư liệu đã khai giấy phép của E002 (`footage.yaml`, workspace crinoid), chỉ đọc.
 
-Việc kèm theo (ngoài phạm vi bản nháp): khi Sếp chọn logo, chép bug 256 của phương án đó đè lên `profile/brand/logo-sa/sa-bug-256.png` (hiện là placeholder) để logo trong video khớp avatar. Chưa làm vì đổi file này sẽ đổi hình các tập dựng sau.
+**Kiểm logo trong video (19/12/2026, không render nặng):**
+- `check_cutout.py` ĐẠT cho `sa-bug-256.png`, `logo-pa2-bug-512.png`, `watermark-150.png`.
+- Bộ áo `spaceflight_archive` trỏ đúng `brand/logo-sa/sa-bug-256.png` (cỡ 88), `render._skin_logo_bytes` đọc đúng file mới. Đổi file này làm mất cache render của bộ áo, đúng thiết kế.
+- `core/tests/test_contact_sheet_logo.py`: 6 ĐẠT, 1 TRƯỢT. Ca trượt ("E001 trước E002 không logo") trượt y hệt với logo placeholder cũ. Ca này viết theo luật kênh Đức; kênh EN bật logo từ E001, nên không liên quan logo mới.
 
----
+## 6. Banner (2560×1440, vùng an toàn 1546×423 ở giữa) — Sếp chốt PA2 (19/12/2026)
 
-## 6. Banner (2560×1440, vùng an toàn 1546×423 ở giữa)
+| Hạng mục | PA2 — **Sếp chốt** |
+|---|---|
+| File | `assets/banner-pa2-2560x1440.jpg` |
+| Nền | **Tự dựng 100% bằng code** kiểu điện ảnh: rìa Trái Đất ban đêm lúc bình minh, quầng sáng mặt trời, nền sao, hạt phim, hai dải đen letterbox, 4 góc khung xanh băng quanh chữ |
+| Chữ | Ba dòng căn giữa |
+| Rủi ro bản quyền | 0 (không dùng ảnh ngoài) |
+| Vì sao | Sạch, chữ to dễ đọc nhất, hợp mọi chủ đề, không gắn với một tập cụ thể |
 
-| | PA1 — **khuyên dùng** | PA2 |
-|---|---|---|
-| File | `assets/banner-pa1-2560x1440.jpg` | `assets/banner-pa2-2560x1440.jpg` |
-| Nền | Ảnh lưu trữ NASA **sts061-73-040** (Hubble Space Telescope nears Shuttle Endeavour, STS-61, 12/1993), **public domain**, tải từ images.nasa.gov (bản gốc dùng trong E002). Đặt Hubble bên trái trên nền đen vũ trụ của chính ảnh, làm tối dần sang phải để đặt chữ, hạt phim nhẹ | **Tự dựng 100% bằng code** kiểu điện ảnh: rìa Trái Đất ban đêm lúc bình minh, quầng sáng mặt trời, nền sao, hạt phim, hai dải đen letterbox, 4 góc khung xanh băng quanh chữ |
-| Chữ | Trái tên kênh, slogan, dòng phụ căn trái bên phải ảnh; dòng ghi nguồn nhỏ "Photo: NASA archive sts061-73-040 · STS-61, December 1993" | Ba dòng căn giữa |
-| Rủi ro bản quyền | Thấp: ảnh NASA public domain, không có logo NASA trong khung | 0 |
-| Vì sao | Kênh hứa ≥ 75% tư liệu thật, banner là ảnh lưu trữ thật ghi rõ mã nguồn → nói đúng "phim tài liệu từ kho lưu trữ" ngay khi nhìn; Hubble là hình ảnh dễ nhận ra với khán giả Mỹ; trên điện thoại vẫn thấy nửa thân Hubble cạnh chữ | Sạch, chữ to dễ đọc nhất, hợp mọi chủ đề; nhưng là nền vũ trụ chung chung, không có tư liệu thật nên kém "chất lưu trữ" |
-| Lưu ý | Hubble gắn với E002; nếu muốn banner trung tính hơn về chủ đề thì PA2 | — |
+**Previews:** `assets/previews/banner-pa2-zones.png` (khung vàng = vùng máy tính 2560×423, khung xanh lá = vùng an toàn/điện thoại 1546×423), `assets/previews/banner-pa2-desktop-view.png`, `assets/previews/banner-pa2-mobile-view.png`.
 
-**Previews:** `assets/previews/banner-pa1-zones.png` (khung vàng = vùng máy tính 2560×423, khung xanh lá = vùng an toàn/điện thoại 1546×423), `assets/previews/banner-pa1-desktop-view.png`, `assets/previews/banner-pa1-mobile-view.png`; tương tự cho `banner-pa2-*`.
-
-### Chữ trên banner (cả hai phương án)
+### Chữ trên banner
 
 ```text
 SPACEFLIGHT ARCHIVE
@@ -183,21 +185,12 @@ KHO LƯU TRỮ BAY VŨ TRỤ
 PHIM TÀI LIỆU LỊCH SỬ BAY VŨ TRỤ
 Phim lưu trữ · Hồ sơ sứ mệnh · Những quyết định đằng sau mỗi chuyến bay
 
-Riêng PA1 có thêm dòng ghi nguồn:
-
-```text
-Photo: NASA archive sts061-73-040 · STS-61, December 1993
-```
-
-*VI:* Ảnh: kho lưu trữ NASA sts061-73-040 · STS-61, tháng 12/1993
-
 ---
 
 ## 7. Watermark (150×150 PNG nền trong)
 
-- File: `assets/watermark-150.png`, làm theo logo PA1 (SA trắng trong 4 góc khung xanh băng, gạch hổ phách, viền tối + bóng mờ). Xem trên nền tối và sáng: `assets/previews/watermark-on-dark-and-light.png`.
+- File: `assets/watermark-150.png`, dựng lại từ logo PA2 bản v3 (SA trắng, quỹ đạo hổ phách nét đậm, chấm vệ tinh trắng, viền tối + bóng mờ). Xem trên nền tối và sáng: `assets/previews/watermark-on-dark-and-light.png`.
 - **Thời điểm hiển thị đề xuất: "End of video".** Video đã đóng sẵn logo góc phải trên (bộ áo `spaceflight_archive`), watermark YouTube nằm góc phải dưới nên bật suốt video sẽ thành hai logo cùng lúc.
-- Nếu Sếp chọn logo PA2, dựng lại watermark bằng `tools/make_brand.py` (đổi `mark_pa1` thành `mark_pa2` ở dòng tạo watermark).
 
 ---
 
@@ -415,11 +408,27 @@ Chương · Nguồn: NASA, Báo cáo sứ mệnh Apollo 12 (MSC-01855, 3/1970); 
 
 ## 13. Điều chưa chắc / việc cho MrBeast và Sếp
 
-1. **Handle:** @SpaceflightArchive đã có chủ. Sếp kiểm kênh UCdUs6SArwBbsfRlvpI4FIKg có phải của mình không; nếu không, dùng @TheSpaceflightArchive (404, khả năng trống trung bình–cao, xác nhận bằng ô handle trong Studio).
+1. **Handle:** đã chốt @TheSpaceflightArchive, dự phòng @SpaceflightArchiveHQ. Còn phải xác nhận bằng ô handle trong YouTube Studio lúc tạo kênh (404 chưa loại trừ handle bị YouTube giữ chỗ).
 2. **Tên trùng:** có 1 kênh khác tên "Spaceflight Archive" (5 sub). Nếu muốn tên riêng, xem 3 tên dự phòng kiểu phim tài liệu ở mục 1.4 (Spaceflight Dossier ít đụng hàng nhất).
-3. **Banner PA1 dùng Hubble** (gắn với E002). Nếu muốn banner trung tính về chủ đề thì chọn PA2, hoặc thay ảnh nền PA1 bằng một ảnh lưu trữ NASA khác (chạy lại `tools/make_brand.py` với ảnh mới, nhớ ghi mã nguồn).
-4. **Logo trong video:** `profile/brand/logo-sa/sa-bug-256.png` vẫn là placeholder; thay bằng bug 256 của logo được chọn khi Sếp chốt.
+3. **Banner:** đã chốt PA2 (tự dựng, không dùng ảnh ngoài).
+4. **Logo trong video:** đã thay `profile/brand/logo-sa/sa-bug-256.png` bằng bug 256 PA2. Tập nào đang chạy trên nhánh riêng (ví dụ E003) chỉ nhận logo mới khi nhánh đó lấy commit này về (gộp main hoặc theo quy trình của MrBeast).
 5. **Trailer:** mốc giờ và chi tiết Apollo 12 cần đối chiếu Apollo 12 Mission Report / Flight Journal khi dựng; mã cảnh chọn ở bước tư liệu.
 6. **Altered content:** quy tắc mục 10 là cách đọc chính sách YouTube hiện hành; MrBeast chốt có bật mặc định cho tập dùng ảnh nền AI hay không.
 7. **Mẫu mô tả video:** mục `Visual and Audio Material` vẫn ghi nguồn tiếng gốc NASA khi tập có dùng (bắt buộc theo `meta_rules.yaml` và để ghi công); đây là ghi nguồn, không phải định vị kênh.
 8. **Từ khóa:** "NASA history" đang giảm theo mùa (−49%); xem lại sau 3 tháng hoặc khi kênh có số liệu riêng.
+
+---
+
+## 14. Lưu trữ: phương án PA1 (Sếp không chọn, 19/12/2026)
+
+Giữ để tham khảo; không dùng trên kênh. File nằm trong `assets/archive-pa1/`.
+
+| Hạng mục | PA1 |
+|---|---|
+| Logo | **Khung ngắm máy quay**: SA trắng trong 4 góc khung xanh băng #38BDF8, gạch ngang hổ phách dưới chữ |
+| Avatar 800 | `assets/archive-pa1/logo-pa1-avatar-800.png` |
+| Bug 256 / 512 | `assets/archive-pa1/logo-pa1-bug-256.png`, `assets/archive-pa1/logo-pa1-bug-512.png` |
+| Banner | `assets/archive-pa1/banner-pa1-2560x1440.jpg`: ảnh NASA **sts061-73-040** (Hubble nears Shuttle Endeavour, STS-61, 12/1993, public domain), Hubble bên trái trên nền đen, chữ căn trái bên phải, dòng ghi nguồn "Photo: NASA archive sts061-73-040 · STS-61, December 1993" (*VI:* Ảnh: kho lưu trữ NASA sts061-73-040 · STS-61, tháng 12/1993) |
+| Previews | `assets/archive-pa1/previews/logo-pa1-bug-on-{dark,bright}-1920.jpg`, `assets/archive-pa1/previews/banner-pa1-{zones,desktop-view,mobile-view}.png` |
+| Lý do đề xuất ban đầu | 4 góc khung trùng phụ kiện thumbnail; banner là ảnh lưu trữ thật |
+| Lý do không dùng | Sếp chọn PA2 |
